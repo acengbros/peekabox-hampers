@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { replyAsPeekaMinWa } from "@/lib/peekamin";
+import { replyAsPeekaMinWa, sendWaGatewayMessage } from "@/lib/peekamin";
 
 function resolvePublicOrigin(request: Request): string {
   const forwardedHost = request.headers.get("x-forwarded-host");
@@ -40,6 +40,14 @@ export async function POST(request: Request) {
       );
     }
 
+    // Abaikan pesan grup WA (@g.us) atau status broadcast agar bot tidak spam grup
+    if (senderPhone.includes("@g.us") || senderPhone.includes("status@broadcast") || payload.member) {
+      return NextResponse.json({
+        ok: true,
+        status: "ignored_group_or_status",
+      });
+    }
+
     const result = await replyAsPeekaMinWa({
       senderPhone,
       incomingMessage,
@@ -57,13 +65,21 @@ export async function POST(request: Request) {
       });
     }
 
+    const gwRes = result.reply
+      ? await sendWaGatewayMessage({
+          targetPhone: result.sender,
+          message: result.reply,
+        })
+      : { sent: false, notice: undefined };
+
     return NextResponse.json({
       ok: true,
       status: "replied",
       sender: result.sender,
       reply: result.reply,
+      gatewaySent: gwRes.sent,
       usedAi: result.usedAi,
-      notice: result.notice,
+      notice: gwRes.notice || result.notice,
     });
   } catch (err) {
     console.error("WA webhook error:", err);
