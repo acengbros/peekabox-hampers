@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 import type { UserRole } from "@prisma/client";
@@ -73,7 +74,7 @@ export function parseSessionToken(token: string): TokenPayload | null {
   }
 }
 
-export async function getCurrentUser(): Promise<SessionUser | null> {
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -100,4 +101,4 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     full_name: user.full_name,
     role: user.role,
   };
-}
+});

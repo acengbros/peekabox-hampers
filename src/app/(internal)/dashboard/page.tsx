@@ -21,12 +21,9 @@ export default async function DashboardPage() {
   if (!user) redirect("/");
   if (user.role !== "OWNER") redirect("/packing");
 
-  const [settingsRows, outerBox, outerBubble, airPillow, orders, editions, materials, purchaseLogs] =
+  const [settingsRows, orders, editions, materials, purchaseLogs] =
     await Promise.all([
       prisma.appSetting.findMany(),
-      prisma.rawMaterial.findUnique({ where: { sku_code: OUTER_BOX_SKU } }),
-      prisma.rawMaterial.findUnique({ where: { sku_code: OUTER_BUBBLE_SKU } }),
-      prisma.rawMaterial.findUnique({ where: { sku_code: AIR_PILLOW_SKU } }),
       prisma.order.findMany({
         include: {
           claimed_by: { select: { id: true, username: true, full_name: true } },
@@ -46,6 +43,10 @@ export default async function DashboardPage() {
       prisma.rawMaterial.findMany(),
       findPurchaseLogsSafe(200),
     ]);
+
+  const outerBox = materials.find((m) => m.sku_code === OUTER_BOX_SKU) ?? null;
+  const outerBubble = materials.find((m) => m.sku_code === OUTER_BUBBLE_SKU) ?? null;
+  const airPillow = materials.find((m) => m.sku_code === AIR_PILLOW_SKU) ?? null;
 
   const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
   const storeName = settingsMap.store_name || "PinkBox Hampers Studio";

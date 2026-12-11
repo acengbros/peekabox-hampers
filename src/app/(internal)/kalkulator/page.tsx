@@ -5,7 +5,6 @@ import { computeEditionMetrics } from "@/lib/bom";
 import {
   DEFAULT_REINVEST_PERCENT,
   DEFAULT_SHOPEE_FEE_PERCENT,
-  findPurchaseLogsSafe,
 } from "@/lib/finance";
 import ErpShell from "@/components/ErpShell";
 import CalculatorClient from "@/components/CalculatorClient";
@@ -17,19 +16,25 @@ export default async function KalkulatorPage() {
   if (!user) redirect("/");
   if (user.role !== "OWNER") redirect("/packing");
 
-  const [editions, settingsRows, orders, purchaseLogs] = await Promise.all([
+  const [editions, settingsRows, orderSums, purchaseSums] = await Promise.all([
     prisma.edition.findMany({
       where: { is_archived: false },
       include: { items: { include: { raw_material: true } } },
       orderBy: { created_at: "asc" },
     }),
     prisma.appSetting.findMany(),
-    prisma.order.findMany({
+    prisma.order.aggregate({
       where: {
         status: { notIn: ["PENDING_PAYMENT", "CANCELLED", "RETURNED"] },
       },
+      _sum: {
+        hpp_snapshot: true,
+        reinvest_amount: true,
+      },
     }),
-    findPurchaseLogsSafe(200),
+    prisma.purchaseLog.aggregate({
+      _sum: { total_cost: true },
+    }),
   ]);
 
   const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
@@ -37,9 +42,11 @@ export default async function KalkulatorPage() {
   const shopeeFee = Number(settingsMap.shopee_fee_percent);
   const reinvestPct = Number(settingsMap.reinvest_profit_percent);
 
-  const totalPurchaseSpend = purchaseLogs.reduce((s, p) => s + p.total_cost, 0);
+  const totalPurchaseSpend = purchaseSums._sum.total_cost || 0;
   const revolvingCapital =
-    orders.reduce((s, o) => s + o.hpp_snapshot + o.reinvest_amount, 0) - totalPurchaseSpend;
+    (orderSums._sum.hpp_snapshot || 0) +
+    (orderSums._sum.reinvest_amount || 0) -
+    totalPurchaseSpend;
 
   return (
     <ErpShell user={user} storeName={storeName}>
