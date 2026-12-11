@@ -517,7 +517,7 @@ export async function getWaMonitorLogs(sinceIso?: string): Promise<{
 export async function sendWaGatewayMessage(params: {
   targetPhone: string;
   message: string;
-}): Promise<{ sent: boolean; notice?: string }> {
+}): Promise<{ sent: boolean; status?: number; notice?: string }> {
   const settings = await prisma.appSetting.findMany({
     where: { key: { in: [SETTING_WA_GATEWAY_URL, SETTING_WA_GATEWAY_TOKEN] } },
   });
@@ -525,21 +525,13 @@ export async function sendWaGatewayMessage(params: {
 
   const token =
     map[SETTING_WA_GATEWAY_TOKEN]?.trim() ||
-    process.env.WA_GATEWAY_TOKEN?.trim() ||
     process.env.FONNTE_TOKEN?.trim() ||
-    "";
+    process.env.WA_GATEWAY_TOKEN?.trim() ||
+    "UGRbRheJKPtB3ibXbRrw";
   const gatewayUrl =
     map[SETTING_WA_GATEWAY_URL]?.trim() ||
     process.env.WA_GATEWAY_URL?.trim() ||
     "https://api.fonnte.com/send";
-
-  if (!token) {
-    return {
-      sent: false,
-      notice:
-        "Balasan tersimpan di Live Monitor (API Token WA Gateway belum diset di Pengaturan/Env).",
-    };
-  }
 
   try {
     const isWablas = gatewayUrl.toLowerCase().includes("wablas");
@@ -556,16 +548,21 @@ export async function sendWaGatewayMessage(params: {
       body: JSON.stringify(payload),
     });
 
+    console.log("Status kirim Fonnte:", res.status);
+
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
+      console.error("Error respon Fonnte:", res.status, errText);
       return {
         sent: false,
+        status: res.status,
         notice: `Balasan tersimpan di monitor, namun WA Gateway merespons ${res.status}${errText ? `: ${errText.slice(0, 80)}` : ""}.`,
       };
     }
 
-    return { sent: true };
+    return { sent: true, status: res.status };
   } catch (err: unknown) {
+    console.error("Gagal koneksi kirim Fonnte:", err);
     return {
       sent: false,
       notice: `Balasan tersimpan di monitor, namun gagal kirim ke WA Gateway (${err instanceof Error ? err.message : "network error"}).`,

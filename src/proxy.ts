@@ -23,6 +23,11 @@ function matchesPrefix(pathname: string, prefixes: string[]): boolean {
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Bebaskan seluruh endpoint webhook dari pengecekan auth/session
+  if (pathname.startsWith("/api/webhook")) {
+    return NextResponse.next();
+  }
+
   // 1. Blokir route login umum (/login, /admin, /akses-tim) -> 404 Not Found
   if (matchesPrefix(pathname, BLOCKED_LOGIN_PREFIXES)) {
     return NextResponse.rewrite(new URL("/__blocked_404__", request.url), {

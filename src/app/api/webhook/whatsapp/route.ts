@@ -11,51 +11,82 @@ function resolvePublicOrigin(request: Request): string {
 }
 
 async function parseIncomingPayload(request: Request): Promise<Record<string, unknown>> {
-  const ct = request.headers.get("content-type") || "";
-  if (ct.includes("application/x-www-form-urlencoded")) {
-    const form = await request.formData();
-    return Object.fromEntries(Array.from(form.entries()).map(([k, v]) => [k, String(v)]));
+  const ct = (request.headers.get("content-type") || "").toLowerCase();
+
+  if (ct.includes("application/json")) {
+    try {
+      const json = await request.json();
+      return json && typeof json === "object" ? (json as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
   }
-  return (await request.json()) as Record<string, unknown>;
+
+  if (ct.includes("form") || ct.includes("multipart")) {
+    try {
+      const form = await request.formData();
+      return Object.fromEntries(Array.from(form.entries()).map(([k, v]) => [k, String(v)]));
+    } catch {
+      return {};
+    }
+  }
+
+  // Fallback untuk header content-type yang tidak standar dari WA gateway
+  try {
+    const raw = await request.text();
+    if (!raw.trim()) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+    } catch {
+      // Lanjut parse sebagai URL-encoded form body
+    }
+    return Object.fromEntries(new URLSearchParams(raw).entries());
+  } catch {
+    return {};
+  }
+}
+
+export async function GET() {
+  return NextResponse.json({ ok: true, webhook: "whatsapp-peekamin-ready" });
 }
 
 export async function POST(request: Request) {
   try {
-    const payload = await parseIncomingPayload(request);
+    const body = await parseIncomingPayload(request);
 
-    // Kompatibel dengan format Fonnte (sender/pengirim + message/pesan), Wablas (phone + message), & generic JSON
-    const rawSender =
-      payload.sender ?? payload.pengirim ?? payload.phone ?? payload.from ?? "";
-    const rawMessage =
-      payload.message ?? payload.pesan ?? payload.text ?? payload.body ?? "";
+    const rawSender = body.sender ?? body.pengirim ?? body.from ?? body.phone ?? "";
+    const rawMessage = body.message ?? body.pesan ?? body.text ?? body.body ?? "";
 
-    const senderPhone = typeof rawSender === "string" ? rawSender.trim() : String(rawSender || "").trim();
-    const incomingMessage =
+    const sender = typeof rawSender === "string" ? rawSender.trim() : String(rawSender || "").trim();
+    const message =
       typeof rawMessage === "string" ? rawMessage.trim() : String(rawMessage || "").trim();
 
-    if (!senderPhone || !incomingMessage) {
-      return NextResponse.json(
-        { error: "Payload wajib berisi sender dan message." },
-        { status: 400 }
-      );
-    }
+    const isGroup =
+      body.isGroup === true ||
+      body.isGroup === "true" ||
+      sender.includes("@g.us") ||
+      sender.includes("status@broadcast") ||
+      Boolean(body.member);
 
-    // Abaikan pesan grup WA (@g.us) atau status broadcast agar bot tidak spam grup
-    if (senderPhone.includes("@g.us") || senderPhone.includes("status@broadcast") || payload.member) {
+    if (isGroup || !sender || !message) {
       return NextResponse.json({
         ok: true,
-        status: "ignored_group_or_status",
+        status: "ignored",
       });
     }
 
+    console.log("Webhook Fonnte masuk:", { sender, message });
+
+    // 1-3: Await Gemini AI + simpan pesan customer & balasan PeekaMin ke wa_chat_logs
     const result = await replyAsPeekaMinWa({
-      senderPhone,
-      incomingMessage,
+      senderPhone: sender,
+      incomingMessage: message,
       historyLimit: 10,
       originUrl: resolvePublicOrigin(request),
     });
 
-    if (result.disabled) {
+    if (result.disabled || !result.reply) {
       return NextResponse.json({
         ok: true,
         status: "disabled",
@@ -65,12 +96,11 @@ export async function POST(request: Request) {
       });
     }
 
-    const gwRes = result.reply
-      ? await sendWaGatewayMessage({
-          targetPhone: result.sender,
-          message: result.reply,
-        })
-      : { sent: false, notice: undefined };
+    // 4: Await kirim balasan ke API Fonnte sebelum endpoint return response
+    const gwRes = await sendWaGatewayMessage({
+      targetPhone: result.sender,
+      message: result.reply,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -78,6 +108,7 @@ export async function POST(request: Request) {
       sender: result.sender,
       reply: result.reply,
       gatewaySent: gwRes.sent,
+      gatewayStatus: gwRes.status,
       usedAi: result.usedAi,
       notice: gwRes.notice || result.notice,
     });
