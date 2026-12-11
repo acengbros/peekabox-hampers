@@ -8,6 +8,7 @@ import {
   OUTER_BUBBLE_SKU,
 } from "@/lib/bom";
 import { OrderStatus } from "@prisma/client";
+import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import PackerTodoView from "@/components/PackerTodoView";
 
@@ -41,7 +42,7 @@ export default async function PackingPage() {
   ]);
 
   const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
-  const storeName = settingsMap.store_name || "PinkBox Hampers Studio";
+  const storeName = resolveStoreName(settingsMap.store_name);
 
   const serializePackerOrder = (o: (typeof queueOrders)[number]) => {
     const { requirements } = buildOrderRequirements({

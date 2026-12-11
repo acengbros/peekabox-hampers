@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { BRAND_TITLE, resolveStoreName } from "@/lib/brand";
 import PrintToolbar from "@/components/PrintToolbar";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function PrintWishCardPage({
   ]);
 
   if (!order) notFound();
+  const storeName = resolveStoreName(storeSetting?.value);
 
   return (
     <div className="min-h-screen bg-[#FFF5F8]">
@@ -49,16 +51,17 @@ export default async function PrintWishCardPage({
           </div>
 
           <div className="flex-1 flex items-center justify-center text-center px-1 py-0.5">
-            <p className="text-[7.5pt] font-medium leading-tight line-clamp-4">
+            <p className="text-[7.5pt] font-medium leading-tight line-clamp-3">
               &ldquo;{order.wish_card_text || "Specially packed with love for you!"}&rdquo;
             </p>
           </div>
 
           <div className="flex items-center justify-between border-t border-black pt-0.5 text-[6.5pt] leading-none">
             <span className="font-bold truncate">FROM: {order.sender_name.toUpperCase()}</span>
-            <span className="text-[5.5pt] shrink-0 ml-1">
-              {storeSetting?.value || "PinkBox"}
-            </span>
+            <span className="text-[5.5pt] font-bold shrink-0 ml-1">{storeName}</span>
+          </div>
+          <div className="text-center text-[4.8pt] font-bold tracking-tight leading-none pt-0.5">
+            {BRAND_TITLE}
           </div>
         </div>
       </div>

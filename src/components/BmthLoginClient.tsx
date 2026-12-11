@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, User, Sparkles, LogIn } from "lucide-react";
+import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 
 export default function BmthLoginClient() {
   const router = useRouter();
@@ -47,8 +48,9 @@ export default function BmthLoginClient() {
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/40 mb-2">
             <Sparkles className="w-3 h-3" /> Portal Internal Staf
           </span>
-          <h1 className="text-xl font-extrabold tracking-tight">Masuk Operasional PinkBox</h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <h1 className="text-xl font-extrabold tracking-tight">{BRAND_NAME}</h1>
+          <p className="text-xs text-[#FFB6C1] font-semibold mt-0.5">{BRAND_SLOGAN}</p>
+          <p className="text-[11px] text-zinc-400 mt-1">
             Khusus akun Owner &amp; Tim Packer terdaftar
           </p>
         </div>

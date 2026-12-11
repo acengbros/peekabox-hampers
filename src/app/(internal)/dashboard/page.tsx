@@ -11,6 +11,7 @@ import {
   OUTER_BUBBLE_SKU,
 } from "@/lib/bom";
 import { findPurchaseLogsSafe } from "@/lib/finance";
+import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import OrdersClient from "@/components/OrdersClient";
 
@@ -49,7 +50,7 @@ export default async function DashboardPage() {
   const airPillow = materials.find((m) => m.sku_code === AIR_PILLOW_SKU) ?? null;
 
   const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
-  const storeName = settingsMap.store_name || "PinkBox Hampers Studio";
+  const storeName = resolveStoreName(settingsMap.store_name);
   const outerBoxFee = Number(settingsMap.outer_box_fee) || DEFAULT_OUTER_BOX_FEE;
 
   const lowStockCount = materials.filter((m) => m.current_stock <= m.min_stock_alert).length;

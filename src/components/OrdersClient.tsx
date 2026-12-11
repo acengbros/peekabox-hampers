@@ -30,6 +30,7 @@ import {
   Boxes,
 } from "lucide-react";
 import { formatQty, formatRupiah } from "@/lib/bom";
+import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 import type { ParsedShopeeRow } from "@/lib/shopee-parser";
 
 export interface OrderDTO {
@@ -506,7 +507,7 @@ export default function OrdersClient({
     const trackLink = `${origin}/cek-pesanan?q=${encodeURIComponent(order.order_number)}`;
     const statusText = STATUS_META[order.status].label;
     const msg = [
-      `Halo Kak ${order.recipient_name}! Update pesanan hampers dari *${order.sender_name}*:`,
+      `Halo Kak ${order.recipient_name}! Update pesanan hampers *${BRAND_NAME}* dari *${order.sender_name}*:`,
       `• No. Order: *${order.order_number}*`,
       `• Paket: ${order.edition_name_snapshot} (${order.quantity}x)`,
       `• Status: *${statusText}*`,
@@ -516,6 +517,8 @@ export default function OrdersClient({
       ``,
       `Lacak progres & resi secara real-time di:`,
       trackLink,
+      ``,
+      `_${BRAND_NAME} — ${BRAND_SLOGAN}_`,
     ]
       .filter(Boolean)
       .join("\n");

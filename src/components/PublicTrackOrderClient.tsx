@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { BRAND_SLOGAN } from "@/lib/brand";
 import {
   Search,
   Package,
@@ -113,7 +114,7 @@ export default function PublicTrackOrderClient({
             Cek Status Pesanan Hampers
           </h1>
           <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-            Masukkan <strong>Nomor Order</strong> (misal: SHP-261211-001) atau{" "}
+            {BRAND_SLOGAN} — Masukkan <strong>Nomor Order</strong> (misal: SHP-261211-001) atau{" "}
             <strong>Nomor WhatsApp</strong> penerima.
           </p>
         </div>
@@ -269,6 +270,11 @@ export default function PublicTrackOrderClient({
             );
           })}
         </div>
+
+        <footer className="pt-4 border-t border-[#FAD1DE] text-center text-xs text-zinc-500">
+          &copy; {new Date().getFullYear()} <strong className="text-[#18181B]">{storeName}</strong> —{" "}
+          {BRAND_SLOGAN}
+        </footer>
       </div>
     </div>
   );

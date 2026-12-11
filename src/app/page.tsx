@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { computeEditionMetrics, formatRupiah } from "@/lib/bom";
+import { BRAND_SLOGAN, resolveStoreName } from "@/lib/brand";
 import { Gift, Sparkles, ArrowRight, ShieldCheck, Heart, Search } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function PublicCatalogPage() {
     prisma.appSetting.findUnique({ where: { key: "store_name" } }),
   ]);
 
-  const storeName = storeSetting?.value || "PinkBox Hampers Studio";
+  const storeName = resolveStoreName(storeSetting?.value);
 
   return (
     <div className="min-h-screen bg-[#FFF5F8] text-[#18181B]">
@@ -24,11 +25,11 @@ export default async function PublicCatalogPage() {
         <header className="bg-[#111111] text-white rounded-3xl p-6 sm:p-10 border border-zinc-800 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/40">
-              <Sparkles className="w-3.5 h-3.5" /> Custom Curated Hampers
+              <Sparkles className="w-3.5 h-3.5" /> {BRAND_SLOGAN}
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{storeName}</h1>
             <p className="text-sm text-zinc-300 max-w-xl leading-relaxed">
-              Kado spesial bernuansa estetik dengan kartu ucapan personal. Pilih edisi favoritmu di bawah ini dan pesan langsung melalui formulir resmi kami.
+              {BRAND_SLOGAN} — kado spesial bernuansa estetik dengan kartu ucapan personal. Pilih edisi favoritmu di bawah ini dan pesan langsung melalui formulir resmi {storeName}.
             </p>
             <div className="pt-1">
               <Link
@@ -150,7 +151,8 @@ export default async function PublicCatalogPage() {
         </section>
 
         <footer className="pt-6 border-t border-[#FAD1DE] text-center text-xs text-zinc-500">
-          &copy; {new Date().getFullYear()} {storeName}. Pemesanan resmi melalui formulir web &amp; WhatsApp.
+          &copy; {new Date().getFullYear()} <strong className="text-[#18181B]">{storeName}</strong> —{" "}
+          {BRAND_SLOGAN}. Pemesanan resmi melalui formulir web &amp; WhatsApp.
         </footer>
       </div>
     </div>

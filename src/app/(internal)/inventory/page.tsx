@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { computeEditionMetrics } from "@/lib/bom";
+import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import InventoryHubClient from "@/components/InventoryHubClient";
 
@@ -88,7 +89,7 @@ export default async function InventoryPage({
   });
 
   return (
-    <ErpShell user={user} storeName={storeSetting?.value || "PinkBox Hampers Studio"}>
+    <ErpShell user={user} storeName={resolveStoreName(storeSetting?.value)}>
       <InventoryHubClient
         role={user.role}
         initialTab={initialTab}

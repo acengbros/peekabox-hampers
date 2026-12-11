@@ -10,6 +10,7 @@ import {
   DEFAULT_SHOPEE_FEE_PERCENT,
 } from "./finance";
 import { generateTextWithGemini, type ChatTurn } from "./gemini";
+import { BRAND_NAME, BRAND_SLOGAN, resolveStoreName } from "./brand";
 
 export const SIMULATOR_PHONE = "SIMULATOR_WA";
 export const SETTING_WA_ENABLED = "peekamin_wa_enabled";
@@ -18,7 +19,7 @@ export const SETTING_WA_GATEWAY_URL = "peekamin_wa_gateway_url";
 export const SETTING_WA_GATEWAY_TOKEN = "peekamin_wa_gateway_token";
 
 export const DEFAULT_WA_STORE_INFO =
-  "Pengiriman dari Gudang PeekaBox Studio (Senin–Sabtu 09.00–19.00 WIB). Order masuk sebelum jam 14.00 WIB ikut pengiriman hari yang sama. Gratis wish card custom di setiap paket.";
+  "Pengiriman dari Gudang PeekaBoox (Gifts that keep on giving) — Senin–Sabtu 09.00–19.00 WIB. Order masuk sebelum jam 14.00 WIB ikut pengiriman hari yang sama. Gratis wish card custom di setiap paket.";
 
 export async function getPeekaBoxContext() {
   const [editions, materials, settingsRows, orderSums, purchaseSums, activeOrderCount] =
@@ -53,7 +54,7 @@ export async function getPeekaBoxContext() {
     ]);
 
   const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
-  const storeName = settingsMap.store_name || "PeekaBox";
+  const storeName = resolveStoreName(settingsMap.store_name);
   const outerBoxFee = Number(settingsMap.outer_box_fee) || DEFAULT_OUTER_BOX_FEE;
   const shopeeFeeRaw = Number(settingsMap.shopee_fee_percent);
   const reinvestRaw = Number(settingsMap.reinvest_profit_percent);
@@ -185,10 +186,10 @@ function buildConsultantFallback(
           `• ${e.name}: Jual ${formatRupiah(e.selling_price)} | HPP ${formatRupiah(e.hpp)} | Margin ${e.marginPercent}% (${formatRupiah(e.marginAmount)}) | Ready ${e.maxStock} pcs`
       )
       .join("\n");
-    return `Ringkasan kondisi kas & margin PeekaBox saat ini:\nModal Berputar: ${formatRupiah(ctx.revolvingCapital)} | Saldo Profit Owner: ${formatRupiah(ctx.ownerProfitBalance)} (aturan ${ctx.reinvestPercent}% reinvest / ${100 - ctx.reinvestPercent}% owner, fee Shopee ${ctx.shopeeFeePercent}%).\n\n${edLines || "Belum ada edisi aktif."}`;
+    return `Ringkasan kondisi kas & margin ${BRAND_NAME} saat ini:\nModal Berputar: ${formatRupiah(ctx.revolvingCapital)} | Saldo Profit Owner: ${formatRupiah(ctx.ownerProfitBalance)} (aturan ${ctx.reinvestPercent}% reinvest / ${100 - ctx.reinvestPercent}% owner, fee Shopee ${ctx.shopeeFeePercent}%).\n\n${edLines || "Belum ada edisi aktif."}`;
   }
 
-  return `Halo Owner! Berikut ringkasan cepat PeekaBox: ada ${ctx.editionSummaries.filter((e) => e.is_active).length} edisi aktif, ${ctx.activeOrderCount} pesanan sedang diproses, Modal Berputar ${formatRupiah(ctx.revolvingCapital)}, dan ${ctx.lowStock.length} item stok menipis.${topEdition ? ` Edisi utama "${topEdition.name}" punya stok ready ${topEdition.maxStock} paket dengan margin ${topEdition.marginPercent}%.` : ""} Tanyakan spesifik soal stok, harga jual, atau strategi promo ya!`;
+  return `Halo Owner! Berikut ringkasan cepat ${BRAND_NAME} (${BRAND_SLOGAN}): ada ${ctx.editionSummaries.filter((e) => e.is_active).length} edisi aktif, ${ctx.activeOrderCount} pesanan sedang diproses, Modal Berputar ${formatRupiah(ctx.revolvingCapital)}, dan ${ctx.lowStock.length} item stok menipis.${topEdition ? ` Edisi utama "${topEdition.name}" punya stok ready ${topEdition.maxStock} paket dengan margin ${topEdition.marginPercent}%.` : ""} Tanyakan spesifik soal stok, harga jual, atau strategi promo ya!`;
 }
 
 export async function askPeekaMinConsultant(params: {
@@ -197,10 +198,10 @@ export async function askPeekaMinConsultant(params: {
 }) {
   const ctx = await getPeekaBoxContext();
 
-  const systemInstruction = `Kamu adalah "PeekaMin", Asisten AI & Konsultan Bisnis Operasional khusus untuk Owner toko hampers custom "${ctx.storeName}".
+  const systemInstruction = `Kamu adalah "PeekaMin", Asisten AI & Konsultan Bisnis Operasional khusus untuk Owner toko hampers custom "${ctx.storeName}" dengan slogan "${BRAND_SLOGAN}".
 Gaya bahasa: Bahasa Indonesia profesional tapi hangat, langsung ke inti (actionable), terstruktur rapi, dan berbasis data nyata toko di bawah ini. Jangan pernah mengarang angka yang tidak ada di data.
 
-DATA REAL-TIME TOKO PEEKABOX:
+DATA REAL-TIME TOKO ${BRAND_NAME.toUpperCase()}:
 - Total Omzet Terbayar (${ctx.paidOrderCount} order): ${formatRupiah(ctx.totalOmzet)}
 - Pesanan Aktif di Antrean/Packing: ${ctx.activeOrderCount} order
 - Saldo Modal Berputar (Revolving Capital): ${formatRupiah(ctx.revolvingCapital)}
@@ -337,7 +338,7 @@ function buildNaturalWaFallback(params: {
     return `Halo kak! Saat ini yang lagi ready ada ${sample}, sudah termasuk gratis kartu ucapan custom juga lho. Kakak lagi cari hampers buat acara apa nih biar aku bantu pilihkan?`;
   }
 
-  return "Halo kak, selamat datang di PeekaBox! Boleh cerita dulu lagi cari hampers buat momen apa dan budget kisaran berapa ya kak?";
+  return `Halo kak, selamat datang di ${BRAND_NAME} — ${BRAND_SLOGAN}! Boleh cerita dulu lagi cari hampers buat momen apa dan budget kisaran berapa ya kak?`;
 }
 
 export async function replyAsPeekaMinWa(params: {
@@ -398,7 +399,8 @@ export async function replyAsPeekaMinWa(params: {
       link_order: `${origin}/order/${e.slug}`,
     }));
 
-  const systemInstruction = `Kamu adalah "PeekaMin", admin manusia toko hampers custom "${ctx.storeName}" yang membalas chat WhatsApp pembeli.
+  const systemInstruction = `Kamu adalah "PeekaMin", admin manusia toko hampers custom "${ctx.storeName}" dengan slogan "${BRAND_SLOGAN}" yang membalas chat WhatsApp pembeli.
+Saat menyapa pertama kali atau memperkenalkan toko bila relevan, perkenalkan diri sebagai admin dari ${ctx.storeName} ("${BRAND_SLOGAN}").
 
 ATURAN GAYA BICARA (WAJIB DIPATUHI):
 1. Balas layaknya admin manusia di WhatsApp yang ramah, hangat, dan solutif (bahasa Indonesia kasual sopan seperti "Halo kak", "Siap kak", "Boleh banget kak").

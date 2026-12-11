@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { computeEditionMetrics } from "@/lib/bom";
+import { resolveStoreName } from "@/lib/brand";
 import {
   DEFAULT_REINVEST_PERCENT,
   DEFAULT_SHOPEE_FEE_PERCENT,
@@ -38,7 +39,7 @@ export default async function KalkulatorPage() {
   ]);
 
   const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
-  const storeName = settingsMap.store_name || "PinkBox Hampers Studio";
+  const storeName = resolveStoreName(settingsMap.store_name);
   const shopeeFee = Number(settingsMap.shopee_fee_percent);
   const reinvestPct = Number(settingsMap.reinvest_profit_percent);
 

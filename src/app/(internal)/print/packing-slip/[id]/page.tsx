@@ -8,6 +8,7 @@ import {
   OUTER_BOX_SKU,
   OUTER_BUBBLE_SKU,
 } from "@/lib/bom";
+import { BRAND_SLOGAN, BRAND_TITLE, resolveStoreName } from "@/lib/brand";
 import PrintToolbar from "@/components/PrintToolbar";
 
 export const dynamic = "force-dynamic";
@@ -77,8 +78,9 @@ export default async function PrintPackingSlipPage({
             <div className="flex items-start justify-between border-b-2 border-black pb-2">
               <div>
                 <p className="text-[9pt] font-extrabold uppercase tracking-wider">
-                  {storeSetting?.value || "PINKBOX HAMPERS"}
+                  {resolveStoreName(storeSetting?.value)}
                 </p>
+                <p className="text-[6.5pt] font-semibold tracking-tight">{BRAND_SLOGAN}</p>
                 <p className="text-[11pt] font-black leading-tight mt-0.5">{order.order_number}</p>
               </div>
               <div className="text-right text-[7.5pt]">
@@ -159,9 +161,14 @@ export default async function PrintPackingSlipPage({
           </div>
 
           {/* Footer QC Sign */}
-          <div className="pt-2 border-t border-black flex items-center justify-between text-[7pt] mt-2">
-            <span>QC Packer: _______________</span>
-            <span>Dicetak: {new Date().toLocaleDateString("id-ID")}</span>
+          <div className="pt-2 border-t border-black space-y-1 text-[7pt] mt-2">
+            <div className="flex items-center justify-between">
+              <span>QC Packer: _______________</span>
+              <span>Dicetak: {new Date().toLocaleDateString("id-ID")}</span>
+            </div>
+            <p className="text-center text-[6.5pt] font-bold tracking-tight pt-0.5 border-t border-dotted border-black">
+              {BRAND_TITLE}
+            </p>
           </div>
         </div>
       </div>

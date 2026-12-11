@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Gift, ShieldCheck, MessageCircle, Sparkles, CheckCircle2, Search } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
+import { BRAND_SLOGAN } from "@/lib/brand";
 
 interface EditionPublicOption {
   id: string;
@@ -130,11 +131,11 @@ export default function PublicOrderForm({
           <div className="relative z-10 flex items-center justify-between gap-4">
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/40 mb-3">
-                <Sparkles className="w-3.5 h-3.5" /> Official Custom Hampers Order
+                <Sparkles className="w-3.5 h-3.5" /> {BRAND_SLOGAN}
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{storeName}</h1>
               <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-                Pilih edisi hampers favoritmu, tulis pesan kartu ucapan, dan lanjutkan konfirmasi ke WhatsApp Admin.
+                Pilih edisi hampers favoritmu di {storeName}, tulis pesan kartu ucapan, dan lanjutkan konfirmasi ke WhatsApp Admin.
               </p>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-[#FF85A2] text-[#111111] flex items-center justify-center shrink-0">
@@ -158,11 +159,11 @@ export default function PublicOrderForm({
               <CheckCircle2 className="w-8 h-8 text-[#FF85A2]" />
             </div>
             <h2 className="text-xl font-extrabold text-[#18181B]">
-              Pesanan Berhasil Dicatat! ({submitted.order_number})
+              Pesanan {storeName} Berhasil Dicatat! ({submitted.order_number})
             </h2>
             <p className="text-sm text-zinc-600">
-              Total tagihan Anda sebesar <strong>{formatRupiah(submitted.total_price)}</strong>.
-              Jika WhatsApp belum terbuka otomatis, klik tombol di bawah ini:
+              Terima kasih sudah memesan di <strong>{storeName}</strong> ({BRAND_SLOGAN}). Total tagihan Anda sebesar{" "}
+              <strong>{formatRupiah(submitted.total_price)}</strong>. Jika WhatsApp belum terbuka otomatis, klik tombol di bawah ini:
             </p>
             <a
               href={submitted.whatsappUrl}

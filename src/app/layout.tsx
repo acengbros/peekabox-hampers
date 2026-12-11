@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { BRAND_TITLE } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "PinkBox Mini-ERP | Manajemen Hampers Custom Berbasis Edisi",
+  title: BRAND_TITLE,
   description:
-    "Mini-ERP operasional, BOM dinamis, stok bahan baku, fulfillment & thermal print untuk bisnis hampers custom.",
+    "PeekaBoox — Gifts that keep on giving. Hampers custom elegan dengan wish card personal & pelacakan pesanan real-time.",
 };
 
 export default function RootLayout({

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import UsersClient from "@/components/UsersClient";
 
@@ -28,7 +29,7 @@ export default async function UsersPage() {
   ]);
 
   return (
-    <ErpShell user={user} storeName={storeSetting?.value || "PinkBox Hampers Studio"}>
+    <ErpShell user={user} storeName={resolveStoreName(storeSetting?.value)}>
       <UsersClient
         currentUserId={user.id}
         initialUsers={users.map((u) => ({

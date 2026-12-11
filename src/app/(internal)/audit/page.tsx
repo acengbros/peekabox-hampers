@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { OrderStatus } from "@prisma/client";
 import { findPurchaseLogsSafe } from "@/lib/finance";
+import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import AuditClient from "@/components/AuditClient";
 
@@ -54,7 +55,7 @@ export default async function AuditPage({
   const totalCapex = capexAssets.reduce((s, a) => s + a.purchase_price * a.quantity, 0);
 
   return (
-    <ErpShell user={user} storeName={settingsMap.store_name || "PinkBox Hampers Studio"}>
+    <ErpShell user={user} storeName={resolveStoreName(settingsMap.store_name)}>
       <AuditClient
         initialTab={initialTab}
         initialLogs={stockOutLogs.map((l) => ({
@@ -108,7 +109,7 @@ export default async function AuditPage({
             purchased_at: p.purchased_at.toISOString(),
           })),
           initialSettings: {
-            store_name: settingsMap.store_name || "PinkBox Hampers Studio",
+            store_name: resolveStoreName(settingsMap.store_name),
             whatsapp_admin: settingsMap.whatsapp_admin || "6281234567890",
             outer_box_fee: settingsMap.outer_box_fee || "3000",
             shopee_fee_percent: settingsMap.shopee_fee_percent || "8",

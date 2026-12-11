@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { OrderChannel, OrderStatus } from "@prisma/client";
 import { getOuterBoxFeeSetting } from "@/lib/order-service";
 import { formatRupiah } from "@/lib/bom";
+import { BRAND_SLOGAN, resolveStoreName } from "@/lib/brand";
 
 export async function POST(req: NextRequest) {
   try {
@@ -59,14 +60,15 @@ export async function POST(req: NextRequest) {
       });
 
       const waSetting = await tx.appSetting.findUnique({ where: { key: "whatsapp_admin" } });
+      const storeSetting = await tx.appSetting.findUnique({ where: { key: "store_name" } });
       const waNumber = (waSetting?.value || process.env.NEXT_PUBLIC_WHATSAPP_ADMIN || "6281234567890")
         .replace(/[^\d]/g, "");
 
-      return { order, waNumber };
+      return { order, waNumber, storeName: resolveStoreName(storeSetting?.value) };
     });
 
     const lines = [
-      `Halo Admin! Saya baru saja pesan hampers via Form Web:`,
+      `Halo Admin *${result.storeName}*! Saya baru saja pesan hampers via Form Web:`,
       `• No. Order: *${result.order.order_number}*`,
       `• Edisi: *${result.order.edition_name_snapshot}* (${result.order.quantity}x)`,
       `• Kardus Pelapis Luar (+Rp3.000): ${result.order.use_outer_box ? "Ya (+Pakai)" : "Tidak (Bubble Wrap 1m)"}`,
@@ -77,7 +79,7 @@ export async function POST(req: NextRequest) {
       result.order.shipping_address ? `• Alamat: ${result.order.shipping_address}` : null,
       result.order.wish_card_text ? `• Wish Card: "${result.order.wish_card_text}"` : null,
       ``,
-      `Mohon info rekening/QRIS untuk pembayaran ya kak!`,
+      `Mohon info rekening/QRIS untuk pembayaran ya kak! (${result.storeName} — ${BRAND_SLOGAN})`,
     ]
       .filter(Boolean)
       .join("\n");

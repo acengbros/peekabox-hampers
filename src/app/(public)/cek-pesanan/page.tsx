@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { resolveStoreName } from "@/lib/brand";
 import PublicTrackOrderClient, { type TrackOrderDTO } from "@/components/PublicTrackOrderClient";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function CekPesananPage({
 
   return (
     <PublicTrackOrderClient
-      storeName={storeSetting?.value || "PinkBox Hampers Studio"}
+      storeName={resolveStoreName(storeSetting?.value)}
       initialQuery={query}
       initialOrders={initialOrders}
     />

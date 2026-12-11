@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { computeEditionMetrics, DEFAULT_OUTER_BOX_FEE } from "@/lib/bom";
+import { resolveStoreName } from "@/lib/brand";
 import PublicOrderForm from "@/components/PublicOrderForm";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function PublicOrderSlugPage({
 
   return (
     <PublicOrderForm
-      storeName={settingsMap.store_name || "PinkBox Hampers Studio"}
+      storeName={resolveStoreName(settingsMap.store_name)}
       editions={options}
       initialSlug={slug}
       outerBoxFee={outerBoxFee}

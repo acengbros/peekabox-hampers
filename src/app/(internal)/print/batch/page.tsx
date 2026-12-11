@@ -8,6 +8,7 @@ import {
   OUTER_BOX_SKU,
   OUTER_BUBBLE_SKU,
 } from "@/lib/bom";
+import { BRAND_SLOGAN, BRAND_TITLE, resolveStoreName } from "@/lib/brand";
 import PrintToolbar from "@/components/PrintToolbar";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ export default async function BatchPrintPage({
   if (orders.length === 0) notFound();
 
   const isWishCard = type === "wish-card";
+  const storeName = resolveStoreName(storeSetting?.value);
 
   return (
     <div className="min-h-screen bg-[#FFF5F8]">
@@ -98,15 +100,16 @@ export default async function BatchPrintPage({
                   <span className="text-[6pt] shrink-0 ml-1">#{order.order_number.slice(-6)}</span>
                 </div>
                 <div className="flex-1 flex items-center justify-center text-center px-1 py-0.5">
-                  <p className="text-[7.5pt] font-medium leading-tight line-clamp-4">
+                  <p className="text-[7.5pt] font-medium leading-tight line-clamp-3">
                     &ldquo;{order.wish_card_text || "Specially packed with love for you!"}&rdquo;
                   </p>
                 </div>
                 <div className="flex items-center justify-between border-t border-black pt-0.5 text-[6.5pt] leading-none">
                   <span className="font-bold truncate">FROM: {order.sender_name.toUpperCase()}</span>
-                  <span className="text-[5.5pt] shrink-0 ml-1">
-                    {storeSetting?.value || "PinkBox"}
-                  </span>
+                  <span className="text-[5.5pt] font-bold shrink-0 ml-1">{storeName}</span>
+                </div>
+                <div className="text-center text-[4.8pt] font-bold tracking-tight leading-none pt-0.5">
+                  {BRAND_TITLE}
                 </div>
               </div>
             );
@@ -131,8 +134,9 @@ export default async function BatchPrintPage({
                 <div className="flex items-start justify-between border-b-2 border-black pb-2">
                   <div>
                     <p className="text-[9pt] font-extrabold uppercase tracking-wider">
-                      {storeSetting?.value || "PINKBOX HAMPERS"}
+                      {storeName}
                     </p>
+                    <p className="text-[6.5pt] font-semibold tracking-tight">{BRAND_SLOGAN}</p>
                     <p className="text-[11pt] font-black leading-tight mt-0.5">
                       {order.order_number}
                     </p>
@@ -206,9 +210,14 @@ export default async function BatchPrintPage({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-black flex items-center justify-between text-[7pt] mt-2">
-                <span>QC Packer: _______________</span>
-                <span>Dicetak: {new Date().toLocaleDateString("id-ID")}</span>
+              <div className="pt-2 border-t border-black space-y-1 text-[7pt] mt-2">
+                <div className="flex items-center justify-between">
+                  <span>QC Packer: _______________</span>
+                  <span>Dicetak: {new Date().toLocaleDateString("id-ID")}</span>
+                </div>
+                <p className="text-center text-[6.5pt] font-bold tracking-tight pt-0.5 border-t border-dotted border-black">
+                  {BRAND_TITLE}
+                </p>
               </div>
             </div>
           );

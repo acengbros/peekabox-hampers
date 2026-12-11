@@ -59,9 +59,9 @@ interface PeekaminClientProps {
 }
 
 const CONSULTANT_PROMPTS = [
-  "Analisis stok sisa & ide edisi baru",
-  "Evaluasi margin & harga jual",
-  "Ide promo & strategi scaling",
+  "Analisis stok sisa & ide edisi baru PeekaBoox",
+  "Evaluasi margin & harga jual PeekaBoox",
+  "Ide promo Gifts that keep on giving",
   "Prioritas belanja restock hari ini",
 ];
 
@@ -554,8 +554,8 @@ export default function PeekaminClient({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-                Konsultan bisnis real-time, simulasi & pengaturan admin WA, serta live monitor
-                percakapan pembeli.
+                Gifts that keep on giving — konsultan bisnis real-time, simulasi & pengaturan
+                admin WA {snapshot.storeName}, serta live monitor percakapan pembeli.
               </p>
             </div>
           </div>
@@ -636,7 +636,7 @@ export default function PeekaminClient({
               }`}
             >
               <Bot className="w-4 h-4" />
-              Konsultan Bisnis PeekaBox
+              Konsultan Bisnis PeekaBoox
             </button>
             <button
               type="button"
@@ -721,7 +721,7 @@ export default function PeekaminClient({
                   <div className="flex justify-start">
                     <div className="bg-white border border-[#FAD1DE] rounded-2xl rounded-bl-sm px-4 py-3 text-xs font-semibold text-zinc-500 flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-[#FF85A2] animate-bounce" />
-                      PeekaMin sedang menganalisis data toko PeekaBox...
+                      PeekaMin sedang menganalisis data toko PeekaBoox...
                     </div>
                   </div>
                 )}
@@ -739,7 +739,7 @@ export default function PeekaminClient({
                   type="text"
                   value={consultantInput}
                   onChange={(e) => setConsultantInput(e.target.value)}
-                  placeholder="Tanya PeekaMin soal HPP, ide bundling stok berlebih, atau strategi promo..."
+                  placeholder="Tanya PeekaMin soal HPP PeekaBoox, ide bundling stok berlebih, atau strategi promo..."
                   className="flex-1 px-4 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#FAD1DE] text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
                 />
                 <button

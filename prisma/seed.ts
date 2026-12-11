@@ -24,7 +24,7 @@ async function main() {
     {
       username: "owner",
       password_hash: hashPassword("owner123"),
-      full_name: "Owner PinkBox",
+      full_name: "Owner PeekaBoox",
       role: UserRole.OWNER,
       is_active: true,
     },
@@ -56,7 +56,7 @@ async function main() {
 
   // 2. App Settings
   const defaultSettings = [
-    { key: "store_name", value: "PinkBox Hampers Studio" },
+    { key: "store_name", value: "PeekaBoox" },
     { key: "whatsapp_admin", value: "6281234567890" },
     { key: "outer_box_fee", value: "3000" },
     { key: "shopee_fee_percent", value: "8" },

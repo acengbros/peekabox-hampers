@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
+import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 
 interface ErpShellProps {
   user: SessionUser;
@@ -51,7 +52,7 @@ function NavPendingIndicator({ active }: { active: boolean }) {
 
 export default function ErpShell({
   user,
-  storeName = "PinkBox Hampers",
+  storeName = BRAND_NAME,
   children,
 }: ErpShellProps) {
   const pathname = usePathname();
@@ -118,8 +119,8 @@ export default function ErpShell({
               </div>
               <div>
                 <h1 className="font-bold text-sm tracking-tight text-white">{storeName}</h1>
-                <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF85A2]/15 text-[#FFB6C1] border border-[#FF85A2]/30">
-                  Mini-ERP
+                <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FF85A2]/15 text-[#FFB6C1] border border-[#FF85A2]/30">
+                  {BRAND_SLOGAN}
                 </span>
               </div>
             </div>
