@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  OWNER
+  PACKER
+}
+
+enum MaterialCategory {
+  PACKAGING
+  ISI_HAMPERS
+  CONSUMABLE_OPERASIONAL
+}
+
+enum StockType {
+  FIXED
+  BULK
+  POOL
+}
+
+enum OrderChannel {
+  SHOPEE
+  WHATSAPP_WEB
+  MANUAL
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  NEED_ASSEMBLY
+  IN_PROGRESS
+  READY_TO_SHIP
+  SHIPPED
+  CANCELLED
+  RETURNED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  password_hash String
+  full_name     String
+  role          UserRole @default(PACKER)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  claimed_orders Order[]       @relation("ClaimedByUser")
+  packed_orders  Order[]       @relation("PackedByUser")
+  stock_out_logs StockOutLog[]
+
+  @@map("users")
+}
+
+model RawMaterial {
+  id              String           @id @default(cuid())
+  sku_code        String           @unique
+  name            String
+  category        MaterialCategory
+  stock_type      StockType
+  unit            String
+  cost_price      Float
+  current_stock   Float
+  min_stock_alert Float
+  expired_date    DateTime?
+  notes           String?
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+
+  edition_items      EditionItem[]
+  stock_logs         StockLog[]
+  stock_adjustments  StockAdjustment[]
+  purchase_logs      PurchaseLog[]
+  stock_out_items    StockOutLogItem[]
+
+  @@map("raw_materials")
+}
+
+model CapexAsset {
+  id             String   @id @default(cuid())
+  asset_code     String   @unique
+  name           String
+  quantity       Int      @default(1)
+  purchase_price Float
+  purchase_date  DateTime @default(now())
+  condition      String   @default("Baik")
+  notes          String?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@map("capex_assets")
+}
+
+model Edition {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  description   String?
+  image_url     String?
+  selling_price Float
+  is_active     Boolean  @default(true)
+  is_archived   Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  items  EditionItem[]
+  orders Order[]
+
+  @@map("editions")
+}
+
+model EditionItem {
+  id              String   @id @default(cuid())
+  edition_id      String
+  raw_material_id String
+  qty_needed      Float
+  created_at      DateTime @default(now())
+
+  edition      Edition     @relation(fields: [edition_id], references: [id], onDelete: Cascade)
+  raw_material RawMaterial @relation(fields: [raw_material_id], references: [id], onDelete: Restrict)
+
+  @@unique([edition_id, raw_material_id])
+  @@map("edition_items")
+}
+
+model Order {
+  id                    String       @id @default(cuid())
+  order_number          String       @unique
+  channel               OrderChannel @default(MANUAL)
+  status                OrderStatus  @default(PENDING_PAYMENT)
+  edition_id            String
+  edition_name_snapshot String
+  quantity              Int          @default(1)
+  use_outer_box         Boolean      @default(false)
+  outer_box_fee         Float        @default(0)
+  unit_price            Float
+  total_price           Float
+  hpp_snapshot          Float        @default(0)
+  order_source          String       @default("DIRECT_WA_IG")
+  platform_fee          Float        @default(0)
+  net_profit            Float        @default(0)
+  reinvest_amount       Float        @default(0)
+  owner_take_amount     Float        @default(0)
+  sender_name           String
+  recipient_name        String
+  recipient_phone       String?
+  shipping_address      String?
+  courier               String?
+  tracking_number       String?
+  wish_card_text        String?
+  buyer_notes           String?
+  special_note          String?
+  qc_photo_url          String?
+  is_printed            Boolean      @default(false)
+  stock_deducted        Boolean      @default(false)
+  deadline_at           DateTime?
+  assembled_at          DateTime?
+  claimed_at            DateTime?
+  claimed_by_id         String?
+  packed_at             DateTime?
+  packed_by_id          String?
+  packed_by_name        String?
+  shipped_at            DateTime?
+  created_at            DateTime     @default(now())
+  updated_at            DateTime     @updatedAt
+
+  edition       Edition      @relation(fields: [edition_id], references: [id], onDelete: Restrict)
+  claimed_by    User?        @relation("ClaimedByUser", fields: [claimed_by_id], references: [id], onDelete: SetNull)
+  packed_by     User?        @relation("PackedByUser", fields: [packed_by_id], references: [id], onDelete: SetNull)
+  stock_logs    StockLog[]
+  stock_out_log StockOutLog?
+
+  @@index([status])
+  @@index([claimed_by_id])
+  @@index([created_at])
+  @@map("orders")
+}
+
+model StockLog {
+  id              String   @id @default(cuid())
+  raw_material_id String
+  order_id        String?
+  change_qty      Float
+  balance_after   Float
+  reason          String
+  notes           String?
+  created_at      DateTime @default(now())
+
+  raw_material RawMaterial @relation(fields: [raw_material_id], references: [id], onDelete: Cascade)
+  order        Order?      @relation(fields: [order_id], references: [id], onDelete: SetNull)
+
+  @@index([raw_material_id])
+  @@index([order_id])
+  @@map("stock_logs")
+}
+
+model StockAdjustment {
+  id              String   @id @default(cuid())
+  raw_material_id String
+  qty_lost        Float
+  unit_cost       Float
+  total_loss      Float
+  reason          String
+  notes           String?
+  created_by_name String
+  created_at      DateTime @default(now())
+
+  raw_material RawMaterial @relation(fields: [raw_material_id], references: [id], onDelete: Cascade)
+
+  @@index([raw_material_id])
+  @@index([created_at])
+  @@map("stock_adjustments")
+}
+
+model PurchaseLog {
+  id              String   @id @default(cuid())
+  raw_material_id String
+  material_name   String
+  unit            String
+  qty_added       Float
+  total_cost      Float
+  unit_cost       Float
+  supplier        String?
+  notes           String?
+  purchased_by    String
+  purchased_at    DateTime @default(now())
+
+  raw_material RawMaterial @relation(fields: [raw_material_id], references: [id], onDelete: Cascade)
+
+  @@index([raw_material_id])
+  @@index([purchased_at])
+  @@map("purchase_logs")
+}
+
+model StockOutLog {
+  id                    String   @id @default(cuid())
+  order_id              String   @unique
+  order_number          String
+  edition_name_snapshot String
+  quantity              Int
+  use_outer_box         Boolean
+  packed_by_id          String?
+  packed_by_name        String
+  packed_at             DateTime @default(now())
+
+  order     Order             @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  packed_by User?             @relation(fields: [packed_by_id], references: [id], onDelete: SetNull)
+  items     StockOutLogItem[]
+
+  @@index([packed_at])
+  @@index([packed_by_name])
+  @@map("stock_out_logs")
+}
+
+model StockOutLogItem {
+  id              String @id @default(cuid())
+  stock_out_id    String
+  raw_material_id String
+  sku_code        String
+  material_name   String
+  unit            String
+  qty_out         Float
+
+  stock_out    StockOutLog @relation(fields: [stock_out_id], references: [id], onDelete: Cascade)
+  raw_material RawMaterial @relation(fields: [raw_material_id], references: [id], onDelete: Restrict)
+
+  @@index([material_name])
+  @@map("stock_out_log_items")
+}
+
+model OperationalExpense {
+  id           String   @id @default(cuid())
+  title        String
+  category     String
+  amount       Float
+  expense_date DateTime @default(now())
+  notes        String?
+  created_at   DateTime @default(now())
+
+  @@index([expense_date])
+  @@map("operational_expenses")
+}
+
+model AppSetting {
+  key        String   @id
+  value      String
+  updated_at DateTime @updatedAt
+
+  @@map("app_settings")
+}

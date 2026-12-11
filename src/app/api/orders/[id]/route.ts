@@ -1,0 +1,222 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { OrderStatus } from "@prisma/client";
+import {
+  claimOrderAtomic,
+  completePackingInTx,
+  deductOrderStockInTx,
+  releaseOrderClaim,
+  revertOrderStockInTx,
+} from "@/lib/order-service";
+import { getCurrentUser } from "@/lib/auth";
+
+export async function GET(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await context.params;
+  const owner = user.role === "OWNER";
+
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      claimed_by: { select: { id: true, username: true, full_name: true } },
+      edition: {
+        include: {
+          items: { include: { raw_material: true } },
+        },
+      },
+    },
+  });
+
+  if (!order) {
+    return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    order: {
+      ...order,
+      unit_price: owner ? order.unit_price : null,
+      total_price: owner ? order.total_price : null,
+      outer_box_fee: owner ? order.outer_box_fee : null,
+      hpp_snapshot: owner ? order.hpp_snapshot : null,
+      edition: {
+        ...order.edition,
+        selling_price: owner ? order.edition.selling_price : 0,
+        items: order.edition.items.map((it) => ({
+          ...it,
+          raw_material: {
+            ...it.raw_material,
+            cost_price: owner ? it.raw_material.cost_price : null,
+          },
+        })),
+      },
+    },
+  });
+}
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await context.params;
+  const owner = user.role === "OWNER";
+
+  try {
+    const body = await req.json();
+
+    // 1. Atomic Claim ("Ambil Packing")
+    if (body.action === "CLAIM") {
+      const claimResult = await claimOrderAtomic(id, user);
+      if (!claimResult.claimed) {
+        return NextResponse.json(
+          {
+            error: "Pesanan ini baru saja diambil oleh packer lain",
+            code: "ALREADY_CLAIMED",
+          },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ order: claimResult.order });
+    }
+
+    // 2. Release Claim ("Lepas Tugas" oleh Packer sendiri / Override "Reset / Lepas Claim" oleh Owner)
+    if (body.action === "RELEASE") {
+      const released = await releaseOrderClaim(id, user);
+      return NextResponse.json({ order: released });
+    }
+
+    const targetStatus = body.status as OrderStatus | undefined;
+
+    if (!owner && targetStatus !== OrderStatus.READY_TO_SHIP) {
+      return NextResponse.json(
+        { error: "Akun Packer hanya dapat mengambil, melepas, atau menyelesaikan packing." },
+        { status: 403 }
+      );
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({ where: { id } });
+      if (!existing) throw new Error("Pesanan tidak ditemukan.");
+
+      if (
+        owner &&
+        (body.tracking_number !== undefined ||
+          body.courier !== undefined ||
+          body.wish_card_text !== undefined ||
+          body.special_note !== undefined ||
+          body.deadline_at !== undefined ||
+          body.is_printed !== undefined)
+      ) {
+        await tx.order.update({
+          where: { id },
+          data: {
+            tracking_number:
+              body.tracking_number !== undefined
+                ? body.tracking_number
+                  ? String(body.tracking_number).trim()
+                  : null
+                : undefined,
+            courier:
+              body.courier !== undefined
+                ? body.courier
+                  ? String(body.courier).trim()
+                  : null
+                : undefined,
+            wish_card_text:
+              body.wish_card_text !== undefined
+                ? body.wish_card_text
+                  ? String(body.wish_card_text).trim()
+                  : null
+                : undefined,
+            special_note:
+              body.special_note !== undefined
+                ? body.special_note
+                  ? String(body.special_note).trim()
+                  : null
+                : undefined,
+            deadline_at:
+              body.deadline_at !== undefined
+                ? body.deadline_at
+                  ? new Date(body.deadline_at)
+                  : null
+                : undefined,
+            is_printed:
+              body.is_printed !== undefined ? Boolean(body.is_printed) : undefined,
+          },
+        });
+      }
+
+      if (!targetStatus || targetStatus === existing.status) {
+        return tx.order.findUnique({ where: { id } });
+      }
+
+      if (targetStatus === OrderStatus.NEED_ASSEMBLY && !existing.stock_deducted) {
+        return deductOrderStockInTx(tx, id);
+      }
+
+      if (targetStatus === OrderStatus.READY_TO_SHIP) {
+        const qcPhoto = body.qc_photo_url ? String(body.qc_photo_url).trim() : null;
+        return completePackingInTx(tx, id, user, qcPhoto);
+      }
+
+      if (
+        targetStatus === OrderStatus.CANCELLED ||
+        targetStatus === OrderStatus.RETURNED ||
+        (targetStatus === OrderStatus.PENDING_PAYMENT && existing.stock_deducted)
+      ) {
+        return revertOrderStockInTx(tx, id, targetStatus, body.returned_items);
+      }
+
+      if (targetStatus === OrderStatus.SHIPPED && !existing.stock_deducted) {
+        await deductOrderStockInTx(tx, id);
+      }
+
+      return tx.order.update({
+        where: { id },
+        data: {
+          status: targetStatus,
+          shipped_at: targetStatus === OrderStatus.SHIPPED ? new Date() : existing.shipped_at,
+        },
+      });
+    });
+
+    return NextResponse.json({ order: updated });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Gagal memperbarui status pesanan.";
+    return NextResponse.json({ error: msg }, { status: 400 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "OWNER") {
+    return NextResponse.json({ error: "Hanya Owner yang dapat menghapus pesanan." }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  try {
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({ where: { id } });
+      if (!existing) throw new Error("Pesanan tidak ditemukan.");
+      if (existing.stock_deducted) {
+        await revertOrderStockInTx(tx, id, OrderStatus.CANCELLED);
+      }
+      await tx.order.delete({ where: { id } });
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Gagal menghapus pesanan.";
+    return NextResponse.json({ error: msg }, { status: 400 });
+  }
+}

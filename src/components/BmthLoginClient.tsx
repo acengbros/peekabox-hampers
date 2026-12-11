@@ -1,0 +1,109 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Lock, User, Sparkles, LogIn } from "lucide-react";
+
+export default function BmthLoginClient() {
+  const router = useRouter();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Login gagal.");
+        return;
+      }
+
+      const target = data.user?.role === "OWNER" ? "/dashboard" : "/packing";
+      router.push(target);
+      router.refresh();
+    } catch {
+      setError("Terjadi kesalahan jaringan.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FFF5F8] flex items-center justify-center p-4">
+      <div className="max-w-md w-full space-y-5">
+        <div className="bg-[#111111] text-white rounded-3xl p-6 border border-zinc-800 shadow-lg text-center">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF85A2] to-[#F48FB1] text-[#111111] flex items-center justify-center font-extrabold text-lg mx-auto mb-3">
+            PB
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/40 mb-2">
+            <Sparkles className="w-3 h-3" /> Portal Internal Staf
+          </span>
+          <h1 className="text-xl font-extrabold tracking-tight">Masuk Operasional PinkBox</h1>
+          <p className="text-xs text-zinc-400 mt-1">
+            Khusus akun Owner &amp; Tim Packer terdaftar
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-3xl border border-[#FAD1DE] p-6 space-y-4 shadow-xs"
+        >
+          {error && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-zinc-700 mb-1.5">Username</label>
+            <div className="relative">
+              <User className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                required
+                autoComplete="username"
+                placeholder="Masukkan username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-zinc-700 mb-1.5">Password</label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                required
+                type="password"
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#18181B] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition disabled:opacity-50"
+          >
+            <LogIn className="w-4 h-4" />
+            {loading ? "Memverifikasi..." : "Masuk Sistem"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

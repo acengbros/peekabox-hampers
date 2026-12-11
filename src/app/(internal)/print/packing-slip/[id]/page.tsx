@@ -1,0 +1,170 @@
+import { notFound, redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import {
+  AIR_PILLOW_SKU,
+  buildOrderRequirements,
+  formatQty,
+  OUTER_BOX_SKU,
+  OUTER_BUBBLE_SKU,
+} from "@/lib/bom";
+import PrintToolbar from "@/components/PrintToolbar";
+
+export const dynamic = "force-dynamic";
+
+export default async function PrintPackingSlipPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/");
+
+  const { id } = await params;
+
+  const [order, outerBox, outerBubble, airPillow, storeSetting] = await Promise.all([
+    prisma.order.findUnique({
+      where: { id },
+      include: {
+        edition: {
+          include: {
+            items: { include: { raw_material: true } },
+          },
+        },
+      },
+    }),
+    prisma.rawMaterial.findUnique({ where: { sku_code: OUTER_BOX_SKU } }),
+    prisma.rawMaterial.findUnique({ where: { sku_code: OUTER_BUBBLE_SKU } }),
+    prisma.rawMaterial.findUnique({ where: { sku_code: AIR_PILLOW_SKU } }),
+    prisma.appSetting.findUnique({ where: { key: "store_name" } }),
+  ]);
+
+  if (!order) notFound();
+
+  const { requirements } = buildOrderRequirements({
+    editionItems: order.edition.items,
+    quantity: order.quantity,
+    useOuterBox: order.use_outer_box,
+    outerBoxMaterial: outerBox,
+    outerBubbleMaterial: outerBubble,
+    airPillowMaterial: airPillow,
+  });
+
+  return (
+    <div className="min-h-screen bg-[#FFF5F8]">
+      <PrintToolbar
+        title={`Cetak Slip Packing Internal (A6) — ${order.order_number}`}
+        subtitle="Ukuran 100mm x 150mm • Checklist QC Packer & Instruksi Kardus Luar"
+        orderIds={[order.id]}
+      />
+
+      <style>{`
+        @media print {
+          @page {
+            size: 100mm 150mm;
+            margin: 3mm;
+          }
+        }
+      `}</style>
+
+      <div className="p-6 print:p-0 flex justify-center">
+        <div
+          className="thermal-border bg-white text-black border-2 border-black flex flex-col justify-between"
+          style={{ width: "100mm", minHeight: "144mm", padding: "3.5mm" }}
+        >
+          <div className="space-y-2.5">
+            {/* Header Toko & Order */}
+            <div className="flex items-start justify-between border-b-2 border-black pb-2">
+              <div>
+                <p className="text-[9pt] font-extrabold uppercase tracking-wider">
+                  {storeSetting?.value || "PINKBOX HAMPERS"}
+                </p>
+                <p className="text-[11pt] font-black leading-tight mt-0.5">{order.order_number}</p>
+              </div>
+              <div className="text-right text-[7.5pt]">
+                <p className="font-bold">{order.channel}</p>
+                <p>{order.courier || "Ekspedisi Manual"}</p>
+                {order.tracking_number && <p className="font-bold">{order.tracking_number}</p>}
+              </div>
+            </div>
+
+            {/* Banner Status Kardus Pelapis Luar */}
+            <div className="border-2 border-black p-1.5 text-center bg-white">
+              <p className="text-[8.5pt] font-black uppercase">
+                {order.use_outer_box
+                  ? "[X] PAKAI KARDUS PELAPIS LUAR (+0.3m BUBBLE)"
+                  : "[ ] TANPA KARDUS LUAR (WAJIB 1.0m BUBBLE LUAR)"}
+              </p>
+            </div>
+
+            {/* Detail Penerima & Edisi */}
+            <div className="border-b border-black pb-2 text-[8pt] space-y-0.5">
+              <p>
+                <strong>EDISI:</strong> {order.edition_name_snapshot} (Qty: {order.quantity} paket)
+              </p>
+              <p>
+                <strong>PENERIMA (TO):</strong> {order.recipient_name}{" "}
+                {order.recipient_phone ? `(${order.recipient_phone})` : ""}
+              </p>
+              <p>
+                <strong>PENGIRIM (FROM):</strong> {order.sender_name}
+              </p>
+              {order.shipping_address && (
+                <p className="text-[7.5pt]">
+                  <strong>ALAMAT:</strong> {order.shipping_address}
+                </p>
+              )}
+            </div>
+
+            {/* QC Checklist Komponen BOM */}
+            <div>
+              <p className="text-[8pt] font-black uppercase mb-1 border-b border-black pb-0.5">
+                QC Checklist Isi & Packing:
+              </p>
+              <div className="space-y-1 text-[7.5pt]">
+                {requirements.map((req) => (
+                  <div
+                    key={req.raw_material.id}
+                    className="flex items-center justify-between border-b border-dotted border-black pb-0.5"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-block w-3 h-3 border border-black shrink-0" />
+                      <span className="font-medium">{req.raw_material.name}</span>
+                    </div>
+                    <span className="font-bold shrink-0 ml-2">
+                      {formatQty(req.qty_needed, req.raw_material.unit)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Catatan Ucapan */}
+            <div className="border border-black p-2 text-[7.5pt]">
+              <p className="font-bold uppercase text-[7pt] mb-0.5">Teks Wish Card:</p>
+              <p className="italic">
+                &ldquo;{order.wish_card_text || "Tidak ada catatan ucapan"}&rdquo;
+              </p>
+              {order.special_note && (
+                <p className="mt-1 pt-1 border-t border-black text-[7pt] font-bold">
+                  <strong>INSTRUKSI KHUSUS:</strong> {order.special_note}
+                </p>
+              )}
+              {order.buyer_notes && (
+                <p className="mt-1 pt-1 border-t border-dotted border-black text-[7pt]">
+                  <strong>Note Pembeli:</strong> {order.buyer_notes}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Footer QC Sign */}
+          <div className="pt-2 border-t border-black flex items-center justify-between text-[7pt] mt-2">
+            <span>QC Packer: _______________</span>
+            <span>Dicetak: {new Date().toLocaleDateString("id-ID")}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
