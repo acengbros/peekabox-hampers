@@ -294,3 +294,14 @@ model AppSetting {
 
   @@map("app_settings")
 }
+
+model WaChatHistory {
+  id           String   @id @default(cuid())
+  sender_phone String
+  role         String
+  message      String
+  created_at   DateTime @default(now())
+
+  @@index([sender_phone, created_at])
+  @@map("wa_chat_logs")
+}

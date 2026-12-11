@@ -1,0 +1,447 @@
+import { prisma } from "./prisma";
+import {
+  computeEditionMetrics,
+  daysUntilExpiry,
+  DEFAULT_OUTER_BOX_FEE,
+  formatRupiah,
+} from "./bom";
+import {
+  DEFAULT_REINVEST_PERCENT,
+  DEFAULT_SHOPEE_FEE_PERCENT,
+} from "./finance";
+import { generateTextWithGemini, type ChatTurn } from "./gemini";
+
+export const SIMULATOR_PHONE = "SIMULATOR_WA";
+export const SETTING_WA_ENABLED = "peekamin_wa_enabled";
+export const SETTING_WA_STORE_INFO = "peekamin_store_info";
+
+export const DEFAULT_WA_STORE_INFO =
+  "Pengiriman dari Gudang PeekaBox Studio (Senin–Sabtu 09.00–19.00 WIB). Order masuk sebelum jam 14.00 WIB ikut pengiriman hari yang sama. Gratis wish card custom di setiap paket.";
+
+export async function getPeekaBoxContext() {
+  const [editions, materials, settingsRows, orderSums, purchaseSums, activeOrderCount] =
+    await Promise.all([
+      prisma.edition.findMany({
+        where: { is_archived: false },
+        include: { items: { include: { raw_material: true } } },
+        orderBy: { created_at: "asc" },
+      }),
+      prisma.rawMaterial.findMany({ orderBy: { current_stock: "asc" } }),
+      prisma.appSetting.findMany(),
+      prisma.order.aggregate({
+        where: {
+          status: { notIn: ["PENDING_PAYMENT", "CANCELLED", "RETURNED"] },
+        },
+        _sum: {
+          total_price: true,
+          hpp_snapshot: true,
+          reinvest_amount: true,
+          owner_take_amount: true,
+        },
+        _count: true,
+      }),
+      prisma.purchaseLog.aggregate({
+        _sum: { total_cost: true },
+      }),
+      prisma.order.count({
+        where: {
+          status: { in: ["NEED_ASSEMBLY", "IN_PROGRESS", "READY_TO_SHIP"] },
+        },
+      }),
+    ]);
+
+  const settingsMap = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
+  const storeName = settingsMap.store_name || "PeekaBox";
+  const outerBoxFee = Number(settingsMap.outer_box_fee) || DEFAULT_OUTER_BOX_FEE;
+  const shopeeFeeRaw = Number(settingsMap.shopee_fee_percent);
+  const reinvestRaw = Number(settingsMap.reinvest_profit_percent);
+  const shopeeFeePercent =
+    Number.isFinite(shopeeFeeRaw) && shopeeFeeRaw >= 0 ? shopeeFeeRaw : DEFAULT_SHOPEE_FEE_PERCENT;
+  const reinvestPercent =
+    Number.isFinite(reinvestRaw) && reinvestRaw >= 0 ? reinvestRaw : DEFAULT_REINVEST_PERCENT;
+
+  const editionSummaries = editions.map((ed) => {
+    const metrics = computeEditionMetrics(ed);
+    return {
+      id: ed.id,
+      slug: ed.slug,
+      name: ed.name,
+      description: ed.description,
+      selling_price: ed.selling_price,
+      is_active: ed.is_active,
+      hpp: Math.round(metrics.hpp),
+      marginAmount: Math.round(metrics.marginAmount),
+      marginPercent: Math.round(metrics.marginPercent),
+      maxStock: metrics.maxStock,
+      bottleneck: metrics.bottleneck?.name ?? null,
+    };
+  });
+
+  const lowStock = materials
+    .filter((m) => m.current_stock <= m.min_stock_alert)
+    .map((m) => ({
+      name: m.name,
+      current_stock: m.current_stock,
+      min_stock_alert: m.min_stock_alert,
+      unit: m.unit,
+      cost_price: m.cost_price,
+    }));
+
+  const fefoSoon = materials
+    .map((m) => ({
+      name: m.name,
+      current_stock: m.current_stock,
+      unit: m.unit,
+      days_left: daysUntilExpiry(m.expired_date),
+    }))
+    .filter((m) => m.days_left !== null && m.days_left <= 30);
+
+  const surplusMaterials = materials
+    .filter((m) => m.category === "ISI_HAMPERS" && m.current_stock > m.min_stock_alert * 2)
+    .slice(0, 6)
+    .map((m) => ({
+      name: m.name,
+      current_stock: m.current_stock,
+      unit: m.unit,
+      cost_price: m.cost_price,
+    }));
+
+  const totalPurchaseSpend = purchaseSums._sum.total_cost || 0;
+  const revolvingCapital = Math.round(
+    (orderSums._sum.hpp_snapshot || 0) +
+      (orderSums._sum.reinvest_amount || 0) -
+      totalPurchaseSpend
+  );
+  const ownerProfitBalance = Math.round(orderSums._sum.owner_take_amount || 0);
+  const inventoryAssetValue = Math.round(
+    materials.reduce((s, m) => s + Math.max(0, m.current_stock) * m.cost_price, 0)
+  );
+
+  return {
+    storeName,
+    outerBoxFee,
+    shopeeFeePercent,
+    reinvestPercent,
+    waEnabled: settingsMap[SETTING_WA_ENABLED] !== "false",
+    waStoreInfo: settingsMap[SETTING_WA_STORE_INFO]?.trim() || DEFAULT_WA_STORE_INFO,
+    editionSummaries,
+    lowStock,
+    fefoSoon,
+    surplusMaterials,
+    revolvingCapital,
+    ownerProfitBalance,
+    inventoryAssetValue,
+    totalOmzet: Math.round(orderSums._sum.total_price || 0),
+    paidOrderCount: orderSums._count,
+    activeOrderCount,
+  };
+}
+
+export function normalizeWaPhone(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === SIMULATOR_PHONE) return SIMULATOR_PHONE;
+  const noJid = trimmed.replace(/@.*/, "");
+  const digits = noJid.replace(/\D/g, "");
+  if (!digits) return trimmed;
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  return digits;
+}
+
+function buildConsultantFallback(
+  question: string,
+  ctx: Awaited<ReturnType<typeof getPeekaBoxContext>>
+): string {
+  const q = question.toLowerCase();
+  const topEdition = ctx.editionSummaries[0];
+  const lowNames = ctx.lowStock.map((m) => `${m.name} (${m.current_stock} ${m.unit})`).join(", ");
+  const fefoNames = ctx.fefoSoon.map((m) => `${m.name} (${m.days_left} hari)`).join(", ");
+
+  if (q.includes("stok") || q.includes("restock") || q.includes("expired") || q.includes("edisi")) {
+    const lines = [
+      ctx.lowStock.length > 0
+        ? `Prioritas restock saat ini: ${lowNames}.`
+        : "Semua stok bahan baku masih di atas batas minimum aman.",
+      ctx.fefoSoon.length > 0
+        ? `Item mendekati expired (<=30 hari): ${fefoNames} — cocok dibundling ke promo flash sale agar cepat keluar.`
+        : "Tidak ada item makanan yang mendekati expired dalam 30 hari ke depan.",
+      ctx.surplusMaterials.length > 0
+        ? `Stok berlebih yang bisa diracik jadi edisi baru: ${ctx.surplusMaterials
+            .map((s) => `${s.name} (${s.current_stock} ${s.unit})`)
+            .join(", ")}.`
+        : "",
+    ].filter(Boolean);
+    return lines.join("\n\n");
+  }
+
+  if (q.includes("margin") || q.includes("harga") || q.includes("profit") || q.includes("modal")) {
+    const edLines = ctx.editionSummaries
+      .filter((e) => e.is_active)
+      .map(
+        (e) =>
+          `• ${e.name}: Jual ${formatRupiah(e.selling_price)} | HPP ${formatRupiah(e.hpp)} | Margin ${e.marginPercent}% (${formatRupiah(e.marginAmount)}) | Ready ${e.maxStock} pcs`
+      )
+      .join("\n");
+    return `Ringkasan kondisi kas & margin PeekaBox saat ini:\nModal Berputar: ${formatRupiah(ctx.revolvingCapital)} | Saldo Profit Owner: ${formatRupiah(ctx.ownerProfitBalance)} (aturan ${ctx.reinvestPercent}% reinvest / ${100 - ctx.reinvestPercent}% owner, fee Shopee ${ctx.shopeeFeePercent}%).\n\n${edLines || "Belum ada edisi aktif."}`;
+  }
+
+  return `Halo Owner! Berikut ringkasan cepat PeekaBox: ada ${ctx.editionSummaries.filter((e) => e.is_active).length} edisi aktif, ${ctx.activeOrderCount} pesanan sedang diproses, Modal Berputar ${formatRupiah(ctx.revolvingCapital)}, dan ${ctx.lowStock.length} item stok menipis.${topEdition ? ` Edisi utama "${topEdition.name}" punya stok ready ${topEdition.maxStock} paket dengan margin ${topEdition.marginPercent}%.` : ""} Tanyakan spesifik soal stok, harga jual, atau strategi promo ya!`;
+}
+
+export async function askPeekaMinConsultant(params: {
+  message: string;
+  history?: ChatTurn[];
+}) {
+  const ctx = await getPeekaBoxContext();
+
+  const systemInstruction = `Kamu adalah "PeekaMin", Asisten AI & Konsultan Bisnis Operasional khusus untuk Owner toko hampers custom "${ctx.storeName}".
+Gaya bahasa: Bahasa Indonesia profesional tapi hangat, langsung ke inti (actionable), terstruktur rapi, dan berbasis data nyata toko di bawah ini. Jangan pernah mengarang angka yang tidak ada di data.
+
+DATA REAL-TIME TOKO PEEKABOX:
+- Total Omzet Terbayar (${ctx.paidOrderCount} order): ${formatRupiah(ctx.totalOmzet)}
+- Pesanan Aktif di Antrean/Packing: ${ctx.activeOrderCount} order
+- Saldo Modal Berputar (Revolving Capital): ${formatRupiah(ctx.revolvingCapital)}
+- Saldo Profit Bersih Owner: ${formatRupiah(ctx.ownerProfitBalance)}
+- Total Nilai Aset Stok Gudang: ${formatRupiah(ctx.inventoryAssetValue)}
+- Pengaturan Bisnis: Fee Shopee ${ctx.shopeeFeePercent}%, Rasio Reinvestasi Profit ${ctx.reinvestPercent}%, Tambahan Kardus Pelapis Luar ${formatRupiah(ctx.outerBoxFee)}
+
+DAFTAR EDISI HAMPERS:
+${JSON.stringify(ctx.editionSummaries)}
+
+STOK MENIPIS (current <= min_alert):
+${JSON.stringify(ctx.lowStock)}
+
+STOK MAKANAN MENDEKATI EXPIRED (<=30 hari):
+${JSON.stringify(ctx.fefoSoon)}
+
+STOK ISI HAMPERS MELIMPAH:
+${JSON.stringify(ctx.surplusMaterials)}`;
+
+  const aiRes = await generateTextWithGemini({
+    systemInstruction,
+    history: params.history?.slice(-12),
+    message: params.message,
+    temperature: 0.55,
+  });
+
+  if (aiRes.text) {
+    return {
+      reply: aiRes.text,
+      usedAi: true,
+      context: ctx,
+    };
+  }
+
+  return {
+    reply: buildConsultantFallback(params.message, ctx),
+    usedAi: false,
+    notice: aiRes.notice,
+    context: ctx,
+  };
+}
+
+async function lookupOrderStatusForWa(senderPhone: string, incomingMessage: string) {
+  const codeMatch = incomingMessage.match(/PKB-[A-Z0-9-]+/i);
+  if (codeMatch) {
+    return prisma.order.findFirst({
+      where: { order_number: { equals: codeMatch[0].toUpperCase(), mode: "insensitive" } },
+      select: {
+        order_number: true,
+        status: true,
+        edition_name_snapshot: true,
+        courier: true,
+        tracking_number: true,
+      },
+    });
+  }
+
+  if (senderPhone !== SIMULATOR_PHONE && senderPhone.length >= 8) {
+    const tail = senderPhone.slice(-8);
+    return prisma.order.findFirst({
+      where: { recipient_phone: { contains: tail } },
+      orderBy: { created_at: "desc" },
+      select: {
+        order_number: true,
+        status: true,
+        edition_name_snapshot: true,
+        courier: true,
+        tracking_number: true,
+      },
+    });
+  }
+
+  return null;
+}
+
+function formatStatusLabelWa(status: string): string {
+  switch (status) {
+    case "PENDING_PAYMENT":
+      return "menunggu konfirmasi pembayaran";
+    case "NEED_ASSEMBLY":
+      return "masuk antrean perakitan";
+    case "IN_PROGRESS":
+      return "sedang dikemas tim packing";
+    case "READY_TO_SHIP":
+      return "sudah selesai dipacking dan siap dikirim";
+    case "SHIPPED":
+      return "sudah dikirim";
+    case "CANCELLED":
+      return "dibatalkan";
+    case "RETURNED":
+      return "diretur";
+    default:
+      return status;
+  }
+}
+
+function buildNaturalWaFallback(params: {
+  message: string;
+  originUrl?: string;
+  ctx: Awaited<ReturnType<typeof getPeekaBoxContext>>;
+  matchedOrder: Awaited<ReturnType<typeof lookupOrderStatusForWa>>;
+}): string {
+  const m = params.message.toLowerCase();
+  const base = params.originUrl?.replace(/\/+$/, "") || "";
+  const activeEditions = params.ctx.editionSummaries.filter((e) => e.is_active);
+  const firstEdition = activeEditions[0];
+
+  if (params.matchedOrder && (m.includes("status") || m.includes("resi") || m.includes("kirim") || m.includes("sampai") || m.includes("pkb-"))) {
+    const resiInfo = params.matchedOrder.tracking_number
+      ? ` Resi ${params.matchedOrder.courier || ""}nya ${params.matchedOrder.tracking_number} ya kak.`
+      : "";
+    return `Halo kak! Pesanan ${params.matchedOrder.order_number} (${params.matchedOrder.edition_name_snapshot}) sekarang statusnya ${formatStatusLabelWa(params.matchedOrder.status)}.${resiInfo} Kakak juga bisa pantau langsung di ${base}/cek-pesanan ya.`;
+  }
+
+  if (m.includes("lacak") || m.includes("cek") || m.includes("paket") || m.includes("resi") || m.includes("status")) {
+    return `Siap kak, untuk cek progres pesanan atau nomor resi tinggal masukkan nomor order/WA di ${base}/cek-pesanan ya kak. Kalau mau saya bantu cekkan langsung, boleh kirim nomor order PKB-nya di sini.`;
+  }
+
+  if (m.includes("order") || m.includes("pesan") || m.includes("beli") || m.includes("checkout") || m.includes("link")) {
+    if (firstEdition) {
+      return `Boleh banget kak! Kakak bisa langsung isi detail pengirim, penerima, dan kartu ucapannya lewat ${base}/order/${firstEdition.slug} ya. Nanti kalau mau tambah kardus pelapis luar tinggal centang opsinya (+${formatRupiah(params.ctx.outerBoxFee)}).`;
+    }
+  }
+
+  if (m.includes("kardus") || m.includes("pelapis") || m.includes("bubble") || m.includes("aman")) {
+    return `Tenang kak, paket standar sudah pakai air pillow dan bubble wrap luar 1 meter biar aman di jalan. Kalau mau ekstra aman buat kado jarak jauh, bisa tambah Kardus Pelapis Luar cuma +${formatRupiah(params.ctx.outerBoxFee)} aja kak.`;
+  }
+
+  if (activeEditions.length > 0) {
+    const sample = activeEditions
+      .slice(0, 2)
+      .map((e) => `${e.name} (${formatRupiah(e.selling_price)}, ${e.maxStock > 0 ? `ready ${e.maxStock} pax` : "PO"})`)
+      .join(" dan ");
+    return `Halo kak! Saat ini yang lagi ready ada ${sample}, sudah termasuk gratis kartu ucapan custom juga lho. Kakak lagi cari hampers buat acara apa nih biar aku bantu pilihkan?`;
+  }
+
+  return "Halo kak, selamat datang di PeekaBox! Boleh cerita dulu lagi cari hampers buat momen apa dan budget kisaran berapa ya kak?";
+}
+
+export async function replyAsPeekaMinWa(params: {
+  senderPhone: string;
+  incomingMessage: string;
+  historyLimit?: number;
+  forceEnabled?: boolean;
+  originUrl?: string;
+}) {
+  const senderPhone = normalizeWaPhone(params.senderPhone);
+  const incomingMessage = params.incomingMessage.trim();
+  const historyLimit = params.historyLimit ?? 10;
+
+  const [ctx, recentDesc, matchedOrder] = await Promise.all([
+    getPeekaBoxContext(),
+    prisma.waChatHistory.findMany({
+      where: { sender_phone: senderPhone },
+      orderBy: { created_at: "desc" },
+      take: historyLimit,
+    }),
+    lookupOrderStatusForWa(senderPhone, incomingMessage),
+  ]);
+
+  if (!params.forceEnabled && !ctx.waEnabled) {
+    return {
+      replied: false,
+      disabled: true,
+      sender: senderPhone,
+      reply: null as string | null,
+      usedAi: false,
+      notice: "Auto-reply WA PeekaMin sedang dinonaktifkan oleh Owner.",
+    };
+  }
+
+  const history: ChatTurn[] = [...recentDesc]
+    .reverse()
+    .map((row) => ({
+      role: row.role === "assistant" ? "assistant" : "user",
+      message: row.message,
+    }));
+
+  const origin = params.originUrl?.replace(/\/+$/, "") || "";
+  const activeCatalog = ctx.editionSummaries
+    .filter((e) => e.is_active)
+    .map((e) => ({
+      nama: e.name,
+      harga: formatRupiah(e.selling_price),
+      stok_siap_kirim: e.maxStock > 0 ? `${e.maxStock} paket ready` : "habis / perlu PO",
+      deskripsi: e.description || "-",
+      link_order: `${origin}/order/${e.slug}`,
+    }));
+
+  const systemInstruction = `Kamu adalah "PeekaMin", admin manusia toko hampers custom "${ctx.storeName}" yang membalas chat WhatsApp pembeli.
+
+ATURAN GAYA BICARA (WAJIB DIPATUHI):
+1. Balas layaknya admin manusia di WhatsApp yang ramah, hangat, dan solutif (bahasa Indonesia kasual sopan seperti "Halo kak", "Siap kak", "Boleh banget kak").
+2. DILARANG menggunakan template kaku, pembuka bertele-tele, atau daftar berpoin-poin panjang kecuali pembeli meminta daftar lengkap.
+3. Balas SINGKAT, PADAT, dan MENGALIR dalam 1–3 kalimat singkat yang langsung menjawab pertanyaan atau konteks obrolan sebelumnya.
+4. Jangan menempelkan link order atau link cek resi di setiap balasan. HANYA berikan link form order (/order/[slug]) jika pembeli menanyakan cara pesan atau bilang mau order, dan HANYA berikan link lacak (${origin}/cek-pesanan) jika pembeli menanyakan status paket atau nomor resi.
+5. Gunakan HANYA data katalog, stok, dan harga nyata di bawah ini. Jangan pernah mengarang produk, diskon, atau stok palsu.
+6. Tentang proteksi pengiriman: standar paket sudah memakai pelindung dalam & bubble wrap luar; pembeli bisa memilih tambahan Kardus Pelapis Luar (+${formatRupiah(ctx.outerBoxFee)}) saat checkout.
+
+INFO TOKO TAMBAHAN:
+${ctx.waStoreInfo}
+
+KATALOG EDISI AKTIF SAAT INI:
+${JSON.stringify(activeCatalog)}
+
+${matchedOrder ? `DATA PESANAN TERKAIT PEMBELI INI: ${JSON.stringify({ ...matchedOrder, status_label: formatStatusLabelWa(matchedOrder.status) })}` : ""}`;
+
+  const aiRes = await generateTextWithGemini({
+    systemInstruction,
+    history,
+    message: incomingMessage,
+    temperature: 0.7,
+  });
+
+  const replyText =
+    aiRes.text ||
+    buildNaturalWaFallback({
+      message: incomingMessage,
+      originUrl: origin,
+      ctx,
+      matchedOrder,
+    });
+
+  // Simpan pesan user terlebih dahulu, lalu balasan PeekaMin agar urutan created_at konsisten
+  await prisma.waChatHistory.create({
+    data: {
+      sender_phone: senderPhone,
+      role: "user",
+      message: incomingMessage,
+    },
+  });
+  await prisma.waChatHistory.create({
+    data: {
+      sender_phone: senderPhone,
+      role: "assistant",
+      message: replyText,
+    },
+  });
+
+  return {
+    replied: true,
+    disabled: false,
+    sender: senderPhone,
+    reply: replyText,
+    usedAi: aiRes.usedAi,
+    notice: aiRes.notice,
+  };
+}

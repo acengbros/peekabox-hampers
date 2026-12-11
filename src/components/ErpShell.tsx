@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ShoppingBag,
@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   PackageCheck,
   Calculator,
+  Sparkles,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 
@@ -30,9 +31,23 @@ const OWNER_NAV = [
   { href: "/kalkulator", label: "Kalkulator Bisnis", icon: Calculator },
   { href: "/audit", label: "Riwayat Keluar & Pengaturan", icon: History },
   { href: "/users", label: "Akun Tim Packing", icon: Users },
+  { href: "/peekamin", label: "PeekaMin AI ✨", icon: Sparkles },
 ];
 
 const PACKER_NAV = [{ href: "/packing", label: "Antrean Packing", icon: PackageCheck }];
+
+function NavPendingIndicator({ active }: { active: boolean }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      aria-hidden
+      className={`ml-auto w-2 h-2 rounded-full animate-ping ${
+        active ? "bg-[#111111]" : "bg-[#FF85A2]"
+      }`}
+    />
+  );
+}
 
 export default function ErpShell({
   user,
@@ -135,6 +150,7 @@ export default function ErpShell({
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
+                  <NavPendingIndicator active={active} />
                 </Link>
               );
             })}
