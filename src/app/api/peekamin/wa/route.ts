@@ -6,6 +6,8 @@ import {
   normalizeWaPhone,
   replyAsPeekaMinWa,
   SETTING_WA_ENABLED,
+  SETTING_WA_GATEWAY_TOKEN,
+  SETTING_WA_GATEWAY_URL,
   SETTING_WA_STORE_INFO,
   SIMULATOR_PHONE,
 } from "@/lib/peekamin";
@@ -67,6 +69,8 @@ export async function POST(request: Request) {
       action?: "save_settings" | "simulate";
       waEnabled?: boolean;
       storeInfo?: string;
+      waGatewayUrl?: string;
+      waGatewayToken?: string;
       message?: string;
       phone?: string;
     };
@@ -74,8 +78,10 @@ export async function POST(request: Request) {
     if (body.action === "save_settings") {
       const enabledVal = body.waEnabled ? "true" : "false";
       const infoVal = (body.storeInfo || "").trim() || DEFAULT_WA_STORE_INFO;
+      const gwUrlVal = (body.waGatewayUrl || "").trim();
+      const gwTokenVal = (body.waGatewayToken || "").trim();
 
-      await prisma.$transaction([
+      const ops = [
         prisma.appSetting.upsert({
           where: { key: SETTING_WA_ENABLED },
           update: { value: enabledVal },
@@ -86,12 +92,30 @@ export async function POST(request: Request) {
           update: { value: infoVal },
           create: { key: SETTING_WA_STORE_INFO, value: infoVal },
         }),
-      ]);
+        prisma.appSetting.upsert({
+          where: { key: SETTING_WA_GATEWAY_URL },
+          update: { value: gwUrlVal },
+          create: { key: SETTING_WA_GATEWAY_URL, value: gwUrlVal },
+        }),
+      ];
+
+      if (typeof body.waGatewayToken === "string") {
+        ops.push(
+          prisma.appSetting.upsert({
+            where: { key: SETTING_WA_GATEWAY_TOKEN },
+            update: { value: gwTokenVal },
+            create: { key: SETTING_WA_GATEWAY_TOKEN, value: gwTokenVal },
+          })
+        );
+      }
+
+      await prisma.$transaction(ops);
 
       return NextResponse.json({
         ok: true,
         waEnabled: body.waEnabled !== false,
         storeInfo: infoVal,
+        waGatewayUrl: gwUrlVal,
       });
     }
 

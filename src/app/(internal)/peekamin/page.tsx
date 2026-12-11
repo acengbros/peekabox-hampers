@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { getPeekaBoxContext, SIMULATOR_PHONE } from "@/lib/peekamin";
+import {
+  getPeekaBoxContext,
+  getWaMonitorLogs,
+  SIMULATOR_PHONE,
+} from "@/lib/peekamin";
 import ErpShell from "@/components/ErpShell";
 import PeekaminClient from "@/components/PeekaminClient";
 
@@ -12,13 +16,14 @@ export default async function PeekaminPage() {
   if (!user) redirect("/");
   if (user.role !== "OWNER") redirect("/packing");
 
-  const [ctx, simMessages] = await Promise.all([
+  const [ctx, simMessages, monitorData] = await Promise.all([
     getPeekaBoxContext(),
     prisma.waChatHistory.findMany({
       where: { sender_phone: SIMULATOR_PHONE },
       orderBy: { created_at: "asc" },
       take: 40,
     }),
+    getWaMonitorLogs(),
   ]);
 
   return (
@@ -35,6 +40,12 @@ export default async function PeekaminPage() {
         initialWaSettings={{
           waEnabled: ctx.waEnabled,
           storeInfo: ctx.waStoreInfo,
+          waGatewayUrl: ctx.waGatewayUrl,
+          hasWaGatewayToken: Boolean(
+            ctx.waGatewayToken ||
+              process.env.WA_GATEWAY_TOKEN?.trim() ||
+              process.env.FONNTE_TOKEN?.trim()
+          ),
         }}
         initialSimulatorMessages={simMessages.map((m) => ({
           id: m.id,
@@ -42,6 +53,8 @@ export default async function PeekaminPage() {
           message: m.message,
           created_at: m.created_at.toISOString(),
         }))}
+        initialMonitorLogs={monitorData.logs}
+        initialCustomerNames={monitorData.customerNames}
       />
     </ErpShell>
   );

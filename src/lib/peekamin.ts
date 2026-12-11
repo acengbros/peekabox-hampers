@@ -14,6 +14,8 @@ import { generateTextWithGemini, type ChatTurn } from "./gemini";
 export const SIMULATOR_PHONE = "SIMULATOR_WA";
 export const SETTING_WA_ENABLED = "peekamin_wa_enabled";
 export const SETTING_WA_STORE_INFO = "peekamin_store_info";
+export const SETTING_WA_GATEWAY_URL = "peekamin_wa_gateway_url";
+export const SETTING_WA_GATEWAY_TOKEN = "peekamin_wa_gateway_token";
 
 export const DEFAULT_WA_STORE_INFO =
   "Pengiriman dari Gudang PeekaBox Studio (Senin–Sabtu 09.00–19.00 WIB). Order masuk sebelum jam 14.00 WIB ikut pengiriman hari yang sama. Gratis wish card custom di setiap paket.";
@@ -124,6 +126,8 @@ export async function getPeekaBoxContext() {
     reinvestPercent,
     waEnabled: settingsMap[SETTING_WA_ENABLED] !== "false",
     waStoreInfo: settingsMap[SETTING_WA_STORE_INFO]?.trim() || DEFAULT_WA_STORE_INFO,
+    waGatewayUrl: settingsMap[SETTING_WA_GATEWAY_URL]?.trim() || "",
+    waGatewayToken: settingsMap[SETTING_WA_GATEWAY_TOKEN]?.trim() || "",
     editionSummaries,
     lowStock,
     fefoSoon,
@@ -358,6 +362,14 @@ export async function replyAsPeekaMinWa(params: {
   ]);
 
   if (!params.forceEnabled && !ctx.waEnabled) {
+    // Tetap simpan pesan masuk customer ke wa_chat_logs agar tampil di Live Monitor saat admin take-over
+    await prisma.waChatHistory.create({
+      data: {
+        sender_phone: senderPhone,
+        role: "user",
+        message: incomingMessage,
+      },
+    });
     return {
       replied: false,
       disabled: true,
@@ -444,4 +456,119 @@ ${matchedOrder ? `DATA PESANAN TERKAIT PEMBELI INI: ${JSON.stringify({ ...matche
     usedAi: aiRes.usedAi,
     notice: aiRes.notice,
   };
+}
+
+export interface WaMonitorLogItem {
+  id: string;
+  sender_phone: string;
+  role: "user" | "assistant";
+  message: string;
+  created_at: string;
+}
+
+export async function getWaMonitorLogs(sinceIso?: string): Promise<{
+  logs: WaMonitorLogItem[];
+  customerNames: Record<string, string>;
+}> {
+  const sinceDate = sinceIso ? new Date(sinceIso) : null;
+  const isValidSince = sinceDate && !Number.isNaN(sinceDate.getTime());
+
+  const [rows, orders] = await Promise.all([
+    prisma.waChatHistory.findMany({
+      where: {
+        sender_phone: { not: SIMULATOR_PHONE },
+        ...(isValidSince ? { created_at: { gte: sinceDate } } : {}),
+      },
+      orderBy: { created_at: "asc" },
+      take: isValidSince ? 100 : 500,
+    }),
+    isValidSince
+      ? Promise.resolve([])
+      : prisma.order.findMany({
+          where: { recipient_phone: { not: null } },
+          select: { recipient_phone: true, recipient_name: true, sender_name: true },
+          orderBy: { created_at: "desc" },
+          take: 200,
+        }),
+  ]);
+
+  const customerNames: Record<string, string> = {};
+  for (const o of orders) {
+    if (!o.recipient_phone) continue;
+    const norm = normalizeWaPhone(o.recipient_phone);
+    const tail = norm.slice(-8);
+    if (tail && !customerNames[tail]) {
+      customerNames[tail] = o.sender_name || o.recipient_name;
+    }
+  }
+
+  return {
+    logs: rows.map((r) => ({
+      id: r.id,
+      sender_phone: r.sender_phone,
+      role: r.role === "assistant" ? "assistant" : "user",
+      message: r.message,
+      created_at: r.created_at.toISOString(),
+    })),
+    customerNames,
+  };
+}
+
+export async function sendWaGatewayMessage(params: {
+  targetPhone: string;
+  message: string;
+}): Promise<{ sent: boolean; notice?: string }> {
+  const settings = await prisma.appSetting.findMany({
+    where: { key: { in: [SETTING_WA_GATEWAY_URL, SETTING_WA_GATEWAY_TOKEN] } },
+  });
+  const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+
+  const token =
+    map[SETTING_WA_GATEWAY_TOKEN]?.trim() ||
+    process.env.WA_GATEWAY_TOKEN?.trim() ||
+    process.env.FONNTE_TOKEN?.trim() ||
+    "";
+  const gatewayUrl =
+    map[SETTING_WA_GATEWAY_URL]?.trim() ||
+    process.env.WA_GATEWAY_URL?.trim() ||
+    "https://api.fonnte.com/send";
+
+  if (!token) {
+    return {
+      sent: false,
+      notice:
+        "Balasan tersimpan di Live Monitor (API Token WA Gateway belum diset di Pengaturan/Env).",
+    };
+  }
+
+  try {
+    const isWablas = gatewayUrl.toLowerCase().includes("wablas");
+    const payload = isWablas
+      ? { phone: params.targetPhone, message: params.message }
+      : { target: params.targetPhone, message: params.message };
+
+    const res = await fetch(gatewayUrl, {
+      method: "POST",
+      headers: {
+        Authorization: token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return {
+        sent: false,
+        notice: `Balasan tersimpan di monitor, namun WA Gateway merespons ${res.status}${errText ? `: ${errText.slice(0, 80)}` : ""}.`,
+      };
+    }
+
+    return { sent: true };
+  } catch (err: unknown) {
+    return {
+      sent: false,
+      notice: `Balasan tersimpan di monitor, namun gagal kirim ke WA Gateway (${err instanceof Error ? err.message : "network error"}).`,
+    };
+  }
 }
