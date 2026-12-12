@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Gift, ArrowUpRight, Play, Sparkles } from "lucide-react";
+import {
+  Gift,
+  ArrowUpRight,
+  Play,
+  Sparkles,
+  ChevronUp,
+  ChevronDown,
+  X,
+} from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 
@@ -28,17 +36,14 @@ const FRAME_THEMES = [
   {
     borderClass: "border-[#FF85A2]",
     cardBgClass: "bg-[#FFF0F5]",
-    tagBgClass: "bg-[#FF85A2] text-[#141414]",
   },
   {
     borderClass: "border-[#FAF3E0]",
     cardBgClass: "bg-[#FAF3E0]",
-    tagBgClass: "bg-[#FCE38A] text-[#141414]",
   },
   {
     borderClass: "border-[#D99BB0]",
     cardBgClass: "bg-[#FCEBF0]",
-    tagBgClass: "bg-[#141414] text-[#FFB6C1]",
   },
 ];
 
@@ -47,11 +52,27 @@ export default function PublicEditorialShowcase({
   editions,
   whatsappContactUrl,
 }: Props) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState(false);
+
   const cursorRef = useRef<HTMLDivElement>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
+  const lastWheelAt = useRef(0);
+  const touchStartY = useRef<number | null>(null);
 
+  const maxIndex = Math.max(0, editions.length - 1);
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev < maxIndex ? prev + 1 : prev));
+  }, [maxIndex]);
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev > 0 ? prev - 1 : prev));
+  }, []);
+
+  // Custom smooth floating pill cursor (Desktop)
   useEffect(() => {
     let rafId = 0;
     const animate = () => {
@@ -66,19 +87,75 @@ export default function PublicEditorialShowcase({
     return () => cancelAnimationFrame(rafId);
   }, []);
 
+  // Keyboard navigation (ArrowDown / ArrowUp)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (caraOrderOpen) {
+        if (e.key === "Escape") setCaraOrderOpen(false);
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "PageDown") {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        goPrev();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [caraOrderOpen, goNext, goPrev]);
+
+  function handleWheel(e: React.WheelEvent) {
+    if (caraOrderOpen || editions.length <= 1) return;
+    if (Math.abs(e.deltaY) < 15) return;
+
+    const now = Date.now();
+    if (now - lastWheelAt.current < 420) return;
+    lastWheelAt.current = now;
+
+    if (e.deltaY > 0) {
+      goNext();
+    } else {
+      goPrev();
+    }
+  }
+
+  function handleTouchStart(e: React.TouchEvent) {
+    touchStartY.current = e.touches[0]?.clientY ?? null;
+  }
+
+  function handleTouchEnd(e: React.TouchEvent) {
+    if (caraOrderOpen || touchStartY.current === null || editions.length <= 1) return;
+    const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
+    const diff = touchStartY.current - endY;
+    touchStartY.current = null;
+    if (Math.abs(diff) < 35) return;
+    if (diff > 0) {
+      goNext();
+    } else {
+      goPrev();
+    }
+  }
+
   function handleMouseMove(e: React.MouseEvent) {
     targetPos.current.x = e.clientX;
     targetPos.current.y = e.clientY;
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40">
+    <div
+      onWheel={handleWheel}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="h-dvh w-full overflow-hidden flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
+    >
       {/* Custom Floating Pill Cursor (Desktop Hover) */}
       <div
         ref={cursorRef}
         aria-hidden
         className={`hidden lg:flex fixed top-0 left-0 z-50 pointer-events-none items-center gap-2 px-4 py-2 rounded-full bg-[#FFF5F8] border-2 border-[#141414] shadow-[4px_4px_0px_#141414] text-[11px] font-black uppercase tracking-wider text-[#141414] whitespace-nowrap transition-opacity duration-150 ${
-          hoveredCard ? "opacity-100" : "opacity-0"
+          hoveredCard && !caraOrderOpen ? "opacity-100" : "opacity-0"
         }`}
       >
         <span className="w-2 h-2 rounded-full bg-[#FF85A2]" />
@@ -86,39 +163,44 @@ export default function PublicEditorialShowcase({
       </div>
 
       {/* 1. Top Navigation Bar Minimalis */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-[#FFF5F8]/85 border-b border-[#141414]/10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <header className="shrink-0 z-30 border-b border-[#141414]/10 bg-[#FFF5F8]/90 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
           {/* Kiri: Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <span className="w-9 h-9 rounded-full bg-[#141414] text-[#FF85A2] flex items-center justify-center font-black text-sm tracking-tighter group-hover:scale-105 transition">
+          <Link href="/" className="flex items-center gap-2 group">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#141414] text-[#FF85A2] flex items-center justify-center font-black text-xs sm:text-sm tracking-tighter group-hover:scale-105 transition">
               PB
             </span>
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#141414]">
+            <span className="text-lg sm:text-2xl font-black tracking-tight text-[#141414]">
               {storeName}
             </span>
           </Link>
 
           {/* Tengah: Pill Navigasi Putih Bersih */}
           <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center">
-            <div className="inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-white border border-[#141414]/15 shadow-xs text-xs font-bold">
-              <a
-                href="#katalog"
-                className="px-3.5 py-1.5 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+            <div className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-white border border-[#141414]/15 shadow-xs text-[11px] sm:text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setCaraOrderOpen(false);
+                  setActiveIndex(0);
+                }}
+                className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
               >
                 Katalog
-              </a>
+              </button>
               <Link
                 href="/cek-pesanan"
-                className="px-3.5 py-1.5 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
               >
                 Cek Pesanan
               </Link>
-              <a
-                href="#cara-order"
-                className="px-3.5 py-1.5 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+              <button
+                type="button"
+                onClick={() => setCaraOrderOpen(true)}
+                className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
               >
                 Cara Order
-              </a>
+              </button>
             </div>
           </nav>
 
@@ -127,7 +209,7 @@ export default function PublicEditorialShowcase({
             href={whatsappContactUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="order-2 sm:order-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] text-xs font-black uppercase tracking-wider transition"
+            className="order-2 sm:order-3 inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] text-[11px] sm:text-xs font-black uppercase tracking-wider transition"
           >
             <span className="w-2 h-2 rounded-full bg-[#FF85A2] animate-pulse" />
             HUBUNGI KAMI
@@ -135,180 +217,191 @@ export default function PublicEditorialShowcase({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-24">
-        {/* 2. Hero Header */}
-        <section className="text-center max-w-4xl mx-auto space-y-4 mb-12 sm:mb-16">
-          <p className="font-serif italic text-lg sm:text-2xl text-[#141414]/80">
-            &ldquo;{BRAND_SLOGAN}&rdquo;
-          </p>
-          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black uppercase tracking-tighter leading-[0.92] text-[#141414]">
-            KOLEKSI HAMPERS
-          </h1>
-          <p className="text-xs sm:text-sm font-medium text-zinc-600 max-w-xl mx-auto pt-2">
-            Kurasi hadiah custom bernuansa hangat dengan wish card personal dan stok real-time dari{" "}
-            <strong className="text-[#141414]">{storeName}</strong>. Scroll ke bawah untuk menelusuri
-            setiap edisi.
-          </p>
-        </section>
+      {/* 2. Hero Header Tetap Stay di Atas Deck */}
+      <section className="shrink-0 text-center px-4 pt-3 sm:pt-5 pb-1">
+        <p className="font-serif italic text-sm sm:text-lg text-[#141414]/80">
+          &ldquo;{BRAND_SLOGAN}&rdquo;
+        </p>
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[0.95] text-[#141414] mt-0.5">
+          KOLEKSI HAMPERS
+        </h1>
+      </section>
 
-        {/* Stacked Card Carousel (Scroll-Driven Sticky Stack) */}
-        <section id="katalog" className="max-w-3xl mx-auto pb-8">
-          {editions.length === 0 ? (
-            <div className="bg-white border-2 border-[#141414] rounded-3xl p-12 text-center shadow-[6px_6px_0px_#141414]">
-              <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
-              <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
-            </div>
-          ) : (
-            <div className="space-y-10 sm:space-y-14">
-              {editions.map((ed, idx) => {
-                const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
-                const isReady = ed.max_stock > 0;
-                const stickyTopPx = 88 + Math.min(idx, 5) * 18;
-                const scaleStep = Math.max(0.95, 1 - (editions.length - 1 - idx) * 0.01);
+      {/* 3. Stacked Card Deck di Tengah Layar (Scroll hanya menurunkan kartu ke next produk) */}
+      <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative">
+        {editions.length === 0 ? (
+          <div className="w-full max-w-2xl bg-white border-2 border-[#141414] rounded-3xl p-10 text-center shadow-[6px_6px_0px_#141414]">
+            <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
+            <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
+          </div>
+        ) : (
+          <div className="relative w-full max-w-2xl h-[min(50dvh,430px)] sm:h-[min(54dvh,460px)]">
+            {editions.map((ed, idx) => {
+              const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
+              const isReady = ed.max_stock > 0;
+              const offset = idx - activeIndex;
+              const isPassed = offset < 0;
+              const isCurrent = offset === 0;
+              const depth = Math.max(0, Math.min(offset, 3));
 
-                return (
-                  <div
-                    key={ed.id}
-                    className="sticky"
-                    style={{
-                      top: `${stickyTopPx}px`,
-                      zIndex: idx + 1,
-                    }}
+              // Kartu yang sudah dilewati turun ke bawah keluar tumpukan;
+              // kartu aktif berada tepat di tengah depan; kartu berikutnya menumpuk di belakangnya.
+              const transformStyle = isPassed
+                ? "translate3d(0, 128%, 0) rotate(-3deg) scale(0.94)"
+                : `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.045})`;
+
+              const opacityValue = isPassed ? 0 : offset > 3 ? 0 : 1 - depth * 0.07;
+              const zIndexValue = isPassed ? editions.length + 10 : editions.length - offset;
+
+              return (
+                <div
+                  key={ed.id}
+                  style={{
+                    transform: transformStyle,
+                    opacity: opacityValue,
+                    zIndex: zIndexValue,
+                    pointerEvents: isCurrent ? "auto" : "none",
+                  }}
+                  className="absolute inset-0 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                >
+                  <Link
+                    href={`/order/${ed.slug}`}
+                    onMouseEnter={() => isCurrent && setHoveredCard(true)}
+                    onMouseLeave={() => setHoveredCard(false)}
+                    onMouseMove={handleMouseMove}
+                    className={`group h-full flex flex-col lg:cursor-none rounded-[1.75rem] sm:rounded-[2rem] border-[6px] sm:border-[8px] ${theme.borderClass} ${theme.cardBgClass} ring-2 ring-[#141414] shadow-[0_20px_45px_-14px_rgba(20,20,20,0.28)] overflow-hidden`}
                   >
-                    <Link
-                      href={`/order/${ed.slug}`}
-                      onMouseEnter={() => setHoveredCard(true)}
-                      onMouseLeave={() => setHoveredCard(false)}
-                      onMouseMove={handleMouseMove}
-                      style={{ transform: `scale(${scaleStep})` }}
-                      className={`group block lg:cursor-none rounded-[2rem] border-[6px] sm:border-[8px] ${theme.borderClass} ${theme.cardBgClass} ring-2 ring-[#141414] shadow-[0_22px_50px_-14px_rgba(20,20,20,0.24)] overflow-hidden transition-transform duration-300 hover:-translate-y-1`}
-                    >
-                      {/* Foto Produk Utama Penuh */}
-                      <div className="relative w-full h-[300px] sm:h-[430px] overflow-hidden border-b-2 border-[#141414] bg-[#FAF3E0]">
-                        {ed.image_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={ed.image_url}
-                            alt={ed.name}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-[#FFEBF0] via-[#FAF3E0] to-[#FFD6E3] flex flex-col items-center justify-center gap-3 p-6 text-center">
-                            <Gift className="w-12 h-12 text-[#141414]" />
-                            <span className="font-serif italic text-lg text-[#141414]/80">
-                              {BRAND_NAME} Curated Edition
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Badge Harga & Status Stok */}
-                        <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
-                          <span className="px-4 py-1.5 rounded-full bg-[#141414] text-[#FFF5F8] text-xs sm:text-sm font-black tracking-wide shadow-md">
-                            {formatRupiah(ed.selling_price)}
+                    {/* Foto Produk Utama Penuh */}
+                    <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b-2 border-[#141414] bg-[#FAF3E0]">
+                      {ed.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={ed.image_url}
+                          alt={ed.name}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-[#FFEBF0] via-[#FAF3E0] to-[#FFD6E3] flex flex-col items-center justify-center gap-2 p-6 text-center">
+                          <Gift className="w-10 h-10 text-[#141414]" />
+                          <span className="font-serif italic text-base text-[#141414]/80">
+                            {BRAND_NAME} Curated Edition
                           </span>
-
-                          <div className="flex items-center gap-2">
-                            {ed.video_url && (
-                              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/95 border border-[#141414] text-[#141414] text-[11px] font-black uppercase">
-                                <Play className="w-3 h-3 fill-[#141414]" /> Video
-                              </span>
-                            )}
-                            <span
-                              className={`px-3.5 py-1.5 rounded-full border-2 border-[#141414] text-[11px] font-black uppercase tracking-wider ${
-                                isReady
-                                  ? "bg-[#FF85A2] text-[#141414]"
-                                  : "bg-[#FAF3E0] text-[#141414]"
-                              }`}
-                            >
-                              {isReady ? `Ready Stock (${ed.max_stock})` : "Pre-Order"}
-                            </span>
-                          </div>
                         </div>
+                      )}
 
-                        {/* Indikator Edisi */}
-                        <div className="absolute bottom-3 left-4">
-                          <span className="px-3 py-1 rounded-full bg-white/90 border border-[#141414] text-[10px] font-black uppercase tracking-widest text-[#141414]">
-                            Edisi {String(idx + 1).padStart(2, "0")}
+                      {/* Badge Harga & Status Stok */}
+                      <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2">
+                        <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-[#141414] text-[#FFF5F8] text-xs sm:text-sm font-black tracking-wide shadow-md">
+                          {formatRupiah(ed.selling_price)}
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          {ed.video_url && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border border-[#141414] text-[#141414] text-[10px] sm:text-[11px] font-black uppercase">
+                              <Play className="w-3 h-3 fill-[#141414]" /> Video
+                            </span>
+                          )}
+                          <span
+                            className={`px-3 py-1 rounded-full border-2 border-[#141414] text-[10px] sm:text-[11px] font-black uppercase tracking-wider ${
+                              isReady
+                                ? "bg-[#FF85A2] text-[#141414]"
+                                : "bg-[#FAF3E0] text-[#141414]"
+                            }`}
+                          >
+                            {isReady ? `Ready Stock (${ed.max_stock})` : "Pre-Order"}
                           </span>
                         </div>
                       </div>
 
-                      {/* Footer Kartu: Judul Edisi Besar + Deskripsi Singkat */}
-                      <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div className="space-y-1.5">
-                          <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight leading-none text-[#141414]">
-                            {ed.name}
-                          </h2>
-                          <p className="text-xs sm:text-sm text-zinc-700 font-medium line-clamp-2">
-                            {ed.description || ed.item_names.join(" • ")}
-                          </p>
-                        </div>
-
-                        <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141414] text-[#FFB6C1] text-xs font-black uppercase tracking-wider shrink-0 self-start sm:self-end">
-                          Pesan <ArrowUpRight className="w-4 h-4" />
+                      {/* Indikator Nomor Edisi */}
+                      <div className="absolute bottom-2.5 left-3 sm:left-4">
+                        <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-[#141414] text-[10px] font-black uppercase tracking-widest text-[#141414]">
+                          Edisi {String(idx + 1).padStart(2, "0")} /{" "}
+                          {String(editions.length).padStart(2, "0")}
                         </span>
                       </div>
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                    </div>
 
-        {/* Cara Order Editorial Section */}
-        <section
-          id="cara-order"
-          className="max-w-3xl mx-auto mt-14 sm:mt-20 p-6 sm:p-8 rounded-3xl bg-[#FAF3E0] border-2 border-[#141414] shadow-[6px_6px_0px_#141414]"
-        >
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#141414] mb-4">
-            <Sparkles className="w-4 h-4 text-[#D81B60]" />
-            Cara Order di {storeName}
+                    {/* Footer Kartu */}
+                    <div className="shrink-0 p-4 sm:p-5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-lg sm:text-2xl font-black uppercase tracking-tight leading-tight text-[#141414] truncate">
+                          {ed.name}
+                        </h2>
+                        <p className="text-[11px] sm:text-xs text-zinc-700 font-medium truncate mt-0.5">
+                          {ed.description || ed.item_names.join(" • ")}
+                        </p>
+                      </div>
+
+                      <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#141414] text-[#FFB6C1] text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0">
+                        Pesan <ArrowUpRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                </div>
+              );
+            })}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
-            <div className="p-4 rounded-2xl bg-white border border-[#141414]/20">
-              <p className="font-black text-base text-[#141414]">01. Pilih Edisi</p>
-              <p className="text-zinc-600 mt-1">
-                Klik kartu koleksi untuk melihat video unboxing dan detail isi paket.
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-white border border-[#141414]/20">
-              <p className="font-black text-base text-[#141414]">02. Tulis Wish Card</p>
-              <p className="text-zinc-600 mt-1">
-                Isi nama pengirim, penerima, ucapan personal, serta opsi kardus pelapis luar.
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-white border border-[#141414]/20">
-              <p className="font-black text-base text-[#141414]">03. Konfirmasi WA</p>
-              <p className="text-zinc-600 mt-1">
-                Pesanan tercatat otomatis &amp; langsung terhubung ke WhatsApp Admin resmi kami.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. CTA Bawah Editorial */}
-        <div className="mt-12 text-center">
-          <Link
-            href="/cek-pesanan"
-            className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-none bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] shadow-[6px_6px_0px_#FF85A2] hover:shadow-[6px_6px_0px_#141414] text-xs sm:text-sm font-black uppercase tracking-widest transition"
-          >
-            → LIHAT SEMUA &amp; LACAK PESANAN
-          </Link>
-        </div>
-
-        {/* Footer */}
-        <footer className="mt-16 pt-8 border-t border-[#141414]/15 text-center text-xs text-zinc-600">
-          &copy; {new Date().getFullYear()} <strong className="text-[#141414]">{storeName}</strong> —{" "}
-          <span className="font-serif italic">{BRAND_SLOGAN}</span>
-        </footer>
+        )}
       </main>
 
+      {/* 4. Kontrol Scroll / Deck & CTA Bawah Stay di Bawah Layar */}
+      <footer className="shrink-0 px-4 sm:px-6 pb-4 sm:pb-6 pt-3 flex flex-col items-center gap-2.5 z-20">
+        {editions.length > 1 && (
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={activeIndex === 0}
+              aria-label="Produk sebelumnya"
+              className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+            >
+              <ChevronUp className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#141414]/20">
+              {editions.map((ed, idx) => (
+                <button
+                  key={ed.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Pilih ${ed.name}`}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === activeIndex ? "w-6 bg-[#141414]" : "w-2 bg-[#FF85A2]/60 hover:bg-[#FF85A2]"
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={activeIndex === maxIndex}
+              aria-label="Produk berikutnya"
+              className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
+
+            <span className="hidden sm:inline text-[11px] font-bold text-zinc-500 ml-1">
+              {activeIndex < maxIndex ? "Scroll ke bawah → produk berikutnya" : "Scroll ke atas ↑"}
+            </span>
+          </div>
+        )}
+
+        <Link
+          href="/cek-pesanan"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-none bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] shadow-[4px_4px_0px_#FF85A2] hover:shadow-[4px_4px_0px_#141414] text-[11px] sm:text-xs font-black uppercase tracking-widest transition"
+        >
+          → LIHAT SEMUA &amp; LACAK PESANAN
+        </Link>
+      </footer>
+
       {/* Rotating Circular SVG Badge di Pojok Kanan Bawah */}
-      <a
-        href="#katalog"
+      <Link
+        href="/cek-pesanan"
         aria-label="PeekaBoox — Gifts that keep on giving"
-        className="fixed bottom-5 right-5 z-40 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#FFF5F8]/90 backdrop-blur-xs border-2 border-[#141414] shadow-lg flex items-center justify-center hover:scale-105 transition"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#FFF5F8]/92 backdrop-blur-xs border-2 border-[#141414] shadow-lg flex items-center justify-center hover:scale-105 transition"
       >
         <svg
           viewBox="0 0 120 120"
@@ -334,11 +427,61 @@ export default function PublicEditorialShowcase({
           </text>
         </svg>
         <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <span className="w-9 h-9 rounded-full bg-[#FF85A2] border-2 border-[#141414] text-[#141414] flex items-center justify-center">
-            <Gift className="w-4 h-4" />
+          <span className="w-8 h-8 rounded-full bg-[#FF85A2] border-2 border-[#141414] text-[#141414] flex items-center justify-center">
+            <Gift className="w-3.5 h-3.5" />
           </span>
         </span>
-      </a>
+      </Link>
+
+      {/* Modal Cara Order (agar halaman utama tetap 100% stay tanpa scroll) */}
+      {caraOrderOpen && (
+        <div
+          onClick={() => setCaraOrderOpen(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-lg w-full rounded-3xl bg-[#FAF3E0] border-2 border-[#141414] shadow-[8px_8px_0px_#FF85A2] p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#141414]">
+                <Sparkles className="w-4 h-4 text-[#D81B60]" />
+                Cara Order di {storeName}
+              </div>
+              <button
+                type="button"
+                onClick={() => setCaraOrderOpen(false)}
+                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center hover:bg-[#FFEBF0]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs sm:text-sm">
+              <div className="p-3.5 rounded-2xl bg-white border border-[#141414]/20">
+                <p className="font-black text-[#141414]">01. Pilih Edisi di Deck</p>
+                <p className="text-zinc-600 mt-0.5">
+                  Scroll ke bawah untuk melihat koleksi berikutnya, lalu klik kartu untuk detail &amp;
+                  video unboxing.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white border border-[#141414]/20">
+                <p className="font-black text-[#141414]">02. Isi Detail &amp; Wish Card</p>
+                <p className="text-zinc-600 mt-0.5">
+                  Lengkapi nama pengirim, penerima, ucapan personal, serta add-on kardus pelapis luar
+                  jika perlu.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white border border-[#141414]/20">
+                <p className="font-black text-[#141414]">03. Konfirmasi Otomatis via WA</p>
+                <p className="text-zinc-600 mt-0.5">
+                  Pesanan langsung tersimpan &amp; redirect ke WhatsApp Admin resmi {storeName}.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
