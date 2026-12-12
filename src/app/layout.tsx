@@ -14,9 +14,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className="h-full antialiased" suppressHydrationWarning>
+    <html lang="id" className="h-full antialiased overscroll-y-none" suppressHydrationWarning>
       <body
-        className="min-h-full bg-[#FFF5F8] text-[#18181B] selection:bg-[#FF85A2]/30"
+        className="min-h-full bg-[#FFF5F8] text-[#18181B] selection:bg-[#FF85A2]/30 overscroll-y-none"
         suppressHydrationWarning
       >
         {children}

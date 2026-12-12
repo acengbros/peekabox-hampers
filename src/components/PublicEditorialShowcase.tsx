@@ -56,6 +56,13 @@ export default function PublicEditorialShowcase({
   whatsappContactUrl,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [droppingIdx, setDroppingIdx] = useState<number | null>(null);
+  const [risingState, setRisingState] = useState<{
+    idx: number;
+    phase: "start" | "in";
+  } | null>(null);
+  const [snapIdx, setSnapIdx] = useState<number | null>(null);
+
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState(false);
 
@@ -64,21 +71,80 @@ export default function PublicEditorialShowcase({
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [preloaderHidden, setPreloaderHidden] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
-  const lastWheelAt = useRef(0);
+  const lastStepAt = useRef(0);
   const touchStartY = useRef<number | null>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const maxIndex = Math.max(0, editions.length - 1);
+  const total = editions.length;
+
+  // Cleanup animation timers on unmount
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+    };
+  }, []);
 
   const goNext = useCallback(() => {
-    setActiveIndex((prev) => (prev < maxIndex ? prev + 1 : prev));
-  }, [maxIndex]);
+    if (total <= 1) return;
+    const now = Date.now();
+    if (now - lastStepAt.current < 480) return;
+    lastStepAt.current = now;
+
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+
+    setRisingState(null);
+    setActiveIndex((prev) => {
+      const leaving = prev;
+      setDroppingIdx(leaving);
+
+      animTimerRef.current = setTimeout(() => {
+        setSnapIdx(leaving);
+        setDroppingIdx(null);
+        snapTimerRef.current = setTimeout(() => {
+          setSnapIdx(null);
+        }, 40);
+      }, 540);
+
+      return (prev + 1) % total;
+    });
+  }, [total]);
 
   const goPrev = useCallback(() => {
-    setActiveIndex((prev) => (prev > 0 ? prev - 1 : prev));
-  }, []);
+    if (total <= 1) return;
+    const now = Date.now();
+    if (now - lastStepAt.current < 480) return;
+    lastStepAt.current = now;
+
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+
+    setDroppingIdx(null);
+    setSnapIdx(null);
+
+    setActiveIndex((prev) => {
+      const prevIdx = (prev - 1 + total) % total;
+      setRisingState({ idx: prevIdx, phase: "start" });
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setRisingState({ idx: prevIdx, phase: "in" });
+        });
+      });
+
+      animTimerRef.current = setTimeout(() => {
+        setRisingState(null);
+      }, 650);
+
+      return prevIdx;
+    });
+  }, [total]);
 
   // Animasi loading 0% -> 100% yang mengisi lingkaran teks secara penuh & halus
   useEffect(() => {
@@ -92,7 +158,6 @@ export default function PublicEditorialShowcase({
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / durationMs);
-      // easeInOutCubic untuk perpindahan angka dan sweep yang halus
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const pct = Math.round(eased * 100);
       setLoadProgress(pct);
@@ -114,6 +179,23 @@ export default function PublicEditorialShowcase({
       if (hideTimer) clearTimeout(hideTimer);
     };
   }, []);
+
+  // Blokir pull-to-refresh bawaan browser HP saat berada di halaman deck terkunci
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const preventPullRefresh = (e: TouchEvent) => {
+      if (!caraOrderOpen && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    el.addEventListener("touchmove", preventPullRefresh, { passive: false });
+    return () => {
+      el.removeEventListener("touchmove", preventPullRefresh);
+    };
+  }, [caraOrderOpen]);
 
   // Custom smooth floating pill cursor (Desktop)
   useEffect(() => {
@@ -151,12 +233,8 @@ export default function PublicEditorialShowcase({
   }, [caraOrderOpen, goNext, goPrev, preloaderDone]);
 
   function handleWheel(e: React.WheelEvent) {
-    if (!preloaderDone || caraOrderOpen || editions.length <= 1) return;
+    if (!preloaderDone || caraOrderOpen || total <= 1) return;
     if (Math.abs(e.deltaY) < 12) return;
-
-    const now = Date.now();
-    if (now - lastWheelAt.current < 480) return;
-    lastWheelAt.current = now;
 
     if (e.deltaY > 0) {
       goNext();
@@ -170,13 +248,14 @@ export default function PublicEditorialShowcase({
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
-    if (!preloaderDone || caraOrderOpen || touchStartY.current === null || editions.length <= 1) {
+    if (!preloaderDone || caraOrderOpen || touchStartY.current === null || total <= 1) {
       return;
     }
     const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
     const diff = touchStartY.current - endY;
     touchStartY.current = null;
-    if (Math.abs(diff) < 35) return;
+    if (Math.abs(diff) < 30) return;
+
     if (diff > 0) {
       goNext();
     } else {
@@ -194,10 +273,12 @@ export default function PublicEditorialShowcase({
 
   return (
     <div
+      ref={containerRef}
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="h-dvh w-full overflow-hidden flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
+      style={{ overscrollBehavior: "none", touchAction: caraOrderOpen ? "auto" : "none" }}
+      className="h-dvh w-full overflow-hidden overscroll-none flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
     >
       {/* PRELOADER LAYER: Buletan PeekaBoox mengisi penuh 0% -> 100% */}
       {!preloaderHidden && (
@@ -208,7 +289,6 @@ export default function PublicEditorialShowcase({
           }`}
         >
           <div className="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
-            {/* Ring Progress Luar */}
             <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full -rotate-90">
               <circle
                 cx="60"
@@ -231,7 +311,6 @@ export default function PublicEditorialShowcase({
               />
             </svg>
 
-            {/* Layer 1: Teks melingkar penuh (versi pudar sebelum terisi) */}
             <svg
               viewBox="0 0 120 120"
               className="absolute inset-0 w-full h-full p-2"
@@ -259,7 +338,6 @@ export default function PublicEditorialShowcase({
               </text>
             </svg>
 
-            {/* Layer 2: Teks melingkar penuh warna tegas yang terisi dari 0% -> 100% */}
             <div
               className="absolute inset-0 w-full h-full"
               style={{
@@ -294,7 +372,6 @@ export default function PublicEditorialShowcase({
               </svg>
             </div>
 
-            {/* Ikon Kado + Persentase 0-100% di Tengah */}
             <div className="relative z-10 w-20 h-20 rounded-full bg-[#FF85A2] border-2 border-[#141414] shadow-[3px_3px_0px_#141414] flex flex-col items-center justify-center">
               <Gift className="w-5 h-5 text-[#141414] mb-0.5" />
               <span className="text-xs font-black tabular-nums text-[#141414]">
@@ -321,7 +398,7 @@ export default function PublicEditorialShowcase({
         LIHAT DETAIL → PESAN SEKARANG
       </div>
 
-      {/* Wrapper Konten Utama dengan Transisi Masuk Halus setelah Loading 100% */}
+      {/* Wrapper Konten Utama */}
       <div
         className={`h-full w-full flex flex-col justify-between transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
@@ -330,7 +407,6 @@ export default function PublicEditorialShowcase({
         {/* 1. Top Navigation Bar Minimalis */}
         <header className="shrink-0 z-30 border-b border-[#141414]/10 bg-[#FFF5F8]/90 backdrop-blur-md">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
-            {/* Kiri: Brand Logo */}
             <Link href="/" className="flex items-center gap-2 group">
               <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#141414] text-[#FF85A2] flex items-center justify-center font-black text-xs sm:text-sm tracking-tighter group-hover:scale-105 transition">
                 PB
@@ -340,7 +416,6 @@ export default function PublicEditorialShowcase({
               </span>
             </Link>
 
-            {/* Tengah: Pill Navigasi Putih Bersih */}
             <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center">
               <div className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-white border border-[#141414]/15 shadow-xs text-[11px] sm:text-xs font-bold">
                 <button
@@ -369,7 +444,6 @@ export default function PublicEditorialShowcase({
               </div>
             </nav>
 
-            {/* Kanan: Tombol Pill Kontras Hubungi Kami */}
             <a
               href={whatsappContactUrl}
               target="_blank"
@@ -382,7 +456,7 @@ export default function PublicEditorialShowcase({
           </div>
         </header>
 
-        {/* 2. Hero Header Tetap Stay di Atas Deck */}
+        {/* 2. Hero Header Tetap Stay */}
         <section className="shrink-0 text-center px-4 pt-3 sm:pt-5 pb-1">
           <p className="font-serif italic text-sm sm:text-lg text-[#141414]/80">
             &ldquo;{BRAND_SLOGAN}&rdquo;
@@ -392,7 +466,7 @@ export default function PublicEditorialShowcase({
           </h1>
         </section>
 
-        {/* 3. Stacked Card Deck di Tengah Layar (Scroll hanya menurunkan kartu ke next produk) */}
+        {/* 3. Infinite Looping Stacked Card Deck */}
         <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative">
           {editions.length === 0 ? (
             <div className="w-full max-w-2xl bg-white border-2 border-[#141414] rounded-3xl p-10 text-center shadow-[6px_6px_0px_#141414]">
@@ -404,17 +478,38 @@ export default function PublicEditorialShowcase({
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
-                const offset = idx - activeIndex;
-                const isPassed = offset < 0;
-                const isCurrent = offset === 0;
-                const depth = Math.max(0, Math.min(offset, 3));
+                const circularOffset = (idx - activeIndex + total) % total;
+                const isCurrent = circularOffset === 0;
+                const isDropping = droppingIdx === idx;
+                const isRisingStart = risingState?.idx === idx && risingState.phase === "start";
+                const isRisingIn = risingState?.idx === idx && risingState.phase === "in";
+                const isSnapping = snapIdx === idx;
 
-                const transformStyle = isPassed
-                  ? "translate3d(0, 125%, 0) rotate(-2.5deg) scale(0.95)"
-                  : `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.042})`;
+                const depth = Math.min(circularOffset, 3);
 
-                const opacityValue = isPassed ? 0 : offset > 3 ? 0 : 1 - depth * 0.07;
-                const zIndexValue = isPassed ? editions.length + 10 : editions.length - offset;
+                let transformStyle = `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.042})`;
+                let opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.07;
+                let zIndexValue = total - circularOffset;
+                let transitionStyle =
+                  "transform 680ms cubic-bezier(0.16, 1, 0.3, 1), opacity 480ms cubic-bezier(0.16, 1, 0.3, 1)";
+
+                if (isDropping) {
+                  transformStyle = "translate3d(0, 128%, 0) rotate(-2.5deg) scale(0.95)";
+                  opacityValue = 0;
+                  zIndexValue = total + 20;
+                } else if (isRisingStart) {
+                  transformStyle = "translate3d(0, 128%, 0) rotate(-2.5deg) scale(0.95)";
+                  opacityValue = 0;
+                  zIndexValue = total + 25;
+                  transitionStyle = "none";
+                } else if (isRisingIn) {
+                  transformStyle = "translate3d(0, 0, 0) scale(1)";
+                  opacityValue = 1;
+                  zIndexValue = total + 25;
+                } else if (isSnapping) {
+                  transitionStyle = "none";
+                  opacityValue = 0;
+                }
 
                 return (
                   <div
@@ -423,9 +518,8 @@ export default function PublicEditorialShowcase({
                       transform: transformStyle,
                       opacity: opacityValue,
                       zIndex: zIndexValue,
-                      pointerEvents: isCurrent ? "auto" : "none",
-                      transition:
-                        "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 520ms cubic-bezier(0.16, 1, 0.3, 1)",
+                      pointerEvents: isCurrent && !isDropping ? "auto" : "none",
+                      transition: transitionStyle,
                     }}
                     className="absolute inset-0 will-change-transform"
                   >
@@ -436,7 +530,6 @@ export default function PublicEditorialShowcase({
                       onMouseMove={handleMouseMove}
                       className={`group h-full flex flex-col lg:cursor-none rounded-[1.75rem] sm:rounded-[2rem] border-[6px] sm:border-[8px] ${theme.borderClass} ${theme.cardBgClass} ring-2 ring-[#141414] shadow-[0_22px_50px_-14px_rgba(20,20,20,0.28)] overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1`}
                     >
-                      {/* Foto Produk Utama Penuh */}
                       <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b-2 border-[#141414] bg-[#FAF3E0]">
                         {ed.image_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -455,7 +548,6 @@ export default function PublicEditorialShowcase({
                           </div>
                         )}
 
-                        {/* Badge Harga & Status Stok */}
                         <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2">
                           <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-[#141414] text-[#FFF5F8] text-xs sm:text-sm font-black tracking-wide shadow-md">
                             {formatRupiah(ed.selling_price)}
@@ -479,16 +571,14 @@ export default function PublicEditorialShowcase({
                           </div>
                         </div>
 
-                        {/* Indikator Nomor Edisi */}
                         <div className="absolute bottom-2.5 left-3 sm:left-4">
                           <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-[#141414] text-[10px] font-black uppercase tracking-widest text-[#141414]">
                             Edisi {String(idx + 1).padStart(2, "0")} /{" "}
-                            {String(editions.length).padStart(2, "0")}
+                            {String(total).padStart(2, "0")}
                           </span>
                         </div>
                       </div>
 
-                      {/* Footer Kartu */}
                       <div className="shrink-0 p-4 sm:p-5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <h2 className="text-lg sm:text-2xl font-black uppercase tracking-tight leading-tight text-[#141414] truncate">
@@ -511,16 +601,15 @@ export default function PublicEditorialShowcase({
           )}
         </main>
 
-        {/* 4. Kontrol Deck Minimalis (tanpa tombol bawah yang tidak diperlukan) */}
+        {/* 4. Kontrol Deck Looping */}
         <footer className="shrink-0 px-4 sm:px-6 pb-5 pt-2 flex flex-col items-center gap-2 z-20">
-          {editions.length > 1 && (
+          {total > 1 && (
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={goPrev}
-                disabled={activeIndex === 0}
                 aria-label="Produk sebelumnya"
-                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] transition"
               >
                 <ChevronUp className="w-4 h-4" />
               </button>
@@ -544,22 +633,21 @@ export default function PublicEditorialShowcase({
               <button
                 type="button"
                 onClick={goNext}
-                disabled={activeIndex === maxIndex}
                 aria-label="Produk berikutnya"
-                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] transition"
               >
                 <ChevronDown className="w-4 h-4" />
               </button>
 
               <span className="hidden sm:inline text-[11px] font-bold text-zinc-500 ml-1">
-                {activeIndex < maxIndex ? "Scroll ke bawah → produk berikutnya" : "Scroll ke atas ↑"}
+                Scroll / swipe untuk putar koleksi
               </span>
             </div>
           )}
         </footer>
       </div>
 
-      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah (teks melingkar penuh 360°) */}
+      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah */}
       <Link
         href="/cek-pesanan"
         aria-label="PeekaBoox — Gifts that keep on giving"
@@ -627,8 +715,8 @@ export default function PublicEditorialShowcase({
               <div className="p-3.5 rounded-2xl bg-white border border-[#141414]/20">
                 <p className="font-black text-[#141414]">01. Pilih Edisi di Deck</p>
                 <p className="text-zinc-600 mt-0.5">
-                  Scroll ke bawah untuk melihat koleksi berikutnya, lalu klik kartu untuk detail &amp;
-                  video unboxing.
+                  Scroll atau swipe untuk menelusuri seluruh koleksi, lalu klik kartu untuk detail
+                  &amp; video unboxing.
                 </p>
               </div>
               <div className="p-3.5 rounded-2xl bg-white border border-[#141414]/20">
