@@ -47,6 +47,9 @@ const FRAME_THEMES = [
   },
 ];
 
+const RING_RADIUS = 53;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 export default function PublicEditorialShowcase({
   storeName,
   editions,
@@ -55,6 +58,11 @@ export default function PublicEditorialShowcase({
   const [activeIndex, setActiveIndex] = useState(0);
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState(false);
+
+  // Preloader 0 -> 100% state
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [preloaderHidden, setPreloaderHidden] = useState(false);
 
   const cursorRef = useRef<HTMLDivElement>(null);
   const targetPos = useRef({ x: -200, y: -200 });
@@ -72,12 +80,47 @@ export default function PublicEditorialShowcase({
     setActiveIndex((prev) => (prev > 0 ? prev - 1 : prev));
   }, []);
 
+  // Animasi loading 0% -> 100% yang mengisi lingkaran teks secara penuh & halus
+  useEffect(() => {
+    let rafId = 0;
+    let finishTimer: ReturnType<typeof setTimeout> | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const durationMs = 1150;
+    const startTime = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / durationMs);
+      // easeInOutCubic untuk perpindahan angka dan sweep yang halus
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const pct = Math.round(eased * 100);
+      setLoadProgress(pct);
+
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        finishTimer = setTimeout(() => {
+          setPreloaderDone(true);
+          hideTimer = setTimeout(() => setPreloaderHidden(true), 650);
+        }, 160);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (finishTimer) clearTimeout(finishTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
+  }, []);
+
   // Custom smooth floating pill cursor (Desktop)
   useEffect(() => {
     let rafId = 0;
     const animate = () => {
-      currentPos.current.x += (targetPos.current.x - currentPos.current.x) * 0.22;
-      currentPos.current.y += (targetPos.current.y - currentPos.current.y) * 0.22;
+      currentPos.current.x += (targetPos.current.x - currentPos.current.x) * 0.2;
+      currentPos.current.y += (targetPos.current.y - currentPos.current.y) * 0.2;
       if (cursorRef.current) {
         cursorRef.current.style.transform = `translate3d(${currentPos.current.x + 14}px, ${currentPos.current.y - 18}px, 0)`;
       }
@@ -90,6 +133,7 @@ export default function PublicEditorialShowcase({
   // Keyboard navigation (ArrowDown / ArrowUp)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!preloaderDone) return;
       if (caraOrderOpen) {
         if (e.key === "Escape") setCaraOrderOpen(false);
         return;
@@ -104,14 +148,14 @@ export default function PublicEditorialShowcase({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [caraOrderOpen, goNext, goPrev]);
+  }, [caraOrderOpen, goNext, goPrev, preloaderDone]);
 
   function handleWheel(e: React.WheelEvent) {
-    if (caraOrderOpen || editions.length <= 1) return;
-    if (Math.abs(e.deltaY) < 15) return;
+    if (!preloaderDone || caraOrderOpen || editions.length <= 1) return;
+    if (Math.abs(e.deltaY) < 12) return;
 
     const now = Date.now();
-    if (now - lastWheelAt.current < 420) return;
+    if (now - lastWheelAt.current < 480) return;
     lastWheelAt.current = now;
 
     if (e.deltaY > 0) {
@@ -126,7 +170,9 @@ export default function PublicEditorialShowcase({
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
-    if (caraOrderOpen || touchStartY.current === null || editions.length <= 1) return;
+    if (!preloaderDone || caraOrderOpen || touchStartY.current === null || editions.length <= 1) {
+      return;
+    }
     const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
     const diff = touchStartY.current - endY;
     touchStartY.current = null;
@@ -143,6 +189,9 @@ export default function PublicEditorialShowcase({
     targetPos.current.y = e.clientY;
   }
 
+  const sweepDeg = (loadProgress / 100) * 360;
+  const strokeOffset = RING_CIRCUMFERENCE - (loadProgress / 100) * RING_CIRCUMFERENCE;
+
   return (
     <div
       onWheel={handleWheel}
@@ -150,258 +199,373 @@ export default function PublicEditorialShowcase({
       onTouchEnd={handleTouchEnd}
       className="h-dvh w-full overflow-hidden flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
     >
+      {/* PRELOADER LAYER: Buletan PeekaBoox mengisi penuh 0% -> 100% */}
+      {!preloaderHidden && (
+        <div
+          aria-hidden={preloaderDone}
+          className={`fixed inset-0 z-50 bg-[#FFF5F8] flex flex-col items-center justify-center gap-5 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            preloaderDone ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 scale-100"
+          }`}
+        >
+          <div className="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
+            {/* Ring Progress Luar */}
+            <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full -rotate-90">
+              <circle
+                cx="60"
+                cy="60"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="#FAD1DE"
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="60"
+                cy="60"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="#141414"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={strokeOffset}
+              />
+            </svg>
+
+            {/* Layer 1: Teks melingkar penuh (versi pudar sebelum terisi) */}
+            <svg
+              viewBox="0 0 120 120"
+              className="absolute inset-0 w-full h-full p-2"
+              style={{ animation: "spin 18s linear infinite" }}
+            >
+              <defs>
+                <path
+                  id="loaderRingPathBase"
+                  d="M 60, 60 m -41, 0 a 41,41 0 1,1 82,0 a 41,41 0 1,1 -82,0"
+                />
+              </defs>
+              <text
+                fill="#141414"
+                fillOpacity="0.18"
+                fontSize="8.4"
+                fontWeight="900"
+                letterSpacing="1.2"
+                textLength="250"
+                lengthAdjust="spacing"
+                className="uppercase"
+              >
+                <textPath href="#loaderRingPathBase" startOffset="0%">
+                  PEEKABOOX • GIFTS THAT KEEP ON GIVING •
+                </textPath>
+              </text>
+            </svg>
+
+            {/* Layer 2: Teks melingkar penuh warna tegas yang terisi dari 0% -> 100% */}
+            <div
+              className="absolute inset-0 w-full h-full"
+              style={{
+                maskImage: `conic-gradient(#000 0deg ${sweepDeg}deg, transparent ${sweepDeg}deg 360deg)`,
+                WebkitMaskImage: `conic-gradient(#000 0deg ${sweepDeg}deg, transparent ${sweepDeg}deg 360deg)`,
+              }}
+            >
+              <svg
+                viewBox="0 0 120 120"
+                className="w-full h-full p-2"
+                style={{ animation: "spin 18s linear infinite" }}
+              >
+                <defs>
+                  <path
+                    id="loaderRingPathFill"
+                    d="M 60, 60 m -41, 0 a 41,41 0 1,1 82,0 a 41,41 0 1,1 -82,0"
+                  />
+                </defs>
+                <text
+                  fill="#141414"
+                  fontSize="8.4"
+                  fontWeight="900"
+                  letterSpacing="1.2"
+                  textLength="250"
+                  lengthAdjust="spacing"
+                  className="uppercase"
+                >
+                  <textPath href="#loaderRingPathFill" startOffset="0%">
+                    PEEKABOOX • GIFTS THAT KEEP ON GIVING •
+                  </textPath>
+                </text>
+              </svg>
+            </div>
+
+            {/* Ikon Kado + Persentase 0-100% di Tengah */}
+            <div className="relative z-10 w-20 h-20 rounded-full bg-[#FF85A2] border-2 border-[#141414] shadow-[3px_3px_0px_#141414] flex flex-col items-center justify-center">
+              <Gift className="w-5 h-5 text-[#141414] mb-0.5" />
+              <span className="text-xs font-black tabular-nums text-[#141414]">
+                {loadProgress}%
+              </span>
+            </div>
+          </div>
+
+          <p className="font-serif italic text-xs sm:text-sm text-[#141414]/75 tracking-wide">
+            Menyiapkan koleksi {storeName}...
+          </p>
+        </div>
+      )}
+
       {/* Custom Floating Pill Cursor (Desktop Hover) */}
       <div
         ref={cursorRef}
         aria-hidden
-        className={`hidden lg:flex fixed top-0 left-0 z-50 pointer-events-none items-center gap-2 px-4 py-2 rounded-full bg-[#FFF5F8] border-2 border-[#141414] shadow-[4px_4px_0px_#141414] text-[11px] font-black uppercase tracking-wider text-[#141414] whitespace-nowrap transition-opacity duration-150 ${
-          hoveredCard && !caraOrderOpen ? "opacity-100" : "opacity-0"
+        className={`hidden lg:flex fixed top-0 left-0 z-40 pointer-events-none items-center gap-2 px-4 py-2 rounded-full bg-[#FFF5F8] border-2 border-[#141414] shadow-[4px_4px_0px_#141414] text-[11px] font-black uppercase tracking-wider text-[#141414] whitespace-nowrap transition-opacity duration-200 ${
+          hoveredCard && !caraOrderOpen && preloaderDone ? "opacity-100" : "opacity-0"
         }`}
       >
         <span className="w-2 h-2 rounded-full bg-[#FF85A2]" />
         LIHAT DETAIL → PESAN SEKARANG
       </div>
 
-      {/* 1. Top Navigation Bar Minimalis */}
-      <header className="shrink-0 z-30 border-b border-[#141414]/10 bg-[#FFF5F8]/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
-          {/* Kiri: Brand Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#141414] text-[#FF85A2] flex items-center justify-center font-black text-xs sm:text-sm tracking-tighter group-hover:scale-105 transition">
-              PB
-            </span>
-            <span className="text-lg sm:text-2xl font-black tracking-tight text-[#141414]">
-              {storeName}
-            </span>
-          </Link>
+      {/* Wrapper Konten Utama dengan Transisi Masuk Halus setelah Loading 100% */}
+      <div
+        className={`h-full w-full flex flex-col justify-between transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+        }`}
+      >
+        {/* 1. Top Navigation Bar Minimalis */}
+        <header className="shrink-0 z-30 border-b border-[#141414]/10 bg-[#FFF5F8]/90 backdrop-blur-md">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
+            {/* Kiri: Brand Logo */}
+            <Link href="/" className="flex items-center gap-2 group">
+              <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#141414] text-[#FF85A2] flex items-center justify-center font-black text-xs sm:text-sm tracking-tighter group-hover:scale-105 transition">
+                PB
+              </span>
+              <span className="text-lg sm:text-2xl font-black tracking-tight text-[#141414]">
+                {storeName}
+              </span>
+            </Link>
 
-          {/* Tengah: Pill Navigasi Putih Bersih */}
-          <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center">
-            <div className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-white border border-[#141414]/15 shadow-xs text-[11px] sm:text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => {
-                  setCaraOrderOpen(false);
-                  setActiveIndex(0);
-                }}
-                className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
-              >
-                Katalog
-              </button>
-              <Link
-                href="/cek-pesanan"
-                className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
-              >
-                Cek Pesanan
-              </Link>
-              <button
-                type="button"
-                onClick={() => setCaraOrderOpen(true)}
-                className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
-              >
-                Cara Order
-              </button>
-            </div>
-          </nav>
-
-          {/* Kanan: Tombol Pill Kontras Hubungi Kami */}
-          <a
-            href={whatsappContactUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="order-2 sm:order-3 inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] text-[11px] sm:text-xs font-black uppercase tracking-wider transition"
-          >
-            <span className="w-2 h-2 rounded-full bg-[#FF85A2] animate-pulse" />
-            HUBUNGI KAMI
-          </a>
-        </div>
-      </header>
-
-      {/* 2. Hero Header Tetap Stay di Atas Deck */}
-      <section className="shrink-0 text-center px-4 pt-3 sm:pt-5 pb-1">
-        <p className="font-serif italic text-sm sm:text-lg text-[#141414]/80">
-          &ldquo;{BRAND_SLOGAN}&rdquo;
-        </p>
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[0.95] text-[#141414] mt-0.5">
-          KOLEKSI HAMPERS
-        </h1>
-      </section>
-
-      {/* 3. Stacked Card Deck di Tengah Layar (Scroll hanya menurunkan kartu ke next produk) */}
-      <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative">
-        {editions.length === 0 ? (
-          <div className="w-full max-w-2xl bg-white border-2 border-[#141414] rounded-3xl p-10 text-center shadow-[6px_6px_0px_#141414]">
-            <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
-            <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
-          </div>
-        ) : (
-          <div className="relative w-full max-w-2xl h-[min(50dvh,430px)] sm:h-[min(54dvh,460px)]">
-            {editions.map((ed, idx) => {
-              const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
-              const isReady = ed.max_stock > 0;
-              const offset = idx - activeIndex;
-              const isPassed = offset < 0;
-              const isCurrent = offset === 0;
-              const depth = Math.max(0, Math.min(offset, 3));
-
-              // Kartu yang sudah dilewati turun ke bawah keluar tumpukan;
-              // kartu aktif berada tepat di tengah depan; kartu berikutnya menumpuk di belakangnya.
-              const transformStyle = isPassed
-                ? "translate3d(0, 128%, 0) rotate(-3deg) scale(0.94)"
-                : `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.045})`;
-
-              const opacityValue = isPassed ? 0 : offset > 3 ? 0 : 1 - depth * 0.07;
-              const zIndexValue = isPassed ? editions.length + 10 : editions.length - offset;
-
-              return (
-                <div
-                  key={ed.id}
-                  style={{
-                    transform: transformStyle,
-                    opacity: opacityValue,
-                    zIndex: zIndexValue,
-                    pointerEvents: isCurrent ? "auto" : "none",
-                  }}
-                  className="absolute inset-0 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-                >
-                  <Link
-                    href={`/order/${ed.slug}`}
-                    onMouseEnter={() => isCurrent && setHoveredCard(true)}
-                    onMouseLeave={() => setHoveredCard(false)}
-                    onMouseMove={handleMouseMove}
-                    className={`group h-full flex flex-col lg:cursor-none rounded-[1.75rem] sm:rounded-[2rem] border-[6px] sm:border-[8px] ${theme.borderClass} ${theme.cardBgClass} ring-2 ring-[#141414] shadow-[0_20px_45px_-14px_rgba(20,20,20,0.28)] overflow-hidden`}
-                  >
-                    {/* Foto Produk Utama Penuh */}
-                    <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b-2 border-[#141414] bg-[#FAF3E0]">
-                      {ed.image_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={ed.image_url}
-                          alt={ed.name}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#FFEBF0] via-[#FAF3E0] to-[#FFD6E3] flex flex-col items-center justify-center gap-2 p-6 text-center">
-                          <Gift className="w-10 h-10 text-[#141414]" />
-                          <span className="font-serif italic text-base text-[#141414]/80">
-                            {BRAND_NAME} Curated Edition
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Badge Harga & Status Stok */}
-                      <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2">
-                        <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-[#141414] text-[#FFF5F8] text-xs sm:text-sm font-black tracking-wide shadow-md">
-                          {formatRupiah(ed.selling_price)}
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
-                          {ed.video_url && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border border-[#141414] text-[#141414] text-[10px] sm:text-[11px] font-black uppercase">
-                              <Play className="w-3 h-3 fill-[#141414]" /> Video
-                            </span>
-                          )}
-                          <span
-                            className={`px-3 py-1 rounded-full border-2 border-[#141414] text-[10px] sm:text-[11px] font-black uppercase tracking-wider ${
-                              isReady
-                                ? "bg-[#FF85A2] text-[#141414]"
-                                : "bg-[#FAF3E0] text-[#141414]"
-                            }`}
-                          >
-                            {isReady ? `Ready Stock (${ed.max_stock})` : "Pre-Order"}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Indikator Nomor Edisi */}
-                      <div className="absolute bottom-2.5 left-3 sm:left-4">
-                        <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-[#141414] text-[10px] font-black uppercase tracking-widest text-[#141414]">
-                          Edisi {String(idx + 1).padStart(2, "0")} /{" "}
-                          {String(editions.length).padStart(2, "0")}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Footer Kartu */}
-                    <div className="shrink-0 p-4 sm:p-5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="text-lg sm:text-2xl font-black uppercase tracking-tight leading-tight text-[#141414] truncate">
-                          {ed.name}
-                        </h2>
-                        <p className="text-[11px] sm:text-xs text-zinc-700 font-medium truncate mt-0.5">
-                          {ed.description || ed.item_names.join(" • ")}
-                        </p>
-                      </div>
-
-                      <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#141414] text-[#FFB6C1] text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0">
-                        Pesan <ArrowUpRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
-
-      {/* 4. Kontrol Scroll / Deck & CTA Bawah Stay di Bawah Layar */}
-      <footer className="shrink-0 px-4 sm:px-6 pb-4 sm:pb-6 pt-3 flex flex-col items-center gap-2.5 z-20">
-        {editions.length > 1 && (
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={goPrev}
-              disabled={activeIndex === 0}
-              aria-label="Produk sebelumnya"
-              className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
-            >
-              <ChevronUp className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#141414]/20">
-              {editions.map((ed, idx) => (
+            {/* Tengah: Pill Navigasi Putih Bersih */}
+            <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center">
+              <div className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-white border border-[#141414]/15 shadow-xs text-[11px] sm:text-xs font-bold">
                 <button
-                  key={ed.id}
                   type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`Pilih ${ed.name}`}
-                  className={`h-2 rounded-full transition-all ${
-                    idx === activeIndex ? "w-6 bg-[#141414]" : "w-2 bg-[#FF85A2]/60 hover:bg-[#FF85A2]"
-                  }`}
-                />
-              ))}
-            </div>
+                  onClick={() => {
+                    setCaraOrderOpen(false);
+                    setActiveIndex(0);
+                  }}
+                  className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                >
+                  Katalog
+                </button>
+                <Link
+                  href="/cek-pesanan"
+                  className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                >
+                  Cek Pesanan
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setCaraOrderOpen(true)}
+                  className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                >
+                  Cara Order
+                </button>
+              </div>
+            </nav>
 
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={activeIndex === maxIndex}
-              aria-label="Produk berikutnya"
-              className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+            {/* Kanan: Tombol Pill Kontras Hubungi Kami */}
+            <a
+              href={whatsappContactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="order-2 sm:order-3 inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] text-[11px] sm:text-xs font-black uppercase tracking-wider transition"
             >
-              <ChevronDown className="w-4 h-4" />
-            </button>
-
-            <span className="hidden sm:inline text-[11px] font-bold text-zinc-500 ml-1">
-              {activeIndex < maxIndex ? "Scroll ke bawah → produk berikutnya" : "Scroll ke atas ↑"}
-            </span>
+              <span className="w-2 h-2 rounded-full bg-[#FF85A2] animate-pulse" />
+              HUBUNGI KAMI
+            </a>
           </div>
-        )}
+        </header>
 
-        <Link
-          href="/cek-pesanan"
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-none bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] border-2 border-[#141414] shadow-[4px_4px_0px_#FF85A2] hover:shadow-[4px_4px_0px_#141414] text-[11px] sm:text-xs font-black uppercase tracking-widest transition"
-        >
-          → LIHAT SEMUA &amp; LACAK PESANAN
-        </Link>
-      </footer>
+        {/* 2. Hero Header Tetap Stay di Atas Deck */}
+        <section className="shrink-0 text-center px-4 pt-3 sm:pt-5 pb-1">
+          <p className="font-serif italic text-sm sm:text-lg text-[#141414]/80">
+            &ldquo;{BRAND_SLOGAN}&rdquo;
+          </p>
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[0.95] text-[#141414] mt-0.5">
+            KOLEKSI HAMPERS
+          </h1>
+        </section>
 
-      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah */}
+        {/* 3. Stacked Card Deck di Tengah Layar (Scroll hanya menurunkan kartu ke next produk) */}
+        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative">
+          {editions.length === 0 ? (
+            <div className="w-full max-w-2xl bg-white border-2 border-[#141414] rounded-3xl p-10 text-center shadow-[6px_6px_0px_#141414]">
+              <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
+              <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
+            </div>
+          ) : (
+            <div className="relative w-full max-w-2xl h-[min(54dvh,470px)] sm:h-[min(58dvh,500px)]">
+              {editions.map((ed, idx) => {
+                const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
+                const isReady = ed.max_stock > 0;
+                const offset = idx - activeIndex;
+                const isPassed = offset < 0;
+                const isCurrent = offset === 0;
+                const depth = Math.max(0, Math.min(offset, 3));
+
+                const transformStyle = isPassed
+                  ? "translate3d(0, 125%, 0) rotate(-2.5deg) scale(0.95)"
+                  : `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.042})`;
+
+                const opacityValue = isPassed ? 0 : offset > 3 ? 0 : 1 - depth * 0.07;
+                const zIndexValue = isPassed ? editions.length + 10 : editions.length - offset;
+
+                return (
+                  <div
+                    key={ed.id}
+                    style={{
+                      transform: transformStyle,
+                      opacity: opacityValue,
+                      zIndex: zIndexValue,
+                      pointerEvents: isCurrent ? "auto" : "none",
+                      transition:
+                        "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 520ms cubic-bezier(0.16, 1, 0.3, 1)",
+                    }}
+                    className="absolute inset-0 will-change-transform"
+                  >
+                    <Link
+                      href={`/order/${ed.slug}`}
+                      onMouseEnter={() => isCurrent && setHoveredCard(true)}
+                      onMouseLeave={() => setHoveredCard(false)}
+                      onMouseMove={handleMouseMove}
+                      className={`group h-full flex flex-col lg:cursor-none rounded-[1.75rem] sm:rounded-[2rem] border-[6px] sm:border-[8px] ${theme.borderClass} ${theme.cardBgClass} ring-2 ring-[#141414] shadow-[0_22px_50px_-14px_rgba(20,20,20,0.28)] overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1`}
+                    >
+                      {/* Foto Produk Utama Penuh */}
+                      <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b-2 border-[#141414] bg-[#FAF3E0]">
+                        {ed.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={ed.image_url}
+                            alt={ed.name}
+                            loading="eager"
+                            className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-[#FFEBF0] via-[#FAF3E0] to-[#FFD6E3] flex flex-col items-center justify-center gap-2 p-6 text-center">
+                            <Gift className="w-10 h-10 text-[#141414]" />
+                            <span className="font-serif italic text-base text-[#141414]/80">
+                              {BRAND_NAME} Curated Edition
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Badge Harga & Status Stok */}
+                        <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2">
+                          <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-[#141414] text-[#FFF5F8] text-xs sm:text-sm font-black tracking-wide shadow-md">
+                            {formatRupiah(ed.selling_price)}
+                          </span>
+
+                          <div className="flex items-center gap-1.5">
+                            {ed.video_url && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border border-[#141414] text-[#141414] text-[10px] sm:text-[11px] font-black uppercase">
+                                <Play className="w-3 h-3 fill-[#141414]" /> Video
+                              </span>
+                            )}
+                            <span
+                              className={`px-3 py-1 rounded-full border-2 border-[#141414] text-[10px] sm:text-[11px] font-black uppercase tracking-wider ${
+                                isReady
+                                  ? "bg-[#FF85A2] text-[#141414]"
+                                  : "bg-[#FAF3E0] text-[#141414]"
+                              }`}
+                            >
+                              {isReady ? `Ready Stock (${ed.max_stock})` : "Pre-Order"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Indikator Nomor Edisi */}
+                        <div className="absolute bottom-2.5 left-3 sm:left-4">
+                          <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-[#141414] text-[10px] font-black uppercase tracking-widest text-[#141414]">
+                            Edisi {String(idx + 1).padStart(2, "0")} /{" "}
+                            {String(editions.length).padStart(2, "0")}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Footer Kartu */}
+                      <div className="shrink-0 p-4 sm:p-5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="text-lg sm:text-2xl font-black uppercase tracking-tight leading-tight text-[#141414] truncate">
+                            {ed.name}
+                          </h2>
+                          <p className="text-[11px] sm:text-xs text-zinc-700 font-medium truncate mt-0.5">
+                            {ed.description || ed.item_names.join(" • ")}
+                          </p>
+                        </div>
+
+                        <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#141414] text-[#FFB6C1] text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0">
+                          Pesan <ArrowUpRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </main>
+
+        {/* 4. Kontrol Deck Minimalis (tanpa tombol bawah yang tidak diperlukan) */}
+        <footer className="shrink-0 px-4 sm:px-6 pb-5 pt-2 flex flex-col items-center gap-2 z-20">
+          {editions.length > 1 && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={activeIndex === 0}
+                aria-label="Produk sebelumnya"
+                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#141414]/20">
+                {editions.map((ed, idx) => (
+                  <button
+                    key={ed.id}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={`Pilih ${ed.name}`}
+                    className={`h-2 rounded-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      idx === activeIndex
+                        ? "w-6 bg-[#141414]"
+                        : "w-2 bg-[#FF85A2]/60 hover:bg-[#FF85A2]"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={activeIndex === maxIndex}
+                aria-label="Produk berikutnya"
+                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center text-[#141414] hover:bg-[#FFEBF0] disabled:opacity-35 transition"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+
+              <span className="hidden sm:inline text-[11px] font-bold text-zinc-500 ml-1">
+                {activeIndex < maxIndex ? "Scroll ke bawah → produk berikutnya" : "Scroll ke atas ↑"}
+              </span>
+            </div>
+          )}
+        </footer>
+      </div>
+
+      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah (teks melingkar penuh 360°) */}
       <Link
         href="/cek-pesanan"
         aria-label="PeekaBoox — Gifts that keep on giving"
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#FFF5F8]/92 backdrop-blur-xs border-2 border-[#141414] shadow-lg flex items-center justify-center hover:scale-105 transition"
+        className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#FFF5F8]/92 backdrop-blur-xs border-2 border-[#141414] shadow-lg flex items-center justify-center hover:scale-105 transition-all duration-700 ${
+          preloaderDone ? "opacity-100 scale-100" : "opacity-0 scale-90"
+        }`}
       >
         <svg
           viewBox="0 0 120 120"
@@ -411,14 +575,16 @@ export default function PublicEditorialShowcase({
           <defs>
             <path
               id="peekabooxBadgePath"
-              d="M 60, 60 m -43, 0 a 43,43 0 1,1 86,0 a 43,43 0 1,1 -86,0"
+              d="M 60, 60 m -41, 0 a 41,41 0 1,1 82,0 a 41,41 0 1,1 -82,0"
             />
           </defs>
           <text
             fill="#141414"
-            fontSize="9.3"
+            fontSize="8.4"
             fontWeight="900"
-            letterSpacing="1.6"
+            letterSpacing="1.2"
+            textLength="250"
+            lengthAdjust="spacing"
             className="uppercase"
           >
             <textPath href="#peekabooxBadgePath" startOffset="0%">
@@ -433,7 +599,7 @@ export default function PublicEditorialShowcase({
         </span>
       </Link>
 
-      {/* Modal Cara Order (agar halaman utama tetap 100% stay tanpa scroll) */}
+      {/* Modal Cara Order */}
       {caraOrderOpen && (
         <div
           onClick={() => setCaraOrderOpen(false)}
