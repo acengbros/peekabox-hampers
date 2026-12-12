@@ -71,7 +71,6 @@ export default function PublicEditorialShowcase({
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [preloaderHidden, setPreloaderHidden] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
@@ -180,23 +179,6 @@ export default function PublicEditorialShowcase({
     };
   }, []);
 
-  // Blokir pull-to-refresh bawaan browser HP saat berada di halaman deck terkunci
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const preventPullRefresh = (e: TouchEvent) => {
-      if (!caraOrderOpen && e.cancelable) {
-        e.preventDefault();
-      }
-    };
-
-    el.addEventListener("touchmove", preventPullRefresh, { passive: false });
-    return () => {
-      el.removeEventListener("touchmove", preventPullRefresh);
-    };
-  }, [caraOrderOpen]);
-
   // Custom smooth floating pill cursor (Desktop)
   useEffect(() => {
     let rafId = 0;
@@ -254,12 +236,10 @@ export default function PublicEditorialShowcase({
     const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
     const diff = touchStartY.current - endY;
     touchStartY.current = null;
-    if (Math.abs(diff) < 30) return;
-
-    if (diff > 0) {
+    // Hanya swipe jari ke atas (diff > 30) yang memutar kartu berikutnya;
+    // tarik jari ke bawah dibiarkan alami untuk pull-to-refresh browser HP.
+    if (diff > 30) {
       goNext();
-    } else {
-      goPrev();
     }
   }
 
@@ -273,12 +253,10 @@ export default function PublicEditorialShowcase({
 
   return (
     <div
-      ref={containerRef}
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      style={{ overscrollBehavior: "none", touchAction: caraOrderOpen ? "auto" : "none" }}
-      className="h-dvh w-full overflow-hidden overscroll-none flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
+      className="h-dvh w-full overflow-hidden flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
     >
       {/* PRELOADER LAYER: Buletan PeekaBoox mengisi penuh 0% -> 100% */}
       {!preloaderHidden && (
