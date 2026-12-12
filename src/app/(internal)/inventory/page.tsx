@@ -68,6 +68,7 @@ export default async function InventoryPage({
       name: ed.name,
       description: ed.description,
       image_url: ed.image_url,
+      video_url: ed.video_url,
       selling_price: ed.selling_price,
       is_active: ed.is_active,
       is_archived: ed.is_archived,

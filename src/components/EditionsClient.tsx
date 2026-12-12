@@ -36,6 +36,7 @@ export interface EditionDTO {
   name: string;
   description: string | null;
   image_url: string | null;
+  video_url: string | null;
   selling_price: number;
   is_active: boolean;
   is_archived: boolean;
@@ -83,6 +84,7 @@ export default function EditionsClient({ role, initialEditions, materials }: Pro
     slug: "",
     description: "",
     image_url: "",
+    video_url: "",
     selling_price: 89000,
     is_active: true,
     items: [] as { raw_material_id: string; qty_needed: number }[],
@@ -139,6 +141,7 @@ export default function EditionsClient({ role, initialEditions, materials }: Pro
       slug: "",
       description: "",
       image_url: "",
+      video_url: "",
       selling_price: 89000,
       is_active: true,
       items: materials[0] ? [{ raw_material_id: materials[0].id, qty_needed: 1 }] : [],
@@ -153,6 +156,7 @@ export default function EditionsClient({ role, initialEditions, materials }: Pro
       slug: ed.slug,
       description: ed.description || "",
       image_url: ed.image_url || "",
+      video_url: ed.video_url || "",
       selling_price: ed.selling_price,
       is_active: ed.is_active,
       items: ed.items.map((it) => ({
@@ -584,6 +588,22 @@ export default function EditionsClient({ role, initialEditions, materials }: Pro
                     />
                   </label>
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold">
+                  Link Video Unboxing / Preview (MP4 / URL Video, Opsional)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://.../unboxing-hampers.mp4"
+                  value={form.video_url}
+                  onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE] text-xs"
+                />
+                <p className="text-[11px] text-zinc-400">
+                  Diputar otomatis di halaman order publik (jika kosong, otomatis tampilkan foto katalog).
+                </p>
               </div>
 
               {/* Live Calculator Strip */}

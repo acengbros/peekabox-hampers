@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
     ).trim();
     const description = body.description ? String(body.description).trim() : null;
     const image_url = body.image_url ? String(body.image_url).trim() : null;
+    const video_url = body.video_url ? String(body.video_url).trim() : null;
     const selling_price = Number(body.selling_price || 0);
     const items = Array.isArray(body.items) ? body.items : [];
 
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest) {
         slug,
         description,
         image_url,
+        video_url,
         selling_price,
         is_active: body.is_active !== false,
         items: {

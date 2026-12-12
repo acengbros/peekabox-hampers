@@ -34,6 +34,7 @@ export async function POST(
         slug: `${source.slug}-copy-${suffix}`,
         description: source.description,
         image_url: source.image_url,
+        video_url: source.video_url,
         selling_price: source.selling_price,
         is_active: true,
         is_archived: false,

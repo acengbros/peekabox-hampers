@@ -103,6 +103,7 @@ model Edition {
   name          String
   description   String?
   image_url     String?
+  video_url     String?
   selling_price Float
   is_active     Boolean  @default(true)
   is_archived   Boolean  @default(false)

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { computeEditionMetrics, DEFAULT_OUTER_BOX_FEE } from "@/lib/bom";
+import { computeEditionMetrics, DEFAULT_OUTER_BOX_FEE, formatQty } from "@/lib/bom";
 import { resolveStoreName } from "@/lib/brand";
 import PublicOrderForm from "@/components/PublicOrderForm";
 
@@ -16,7 +16,12 @@ export default async function PublicOrderSlugPage({
   const [editions, settings] = await Promise.all([
     prisma.edition.findMany({
       where: { is_active: true, is_archived: false },
-      include: { items: { include: { raw_material: true } } },
+      include: {
+        items: {
+          include: { raw_material: true },
+          orderBy: { raw_material: { category: "asc" } },
+        },
+      },
       orderBy: { created_at: "asc" },
     }),
     prisma.appSetting.findMany(),
@@ -37,9 +42,15 @@ export default async function PublicOrderSlugPage({
       name: ed.name,
       description: ed.description,
       image_url: ed.image_url,
+      video_url: ed.video_url,
       selling_price: ed.selling_price,
       max_stock: metrics.maxStock,
       item_names: ed.items.map((i) => i.raw_material.name),
+      bom_display: ed.items.map((i) => ({
+        name: i.raw_material.name,
+        category: i.raw_material.category,
+        qty_label: formatQty(i.qty_needed, i.raw_material.unit),
+      })),
     };
   });
 

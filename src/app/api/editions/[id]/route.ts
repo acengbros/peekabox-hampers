@@ -44,6 +44,12 @@ export async function PATCH(
                 ? String(body.image_url).trim()
                 : null
               : undefined,
+          video_url:
+            body.video_url !== undefined
+              ? body.video_url
+                ? String(body.video_url).trim()
+                : null
+              : undefined,
           selling_price:
             body.selling_price !== undefined ? Number(body.selling_price) : undefined,
           is_active: body.is_active !== undefined ? Boolean(body.is_active) : undefined,
