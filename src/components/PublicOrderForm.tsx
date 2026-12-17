@@ -12,9 +12,12 @@ import {
   ArrowLeft,
   Play,
   PackageCheck,
+  Copy,
+  Check,
+  Wallet,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
-import { BRAND_SLOGAN } from "@/lib/brand";
+import { BRAND_SLOGAN, DEFAULT_PAYMENT_INFO } from "@/lib/brand";
 
 interface EditionPublicOption {
   id: string;
@@ -38,13 +41,33 @@ interface Props {
   editions: EditionPublicOption[];
   initialSlug: string;
   outerBoxFee: number;
+  paymentInfo?: string;
 }
+
+const QUICK_WISH_TEMPLATES: { label: string; buildText: (to: string, from: string) => string }[] = [
+  {
+    label: "Ulang Tahun",
+    buildText: (to, from) =>
+      `Happy Birthday${to ? ` ${to}` : ""}! Semoga panjang umur, sehat selalu, dan semua impiannya tercapai ya.${from ? ` — ${from}` : ""}`,
+  },
+  {
+    label: "Anniversary",
+    buildText: (to, from) =>
+      `Happy Anniversary${to ? ` ${to}` : ""}! Terima kasih sudah jadi alasan bahagia setiap hari. Semoga selalu langgeng dan penuh berkah.${from ? ` — ${from}` : ""}`,
+  },
+  {
+    label: "Wisuda",
+    buildText: (to, from) =>
+      `Selamat atas kelulusannya${to ? ` ${to}` : ""}! Semoga ilmunya berkah dan langkah barunya makin sukses gemilang.${from ? ` — ${from}` : ""}`,
+  },
+];
 
 export default function PublicOrderForm({
   storeName,
   editions,
   initialSlug,
   outerBoxFee,
+  paymentInfo = DEFAULT_PAYMENT_INFO,
 }: Props) {
   const initialEd = editions.find((e) => e.slug === initialSlug) || editions[0];
   const [selectedSlug, setSelectedSlug] = useState(initialEd?.slug || "");
@@ -89,6 +112,7 @@ export default function PublicOrderForm({
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedPayment, setCopiedPayment] = useState(false);
   const [submitted, setSubmitted] = useState<{
     order_number: string;
     total_price: number;
@@ -129,8 +153,6 @@ export default function PublicOrderForm({
         total_price: data.order.total_price,
         whatsappUrl: data.whatsappUrl,
       });
-
-      window.location.href = data.whatsappUrl;
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Terjadi kesalahan.");
     } finally {
@@ -333,24 +355,67 @@ export default function PublicOrderForm({
 
           {/* Form Pemesanan Lengkap */}
           {submitted ? (
-            <div className="bg-white rounded-3xl border-2 border-[#141414] p-7 text-center space-y-4 shadow-[6px_6px_0px_#FF85A2]">
+            <div className="bg-white rounded-3xl border-2 border-[#141414] p-6 sm:p-7 text-center space-y-4 shadow-[6px_6px_0px_#FF85A2]">
               <div className="w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8 text-[#FF85A2]" />
               </div>
-              <h2 className="text-xl font-black text-[#141414]">
-                Pesanan {storeName} Tercatat! ({submitted.order_number})
-              </h2>
-              <p className="text-sm text-zinc-600">
-                Terima kasih sudah memilih <strong>{storeName}</strong> ({BRAND_SLOGAN}). Total
-                tagihan Anda sebesar <strong>{formatRupiah(submitted.total_price)}</strong>. Jika
-                WhatsApp belum terbuka otomatis, klik tombol di bawah ini:
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-widest text-[#D81B60]">
+                  Pesanan Berhasil Disimpan
+                </p>
+                <h2 className="text-xl font-black text-[#141414] mt-0.5">
+                  No. Order: {submitted.order_number}
+                </h2>
+              </div>
+
+              <div className="rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] p-4 text-left space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-zinc-600 font-semibold">Total Tagihan</span>
+                  <span className="text-lg font-black text-[#141414]">
+                    {formatRupiah(submitted.total_price)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-[#FAD1DE] space-y-1.5">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-zinc-600 flex items-center gap-1.5">
+                    <Wallet className="w-3.5 h-3.5 text-[#FF85A2]" />
+                    Info Pembayaran (Rekening / QRIS {storeName})
+                  </p>
+                  <p className="text-xs font-semibold text-[#141414] whitespace-pre-wrap leading-relaxed">
+                    {paymentInfo}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(paymentInfo);
+                      setCopiedPayment(true);
+                      setTimeout(() => setCopiedPayment(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#FAD1DE] text-[11px] font-bold text-[#141414] hover:bg-[#FFEBF0]"
+                  >
+                    {copiedPayment ? (
+                      <>
+                        <Check className="w-3 h-3" /> Info Pembayaran Disalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" /> Salin Info Rekening
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-xs text-zinc-600">
+                Klik tombol di bawah untuk mengirim rincian pesanan &amp; bukti transfer ke WhatsApp
+                Admin <strong>{storeName}</strong> ({BRAND_SLOGAN}).
               </p>
+
               <a
                 href={submitted.whatsappUrl}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#141414] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition"
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#141414] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition shadow-[4px_4px_0px_#FF85A2]"
               >
                 <MessageCircle className="w-4 h-4" />
-                Lanjut ke WhatsApp Admin
+                Kirim Konfirmasi ke WhatsApp
               </a>
             </div>
           ) : (
@@ -464,6 +529,27 @@ export default function PublicOrderForm({
                       <Sparkles className="w-3 h-3 text-[#FF85A2]" />
                       Bantu Tulis Ucapan ✨
                     </button>
+                  </div>
+
+                  {/* Template Cepat 1-Klik */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-zinc-500">
+                      Template Cepat:
+                    </span>
+                    {QUICK_WISH_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.label}
+                        type="button"
+                        onClick={() =>
+                          setWishCardText(
+                            tpl.buildText(recipientName.trim(), senderName.trim()).slice(0, 180)
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-full bg-white hover:bg-[#141414] hover:text-[#FFB6C1] border border-[#FAD1DE] text-[11px] font-bold text-[#141414] transition"
+                      >
+                        {tpl.label}
+                      </button>
+                    ))}
                   </div>
 
                   {aiOpen && (

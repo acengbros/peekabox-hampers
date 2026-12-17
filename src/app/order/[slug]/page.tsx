@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { computeEditionMetrics, DEFAULT_OUTER_BOX_FEE, formatQty } from "@/lib/bom";
-import { resolveStoreName } from "@/lib/brand";
+import { DEFAULT_PAYMENT_INFO, resolveStoreName } from "@/lib/brand";
 import PublicOrderForm from "@/components/PublicOrderForm";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ export default async function PublicOrderSlugPage({
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   const outerBoxFee = Number(settingsMap.outer_box_fee) || DEFAULT_OUTER_BOX_FEE;
+  const paymentInfo = settingsMap.payment_info?.trim() || DEFAULT_PAYMENT_INFO;
 
   const options = editions.map((ed) => {
     const metrics = computeEditionMetrics(ed);
@@ -60,6 +61,7 @@ export default async function PublicOrderSlugPage({
       editions={options}
       initialSlug={slug}
       outerBoxFee={outerBoxFee}
+      paymentInfo={paymentInfo}
     />
   );
 }

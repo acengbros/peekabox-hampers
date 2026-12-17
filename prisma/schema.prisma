@@ -306,3 +306,12 @@ model WaChatHistory {
   @@index([sender_phone, created_at])
   @@map("wa_chat_logs")
 }
+
+model WaConversationState {
+  id           String    @id @default(cuid())
+  sender_phone String    @unique
+  paused_until DateTime?
+  updated_at   DateTime  @updatedAt
+
+  @@map("wa_conversation_states")
+}

@@ -5,7 +5,11 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 const cached = globalForPrisma.prisma;
-const isStale = cached ? !("purchaseLog" in cached) || !("waChatHistory" in cached) : false;
+const isStale = cached
+  ? !("purchaseLog" in cached) ||
+    !("waChatHistory" in cached) ||
+    !("waConversationState" in cached)
+  : false;
 
 export const prisma =
   !cached || isStale

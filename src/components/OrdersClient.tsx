@@ -400,8 +400,9 @@ export default function OrdersClient({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal import order.");
 
+      const duplicateCount = Number(data.alreadyExistsCount ?? data.skippedCount ?? 0);
       setInfoMsg(
-        `Import selesai: ${data.createdCount} order masuk, ${data.skippedCount} duplikat/dilewati.${
+        `Berhasil import ${data.createdCount} pesanan baru, ${duplicateCount} pesanan dilewati karena sudah ada.${
           data.errors?.length ? ` Catatan: ${data.errors.join(" | ")}` : ""
         }`
       );
@@ -1332,12 +1333,20 @@ export default function OrdersClient({
                     </thead>
                     <tbody className="divide-y divide-[#FAD1DE]/60">
                       {parsedRows.map((row, idx) => (
-                        <tr key={row.order_number}>
+                        <tr
+                          key={row.order_number}
+                          className={row.already_exists ? "bg-amber-50/70 opacity-75" : ""}
+                        >
                           <td className="p-2.5 font-bold">
                             {row.order_number}
                             <div className="text-[11px] font-normal text-zinc-500">
                               Qty: {row.quantity}
                             </div>
+                            {row.already_exists && (
+                              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">
+                                Sudah ada (Dilewati)
+                              </span>
+                            )}
                           </td>
                           <td className="p-2.5">
                             <p className="font-semibold">{row.recipient_name}</p>

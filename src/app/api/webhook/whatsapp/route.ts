@@ -86,10 +86,11 @@ export async function POST(request: Request) {
       originUrl: resolvePublicOrigin(request),
     });
 
-    if (result.disabled || !result.reply) {
+    if (result.disabled || result.paused || !result.reply) {
       return NextResponse.json({
         ok: true,
-        status: "disabled",
+        status: result.paused ? "paused" : "disabled",
+        pausedUntil: result.pausedUntil ?? null,
         sender: result.sender,
         reply: null,
         notice: result.notice,

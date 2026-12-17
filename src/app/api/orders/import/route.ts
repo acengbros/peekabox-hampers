@@ -29,7 +29,21 @@ export async function POST(req: NextRequest) {
       });
 
       const rows = parseShopeeSpreadsheet(buffer, editions);
-      return NextResponse.json({ rows, editions });
+      const orderNumbers = rows.map((r) => r.order_number.trim()).filter(Boolean);
+      const existingOrders = orderNumbers.length
+        ? await prisma.order.findMany({
+            where: { order_number: { in: orderNumbers } },
+            select: { order_number: true },
+          })
+        : [];
+      const existingSet = new Set(existingOrders.map((o) => o.order_number.trim().toUpperCase()));
+      const annotatedRows = rows.map((r) => ({
+        ...r,
+        already_exists: existingSet.has(r.order_number.trim().toUpperCase()),
+      }));
+      const existingCount = annotatedRows.filter((r) => r.already_exists).length;
+
+      return NextResponse.json({ rows: annotatedRows, editions, existingCount });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Gagal membaca file Shopee.";
       return NextResponse.json({ error: msg }, { status: 400 });
@@ -46,7 +60,20 @@ export async function POST(req: NextRequest) {
 
     let createdCount = 0;
     let skippedCount = 0;
+    let alreadyExistsCount = 0;
     const errors: string[] = [];
+
+    const incomingNumbers = rows
+      .map((r: { order_number?: string }) => String(r?.order_number || "").trim())
+      .filter(Boolean);
+    const existingRows = incomingNumbers.length
+      ? await prisma.order.findMany({
+          where: { order_number: { in: incomingNumbers } },
+          select: { order_number: true },
+        })
+      : [];
+    const existingSet = new Set(existingRows.map((o) => o.order_number.trim().toUpperCase()));
+    const seenBatch = new Set<string>();
 
     for (const row of rows) {
       const orderNumber = String(row.order_number || "").trim();
@@ -56,11 +83,13 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
-      const existing = await prisma.order.findUnique({ where: { order_number: orderNumber } });
-      if (existing) {
+      const normalizedOrderKey = orderNumber.toUpperCase();
+      if (existingSet.has(normalizedOrderKey) || seenBatch.has(normalizedOrderKey)) {
         skippedCount++;
+        alreadyExistsCount++;
         continue;
       }
+      seenBatch.add(normalizedOrderKey);
 
       try {
         await prisma.$transaction(async (tx) => {
@@ -110,7 +139,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ createdCount, skippedCount, errors });
+    return NextResponse.json({ createdCount, skippedCount, alreadyExistsCount, errors });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal mengimpor pesanan.";
     return NextResponse.json({ error: msg }, { status: 400 });

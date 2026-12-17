@@ -15,6 +15,7 @@ export interface ParsedShopeeRow {
   special_note: string;
   detected_outer_box: boolean;
   matched_edition_id: string | null;
+  already_exists?: boolean;
 }
 
 function pickCol(row: Record<string, unknown>, candidates: string[]): string {
@@ -53,6 +54,7 @@ export function parseShopeeSpreadsheet(
   const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
 
   const results: ParsedShopeeRow[] = [];
+  const seenOrderNumbers = new Set<string>();
 
   for (const row of rawRows) {
     const orderNumber = pickCol(row, [
@@ -62,6 +64,11 @@ export function parseShopeeSpreadsheet(
       "order_number",
     ]);
     if (!orderNumber) continue;
+
+    // Hindari duplikat order_number dalam file Shopee yang sama (misal multi-baris SKU)
+    const normalizedOrderKey = orderNumber.trim().toUpperCase();
+    if (seenOrderNumbers.has(normalizedOrderKey)) continue;
+    seenOrderNumbers.add(normalizedOrderKey);
 
     const productName = pickCol(row, ["Nama Produk", "Product Name", "Produk"]);
     const variationName = pickCol(row, ["Nama Variasi", "Variation Name", "Variasi"]);

@@ -2,8 +2,19 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { History, Wallet, Search, RotateCcw, PackageCheck, Users, Filter, Download } from "lucide-react";
-import { formatQty } from "@/lib/bom";
+import {
+  History,
+  Wallet,
+  Search,
+  RotateCcw,
+  PackageCheck,
+  Users,
+  Filter,
+  Download,
+  Trophy,
+  Hourglass,
+} from "lucide-react";
+import { formatQty, formatRupiah } from "@/lib/bom";
 import { downloadCsv } from "@/lib/csv";
 import FinanceClient from "./FinanceClient";
 
@@ -24,10 +35,33 @@ export interface StockOutLogDTO {
   }[];
 }
 
+export interface TopEditionPerf {
+  id: string;
+  name: string;
+  unitsSold: number;
+  revenue: number;
+  estimatedMargin: number;
+}
+
+export interface SlowMovingMaterialDTO {
+  id: string;
+  sku_code: string;
+  name: string;
+  category: string;
+  current_stock: number;
+  unit: string;
+  stockValue: number;
+  qtyOut30d: number;
+}
+
 interface Props {
   initialTab?: "AUDIT" | "FINANCE";
   initialLogs: StockOutLogDTO[];
   packerNames: string[];
+  analyticsProps?: {
+    topEditions: TopEditionPerf[];
+    slowMovingMaterials: SlowMovingMaterialDTO[];
+  };
   financeProps: React.ComponentProps<typeof FinanceClient>;
 }
 
@@ -35,6 +69,7 @@ export default function AuditClient({
   initialTab = "AUDIT",
   initialLogs,
   packerNames,
+  analyticsProps,
   financeProps,
 }: Props) {
   const [tab, setTab] = useState<"AUDIT" | "FINANCE">(initialTab);
@@ -116,6 +151,92 @@ export default function AuditClient({
           Kelola Akun Tim Packing
         </Link>
       </div>
+
+      {/* Panel Performa Edisi & Bahan Slow-Moving */}
+      {analyticsProps && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white rounded-2xl border border-[#FAD1DE] p-5 space-y-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-[#FF85A2]" />
+                <h3 className="font-bold text-base text-[#18181B]">Top 5 Edisi Terlaris</h3>
+              </div>
+              <span className="text-[11px] font-semibold text-zinc-500">Order Aktif &amp; Selesai</span>
+            </div>
+
+            {analyticsProps.topEditions.length === 0 ? (
+              <p className="text-xs text-zinc-500 py-2">Belum ada data penjualan edisi.</p>
+            ) : (
+              <div className="space-y-2">
+                {analyticsProps.topEditions.map((ed, idx) => (
+                  <div
+                    key={ed.id}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#FAD1DE]/80 text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] text-[#FFB6C1] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#18181B] truncate">{ed.name}</p>
+                        <p className="text-[11px] text-zinc-500">
+                          Omzet: {formatRupiah(ed.revenue)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-extrabold text-[#18181B]">{ed.unitsSold} paket</p>
+                      <p className="text-[11px] font-bold text-emerald-700">
+                        Margin {formatRupiah(ed.estimatedMargin)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-2xl border border-[#FAD1DE] p-5 space-y-3 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Hourglass className="w-5 h-5 text-[#FF85A2]" />
+                <h3 className="font-bold text-base text-[#18181B]">Bahan Baku Slow-Moving</h3>
+              </div>
+              <span className="text-[11px] font-semibold text-zinc-500">30 Hari Terakhir</span>
+            </div>
+
+            {analyticsProps.slowMovingMaterials.length === 0 ? (
+              <p className="text-xs text-zinc-500 py-2">Semua bahan baku aktif bergerak normal.</p>
+            ) : (
+              <div className="space-y-2">
+                {analyticsProps.slowMovingMaterials.map((mat) => (
+                  <div
+                    key={mat.id}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#FFF5F8] border border-[#FAD1DE]/80 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#18181B] truncate">{mat.name}</p>
+                      <p className="text-[11px] text-zinc-500">
+                        Stok: {formatQty(mat.current_stock, mat.unit)} • Nilai{" "}
+                        {formatRupiah(mat.stockValue)}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                        mat.qtyOut30d === 0
+                          ? "bg-amber-100 text-amber-900 border border-amber-200"
+                          : "bg-white text-zinc-700 border border-[#FAD1DE]"
+                      }`}
+                    >
+                      Keluar: {formatQty(mat.qtyOut30d, mat.unit)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {tab === "AUDIT" ? (
         <div className="space-y-5">

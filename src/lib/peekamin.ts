@@ -352,7 +352,7 @@ export async function replyAsPeekaMinWa(params: {
   const incomingMessage = params.incomingMessage.trim();
   const historyLimit = params.historyLimit ?? 10;
 
-  const [ctx, recentDesc, matchedOrder] = await Promise.all([
+  const [ctx, recentDesc, matchedOrder, convState] = await Promise.all([
     getPeekaBoxContext(),
     prisma.waChatHistory.findMany({
       where: { sender_phone: senderPhone },
@@ -360,9 +360,17 @@ export async function replyAsPeekaMinWa(params: {
       take: historyLimit,
     }),
     lookupOrderStatusForWa(senderPhone, incomingMessage),
+    prisma.waConversationState.findUnique({
+      where: { sender_phone: senderPhone },
+    }),
   ]);
 
-  if (!params.forceEnabled && !ctx.waEnabled) {
+  const now = new Date();
+  const isPausedByTakeover = Boolean(
+    convState?.paused_until && convState.paused_until.getTime() > now.getTime()
+  );
+
+  if (!params.forceEnabled && (!ctx.waEnabled || isPausedByTakeover)) {
     // Tetap simpan pesan masuk customer ke wa_chat_logs agar tampil di Live Monitor saat admin take-over
     await prisma.waChatHistory.create({
       data: {
@@ -373,11 +381,15 @@ export async function replyAsPeekaMinWa(params: {
     });
     return {
       replied: false,
-      disabled: true,
+      disabled: !ctx.waEnabled,
+      paused: isPausedByTakeover,
+      pausedUntil: isPausedByTakeover ? convState?.paused_until?.toISOString() ?? null : null,
       sender: senderPhone,
       reply: null as string | null,
       usedAi: false,
-      notice: "Auto-reply WA PeekaMin sedang dinonaktifkan oleh Owner.",
+      notice: isPausedByTakeover
+        ? "Bot PeekaMin dijeda sementara karena Owner sedang menangani chat ini."
+        : "Auto-reply WA PeekaMin sedang dinonaktifkan oleh Owner.",
     };
   }
 
@@ -453,6 +465,8 @@ ${matchedOrder ? `DATA PESANAN TERKAIT PEMBELI INI: ${JSON.stringify({ ...matche
   return {
     replied: true,
     disabled: false,
+    paused: false,
+    pausedUntil: null as string | null,
     sender: senderPhone,
     reply: replyText,
     usedAi: aiRes.usedAi,
@@ -468,14 +482,29 @@ export interface WaMonitorLogItem {
   created_at: string;
 }
 
+export async function setWaPausedUntil(
+  rawPhone: string,
+  pausedUntil: Date | null
+): Promise<string | null> {
+  const senderPhone = normalizeWaPhone(rawPhone);
+  const saved = await prisma.waConversationState.upsert({
+    where: { sender_phone: senderPhone },
+    update: { paused_until: pausedUntil },
+    create: { sender_phone: senderPhone, paused_until: pausedUntil },
+  });
+  return saved.paused_until ? saved.paused_until.toISOString() : null;
+}
+
 export async function getWaMonitorLogs(sinceIso?: string): Promise<{
   logs: WaMonitorLogItem[];
   customerNames: Record<string, string>;
+  pausedUntilByPhone: Record<string, string>;
 }> {
   const sinceDate = sinceIso ? new Date(sinceIso) : null;
   const isValidSince = sinceDate && !Number.isNaN(sinceDate.getTime());
+  const now = new Date();
 
-  const [rows, orders] = await Promise.all([
+  const [rows, orders, convStates] = await Promise.all([
     prisma.waChatHistory.findMany({
       where: {
         sender_phone: { not: SIMULATOR_PHONE },
@@ -492,6 +521,12 @@ export async function getWaMonitorLogs(sinceIso?: string): Promise<{
           orderBy: { created_at: "desc" },
           take: 200,
         }),
+    prisma.waConversationState.findMany({
+      where: {
+        sender_phone: { not: SIMULATOR_PHONE },
+        paused_until: { gt: now },
+      },
+    }),
   ]);
 
   const customerNames: Record<string, string> = {};
@@ -504,6 +539,13 @@ export async function getWaMonitorLogs(sinceIso?: string): Promise<{
     }
   }
 
+  const pausedUntilByPhone: Record<string, string> = {};
+  for (const s of convStates) {
+    if (s.paused_until && s.paused_until.getTime() > now.getTime()) {
+      pausedUntilByPhone[s.sender_phone] = s.paused_until.toISOString();
+    }
+  }
+
   return {
     logs: rows.map((r) => ({
       id: r.id,
@@ -513,6 +555,7 @@ export async function getWaMonitorLogs(sinceIso?: string): Promise<{
       created_at: r.created_at.toISOString(),
     })),
     customerNames,
+    pausedUntilByPhone,
   };
 }
 
@@ -529,11 +572,20 @@ export async function sendWaGatewayMessage(params: {
     map[SETTING_WA_GATEWAY_TOKEN]?.trim() ||
     process.env.FONNTE_TOKEN?.trim() ||
     process.env.WA_GATEWAY_TOKEN?.trim() ||
-    "UGRbRheJKPtB3ibXbRrw";
+    "";
   const gatewayUrl =
     map[SETTING_WA_GATEWAY_URL]?.trim() ||
     process.env.WA_GATEWAY_URL?.trim() ||
     "https://api.fonnte.com/send";
+
+  if (!token) {
+    console.error("Konfigurasi token WA Gateway (FONNTE_TOKEN / pengaturan database) belum tersedia.");
+    return {
+      sent: false,
+      notice:
+        "Balasan tersimpan di Live Monitor, namun token Fonnte/WA Gateway belum diatur.",
+    };
+  }
 
   try {
     const isWablas = gatewayUrl.toLowerCase().includes("wablas");

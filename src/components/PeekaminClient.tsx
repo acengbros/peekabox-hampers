@@ -19,6 +19,8 @@ import {
   Search,
   UserRound,
   Settings2,
+  PauseCircle,
+  PlayCircle,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { getSupabaseBrowserClient } from "@/lib/supabase-client";
@@ -56,6 +58,7 @@ interface PeekaminClientProps {
   initialSimulatorMessages: WaSimulatorMessage[];
   initialMonitorLogs: WaMonitorLogItem[];
   initialCustomerNames: Record<string, string>;
+  initialPausedByPhone: Record<string, string>;
 }
 
 const CONSULTANT_PROMPTS = [
@@ -119,6 +122,7 @@ export default function PeekaminClient({
   initialSimulatorMessages,
   initialMonitorLogs,
   initialCustomerNames,
+  initialPausedByPhone,
 }: PeekaminClientProps) {
   // Tab Utama: Tab 1 ("Test & Pengaturan AI") vs Tab 2 ("Live Monitor Chat WA")
   const [mainTab, setMainTab] = useState<"TEST_SETTINGS" | "LIVE_MONITOR">("TEST_SETTINGS");
@@ -158,6 +162,9 @@ export default function PeekaminClient({
   const [monitorLogs, setMonitorLogs] = useState<WaMonitorLogItem[]>(initialMonitorLogs);
   const [customerNames, setCustomerNames] =
     useState<Record<string, string>>(initialCustomerNames);
+  const [pausedByPhone, setPausedByPhone] =
+    useState<Record<string, string>>(initialPausedByPhone);
+  const [togglingPause, setTogglingPause] = useState(false);
   const [monitorSearch, setMonitorSearch] = useState("");
   const [selectedPhone, setSelectedPhone] = useState<string | null>(() => {
     if (initialMonitorLogs.length === 0) return null;
@@ -322,9 +329,13 @@ export default function PeekaminClient({
         const data = (await res.json()) as {
           logs?: WaMonitorLogItem[];
           customerNames?: Record<string, string>;
+          pausedUntilByPhone?: Record<string, string>;
         };
         if (data.customerNames && Object.keys(data.customerNames).length > 0) {
           setCustomerNames((prev) => ({ ...prev, ...data.customerNames }));
+        }
+        if (data.pausedUntilByPhone) {
+          setPausedByPhone(data.pausedUntilByPhone);
         }
         if (Array.isArray(data.logs) && data.logs.length > 0) {
           applyIncomingLogs(data.logs);
@@ -526,6 +537,9 @@ export default function PeekaminClient({
           monitorEndRef.current?.scrollIntoView({ behavior: "smooth" });
         });
       }
+      if (data.pausedUntil) {
+        setPausedByPhone((prev) => ({ ...prev, [selectedPhone]: data.pausedUntil }));
+      }
       setManualInput("");
       if (!data.gatewaySent && data.notice) {
         setManualNotice(data.notice);
@@ -534,6 +548,33 @@ export default function PeekaminClient({
       setManualNotice(err instanceof Error ? err.message : "Gagal balas manual.");
     } finally {
       setManualSending(false);
+    }
+  }
+
+  async function handleToggleBotPause(phone: string, pauseAction: "pause_1h" | "resume") {
+    setTogglingPause(true);
+    setManualNotice(null);
+    try {
+      const res = await fetch("/api/peekamin/monitor", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sender_phone: phone, action: pauseAction }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal mengubah status bot.");
+      setPausedByPhone((prev) => {
+        const next = { ...prev };
+        if (data.pausedUntil) {
+          next[phone] = data.pausedUntil;
+        } else {
+          delete next[phone];
+        }
+        return next;
+      });
+    } catch (err: unknown) {
+      setManualNotice(err instanceof Error ? err.message : "Gagal update status bot.");
+    } finally {
+      setTogglingPause(false);
     }
   }
 
@@ -1081,7 +1122,7 @@ export default function PeekaminClient({
             ) : (
               <>
                 {/* Header Room Chat */}
-                <div className="px-4 py-3 bg-[#18181B] text-white flex items-center justify-between gap-3">
+                <div className="px-4 py-3 bg-[#18181B] text-white flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-full bg-[#FF85A2] text-[#111111] flex items-center justify-center font-extrabold text-xs shrink-0">
                       WA
@@ -1093,10 +1134,42 @@ export default function PeekaminClient({
                           : selectedPhone}
                       </p>
                       <p className="text-[11px] text-[#FFB6C1]">
-                        {activeThreadMessages.length} pesan tercatat • Auto-update aktif
+                        {activeThreadMessages.length} pesan tercatat •{" "}
+                        {pausedByPhone[selectedPhone] &&
+                        new Date(pausedByPhone[selectedPhone]).getTime() > Date.now()
+                          ? `Bot dijeda s/d ${new Date(
+                              pausedByPhone[selectedPhone]
+                            ).toLocaleTimeString("id-ID", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}`
+                          : "Bot PeekaMin Aktif"}
                       </p>
                     </div>
                   </div>
+
+                  {pausedByPhone[selectedPhone] &&
+                  new Date(pausedByPhone[selectedPhone]).getTime() > Date.now() ? (
+                    <button
+                      type="button"
+                      disabled={togglingPause}
+                      onClick={() => handleToggleBotPause(selectedPhone, "resume")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-400 text-[#111111] text-xs font-extrabold hover:bg-emerald-300 transition disabled:opacity-50"
+                    >
+                      <PlayCircle className="w-3.5 h-3.5" />
+                      Lanjutkan Bot PeekaMin
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={togglingPause}
+                      onClick={() => handleToggleBotPause(selectedPhone, "pause_1h")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[#FFB6C1] border border-zinc-700 text-xs font-bold transition disabled:opacity-50"
+                    >
+                      <PauseCircle className="w-3.5 h-3.5" />
+                      Pause Bot (1 Jam)
+                    </button>
+                  )}
                 </div>
 
                 {/* Area Bubble Chat */}

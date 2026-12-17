@@ -10,6 +10,8 @@ import {
   ChevronUp,
   ChevronDown,
   X,
+  LayoutGrid,
+  Building2,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
@@ -30,6 +32,7 @@ interface Props {
   storeName: string;
   editions: PublicEditionCard[];
   whatsappContactUrl: string;
+  whatsappBulkUrl: string;
 }
 
 const FRAME_THEMES = [
@@ -50,10 +53,13 @@ const FRAME_THEMES = [
 const RING_RADIUS = 53;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+const PRELOADER_SESSION_KEY = "peekaboox_preloader_seen";
+
 export default function PublicEditorialShowcase({
   storeName,
   editions,
   whatsappContactUrl,
+  whatsappBulkUrl,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [droppingIdx, setDroppingIdx] = useState<number | null>(null);
@@ -64,6 +70,7 @@ export default function PublicEditorialShowcase({
   const [snapIdx, setSnapIdx] = useState<number | null>(null);
 
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
+  const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState(false);
 
   // Preloader 0 -> 100% state
@@ -145,11 +152,23 @@ export default function PublicEditorialShowcase({
     });
   }, [total]);
 
-  // Animasi loading 0% -> 100% yang mengisi lingkaran teks secara penuh & halus
+  // Animasi loading 0% -> 100% hanya sekali per sesi tab
   useEffect(() => {
     let rafId = 0;
     let finishTimer: ReturnType<typeof setTimeout> | undefined;
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const alreadySeen =
+      typeof window !== "undefined" && sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1";
+
+    if (alreadySeen) {
+      rafId = requestAnimationFrame(() => {
+        setLoadProgress(100);
+        setPreloaderDone(true);
+        setPreloaderHidden(true);
+      });
+      return () => cancelAnimationFrame(rafId);
+    }
 
     const durationMs = 1150;
     const startTime = performance.now();
@@ -164,6 +183,9 @@ export default function PublicEditorialShowcase({
       if (t < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem(PRELOADER_SESSION_KEY, "1");
+        }
         finishTimer = setTimeout(() => {
           setPreloaderDone(true);
           hideTimer = setTimeout(() => setPreloaderHidden(true), 650);
@@ -194,12 +216,17 @@ export default function PublicEditorialShowcase({
     return () => cancelAnimationFrame(rafId);
   }, []);
 
+  const anyModalOpen = caraOrderOpen || allEditionsOpen;
+
   // Keyboard navigation (ArrowDown / ArrowUp)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!preloaderDone) return;
-      if (caraOrderOpen) {
-        if (e.key === "Escape") setCaraOrderOpen(false);
+      if (anyModalOpen) {
+        if (e.key === "Escape") {
+          setCaraOrderOpen(false);
+          setAllEditionsOpen(false);
+        }
         return;
       }
       if (e.key === "ArrowDown" || e.key === "PageDown") {
@@ -212,10 +239,10 @@ export default function PublicEditorialShowcase({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [caraOrderOpen, goNext, goPrev, preloaderDone]);
+  }, [anyModalOpen, goNext, goPrev, preloaderDone]);
 
   function handleWheel(e: React.WheelEvent) {
-    if (!preloaderDone || caraOrderOpen || total <= 1) return;
+    if (!preloaderDone || anyModalOpen || total <= 1) return;
     if (Math.abs(e.deltaY) < 12) return;
 
     if (e.deltaY > 0) {
@@ -230,7 +257,7 @@ export default function PublicEditorialShowcase({
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
-    if (!preloaderDone || caraOrderOpen || touchStartY.current === null || total <= 1) {
+    if (!preloaderDone || anyModalOpen || touchStartY.current === null || total <= 1) {
       return;
     }
     const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
@@ -359,7 +386,7 @@ export default function PublicEditorialShowcase({
           </div>
 
           <p className="font-serif italic text-xs sm:text-sm text-[#141414]/75 tracking-wide">
-            Menyiapkan koleksi {storeName}...
+            Hi it&apos;s {storeName}...
           </p>
         </div>
       )}
@@ -369,7 +396,7 @@ export default function PublicEditorialShowcase({
         ref={cursorRef}
         aria-hidden
         className={`hidden lg:flex fixed top-0 left-0 z-40 pointer-events-none items-center gap-2 px-4 py-2 rounded-full bg-[#FFF5F8] border-2 border-[#141414] shadow-[4px_4px_0px_#141414] text-[11px] font-black uppercase tracking-wider text-[#141414] whitespace-nowrap transition-opacity duration-200 ${
-          hoveredCard && !caraOrderOpen && preloaderDone ? "opacity-100" : "opacity-0"
+          hoveredCard && !anyModalOpen && preloaderDone ? "opacity-100" : "opacity-0"
         }`}
       >
         <span className="w-2 h-2 rounded-full bg-[#FF85A2]" />
@@ -579,8 +606,8 @@ export default function PublicEditorialShowcase({
           )}
         </main>
 
-        {/* 4. Kontrol Deck Looping */}
-        <footer className="shrink-0 px-4 sm:px-6 pb-5 pt-2 flex flex-col items-center gap-2 z-20">
+        {/* 4. Kontrol Deck Looping + Lihat Semua Edisi + Bulk Order */}
+        <footer className="shrink-0 px-4 sm:px-6 pb-4 sm:pb-5 pt-2 flex flex-col items-center gap-2 z-20">
           {total > 1 && (
             <div className="flex items-center gap-2.5">
               <button
@@ -616,12 +643,31 @@ export default function PublicEditorialShowcase({
               >
                 <ChevronDown className="w-4 h-4" />
               </button>
-
-              <span className="hidden sm:inline text-[11px] font-bold text-zinc-500 ml-1">
-                Scroll / swipe untuk putar koleksi
-              </span>
             </div>
           )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {editions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setAllEditionsOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-[#FFEBF0] border border-[#141414]/25 text-[11px] font-extrabold text-[#141414] transition shadow-xs"
+              >
+                <LayoutGrid className="w-3.5 h-3.5 text-[#D81B60]" />
+                Lihat Semua Edisi ({editions.length})
+              </button>
+            )}
+
+            <a
+              href={whatsappBulkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF3E0] hover:bg-[#FCE38A] border border-[#141414]/25 text-[11px] font-extrabold text-[#141414] transition shadow-xs"
+            >
+              <Building2 className="w-3.5 h-3.5 text-[#141414]" />
+              Order Kantor / Event (&gt;10 Box)
+            </a>
+          </div>
         </footer>
       </div>
 
@@ -707,9 +753,106 @@ export default function PublicEditorialShowcase({
               <div className="p-3.5 rounded-2xl bg-white border border-[#141414]/20">
                 <p className="font-black text-[#141414]">03. Konfirmasi Otomatis via WA</p>
                 <p className="text-zinc-600 mt-0.5">
-                  Pesanan langsung tersimpan &amp; redirect ke WhatsApp Admin resmi {storeName}.
+                  Pesanan langsung tersimpan &amp; siap dikonfirmasi ke WhatsApp Admin resmi{" "}
+                  {storeName}.
                 </p>
               </div>
+            </div>
+
+            <div className="pt-2 border-t border-[#141414]/15 flex items-center justify-between gap-3">
+              <span className="text-[11px] font-bold text-zinc-600">
+                Butuh hampers untuk acara atau perusahaan?
+              </span>
+              <a
+                href={whatsappBulkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#141414] text-[#FFB6C1] text-xs font-extrabold hover:bg-black shrink-0"
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                Order Kantor / Event (&gt;10 Box)
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Quick Grid: Lihat Semua Edisi */}
+      {allEditionsOpen && (
+        <div
+          onClick={() => setAllEditionsOpen(false)}
+          onWheel={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-3xl w-full max-h-[85dvh] overflow-y-auto rounded-3xl bg-[#FFF5F8] border-2 border-[#141414] shadow-[8px_8px_0px_#FF85A2] p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-3 sticky top-0 bg-[#FFF5F8] pb-3 border-b border-[#FAD1DE] z-10">
+              <div>
+                <h3 className="font-black text-base sm:text-lg text-[#141414] uppercase tracking-tight">
+                  Semua Edisi {storeName} ({editions.length})
+                </h3>
+                <p className="text-xs text-zinc-500">
+                  Pilih cepat edisi favoritmu untuk melihat detail &amp; video unboxing.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAllEditionsOpen(false)}
+                className="w-8 h-8 rounded-full bg-white border border-[#141414] flex items-center justify-center hover:bg-[#FFEBF0] shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {editions.map((ed) => {
+                const isReady = ed.max_stock > 0;
+                return (
+                  <Link
+                    key={ed.id}
+                    href={`/order/${ed.slug}`}
+                    className="group bg-white rounded-2xl border-2 border-[#141414]/15 hover:border-[#141414] overflow-hidden flex flex-col justify-between transition shadow-xs"
+                  >
+                    <div className="relative h-44 bg-[#FAF3E0] border-b border-[#FAD1DE] overflow-hidden">
+                      {ed.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={ed.image_url}
+                          alt={ed.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#FF85A2]">
+                          <Gift className="w-9 h-9" />
+                        </div>
+                      )}
+                      <span
+                        className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full border border-[#141414] text-[10px] font-black uppercase ${
+                          isReady ? "bg-[#FF85A2] text-[#141414]" : "bg-[#FAF3E0] text-[#141414]"
+                        }`}
+                      >
+                        {isReady ? `Ready (${ed.max_stock})` : "Pre-Order"}
+                      </span>
+                    </div>
+
+                    <div className="p-4 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-black text-sm text-[#141414] truncate">{ed.name}</p>
+                        <p className="text-xs font-extrabold text-[#D81B60]">
+                          {formatRupiah(ed.selling_price)}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141414] text-[#FFB6C1] text-[11px] font-bold shrink-0">
+                        Pilih <ArrowUpRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -27,6 +27,9 @@ export default async function PublicCatalogPage() {
   const whatsappContactUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     `Halo Admin ${storeName} (${BRAND_SLOGAN})! Saya mau tanya-tanya soal koleksi hampersnya dong.`
   )}`;
+  const whatsappBulkUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
+    `Halo Admin ${storeName}, saya tertarik tanya paket hampers untuk kebutuhan kantor/event (>10 box).`
+  )}`;
 
   const cards: PublicEditionCard[] = editions.map((ed) => {
     const metrics = computeEditionMetrics(ed);
@@ -48,6 +51,7 @@ export default async function PublicCatalogPage() {
       storeName={storeName}
       editions={cards}
       whatsappContactUrl={whatsappContactUrl}
+      whatsappBulkUrl={whatsappBulkUrl}
     />
   );
 }

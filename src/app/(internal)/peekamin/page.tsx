@@ -55,6 +55,7 @@ export default async function PeekaminPage() {
         }))}
         initialMonitorLogs={monitorData.logs}
         initialCustomerNames={monitorData.customerNames}
+        initialPausedByPhone={monitorData.pausedUntilByPhone}
       />
     </ErpShell>
   );

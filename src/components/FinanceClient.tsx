@@ -57,6 +57,7 @@ interface Props {
     outer_box_fee: string;
     shopee_fee_percent: string;
     reinvest_profit_percent: string;
+    payment_info?: string;
   };
 }
 
@@ -359,6 +360,18 @@ export default function FinanceClient({
                   className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
                 />
               </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">
+                Info Pembayaran (Rekening / QRIS untuk Form Order)
+              </label>
+              <textarea
+                rows={2}
+                value={settings.payment_info || ""}
+                onChange={(e) => setSettings({ ...settings, payment_info: e.target.value })}
+                placeholder="BCA 1234567890 a.n. PeekaBoox Studio • QRIS PeekaBoox"
+                className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE] text-xs"
+              />
             </div>
             <button
               type="submit"
