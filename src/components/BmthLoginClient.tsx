@@ -42,12 +42,12 @@ export default function BmthLoginClient() {
     <div className="min-h-screen bg-[#FFF5F8] flex items-center justify-center p-4 animate-peekaboox-fade-in">
       <div className="max-w-md w-full space-y-5">
         <div className="bg-[#111111] text-white rounded-3xl p-6 border border-zinc-800 shadow-lg text-center">
-          <div className="w-28 h-28 mx-auto mb-2 overflow-hidden flex items-center justify-center">
+          <div className="w-28 h-28 mx-auto mb-2 flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/logo-full.png"
               alt={BRAND_NAME}
-              className="w-full h-full object-contain scale-115"
+              className="w-full h-full object-contain"
             />
           </div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/40 mb-2">

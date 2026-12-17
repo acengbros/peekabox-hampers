@@ -63,7 +63,7 @@ export default async function PrintWishCardPage({
               <img
                 src="/brand/logo-2.png"
                 alt={storeName}
-                className="w-4 h-4 object-contain scale-125"
+                className="w-4 h-4 object-contain"
                 style={{ filter: "grayscale(1) contrast(1.45)" }}
               />
               <span className="text-[5.5pt] font-bold">{storeName}</span>

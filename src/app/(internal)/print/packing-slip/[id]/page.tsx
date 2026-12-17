@@ -81,7 +81,7 @@ export default async function PrintPackingSlipPage({
                 <img
                   src="/brand/logo-2.png"
                   alt="PeekaBoox"
-                  className="w-10 h-10 object-contain scale-125 shrink-0"
+                  className="w-10 h-10 object-contain shrink-0"
                   style={{ filter: "grayscale(1) contrast(1.45)" }}
                 />
                 <div>

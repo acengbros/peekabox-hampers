@@ -256,15 +256,13 @@ export default function PublicOrderForm({
         <div className="max-w-xl mx-auto space-y-6">
           {/* Header PeekaBoox */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#141414]/15">
-            <Link href="/" className="flex items-center gap-2.5 group" aria-label={storeName}>
-              <span className="h-10 w-24 sm:w-28 overflow-hidden flex items-center justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/brand/logo-text-only.png"
-                  alt={storeName}
-                  className="w-full h-full object-contain scale-[1.45] group-hover:scale-[1.5] transition-transform"
-                />
-              </span>
+            <Link href="/" className="flex items-center group" aria-label={storeName}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-text-only.png"
+                alt={storeName}
+                className="h-12 sm:h-14 w-auto object-contain group-hover:scale-105 transition-transform"
+              />
             </Link>
 
             <Link

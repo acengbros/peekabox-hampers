@@ -293,7 +293,7 @@ export default function PublicEditorialShowcase({
             preloaderDone ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 scale-100"
           }`}
         >
-          <div className="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
+          <div className="relative w-60 h-60 sm:w-72 sm:h-72 flex items-center justify-center">
             <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full -rotate-90">
               <circle
                 cx="60"
@@ -377,9 +377,15 @@ export default function PublicEditorialShowcase({
               </svg>
             </div>
 
-            <div className="relative z-10 w-20 h-20 rounded-full bg-[#FF85A2] border-2 border-[#141414] shadow-[3px_3px_0px_#141414] flex flex-col items-center justify-center">
-              <Gift className="w-5 h-5 text-[#141414] mb-0.5" />
-              <span className="text-xs font-black tabular-nums text-[#141414]">
+            {/* Logo PeekaBoox & Persentase 0%–100% di Tengah Lingkaran */}
+            <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-text-only.png"
+                alt={storeName}
+                className="w-28 sm:w-36 h-auto object-contain select-none"
+              />
+              <span className="mt-1.5 px-2.5 py-0.5 rounded-full bg-[#FF85A2] border border-[#141414] text-xs font-black tabular-nums text-[#141414]">
                 {loadProgress}%
               </span>
             </div>
@@ -411,16 +417,14 @@ export default function PublicEditorialShowcase({
       >
         {/* 1. Top Navigation Bar Minimalis */}
         <header className="shrink-0 z-30 border-b border-[#141414]/10 bg-[#FFF5F8]/90 backdrop-blur-md">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
-            <Link href="/" className="flex items-center group" aria-label={storeName}>
-              <span className="h-9 sm:h-11 w-24 sm:w-28 overflow-hidden flex items-center justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/brand/logo-text-only.png"
-                  alt={storeName}
-                  className="w-full h-full object-contain scale-[1.45] group-hover:scale-[1.5] transition-transform"
-                />
-              </span>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <Link href="/" className="flex items-center group shrink-0" aria-label={storeName}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-text-only.png"
+                alt={storeName}
+                className="h-12 sm:h-14 md:h-16 w-auto object-contain group-hover:scale-105 transition-transform"
+              />
             </Link>
 
             <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center">

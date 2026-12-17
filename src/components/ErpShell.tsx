@@ -79,7 +79,7 @@ export default function ErpShell({
             <img
               src="/brand/logo-box+cat.png"
               alt={storeName}
-              className="w-full h-full object-contain scale-125"
+              className="w-full h-full object-contain p-0.5"
             />
           </div>
           <div>
@@ -124,7 +124,7 @@ export default function ErpShell({
                 <img
                   src="/brand/logo-box+cat.png"
                   alt={storeName}
-                  className="w-full h-full object-contain scale-125"
+                  className="w-full h-full object-contain p-0.5"
                 />
               </div>
               <div>
