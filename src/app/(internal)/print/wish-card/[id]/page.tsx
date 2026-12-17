@@ -58,7 +58,16 @@ export default async function PrintWishCardPage({
 
           <div className="flex items-center justify-between border-t border-black pt-0.5 text-[6.5pt] leading-none">
             <span className="font-bold truncate">FROM: {order.sender_name.toUpperCase()}</span>
-            <span className="text-[5.5pt] font-bold shrink-0 ml-1">{storeName}</span>
+            <span className="inline-flex items-center gap-1 shrink-0 ml-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-2.png"
+                alt={storeName}
+                className="w-4 h-4 object-contain scale-125"
+                style={{ filter: "grayscale(1) contrast(1.45)" }}
+              />
+              <span className="text-[5.5pt] font-bold">{storeName}</span>
+            </span>
           </div>
           <div className="text-center text-[4.8pt] font-bold tracking-tight leading-none pt-0.5">
             {BRAND_TITLE}

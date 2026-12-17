@@ -76,12 +76,21 @@ export default async function PrintPackingSlipPage({
           <div className="space-y-2.5">
             {/* Header Toko & Order */}
             <div className="flex items-start justify-between border-b-2 border-black pb-2">
-              <div>
-                <p className="text-[9pt] font-extrabold uppercase tracking-wider">
-                  {resolveStoreName(storeSetting?.value)}
-                </p>
-                <p className="text-[6.5pt] font-semibold tracking-tight">{BRAND_SLOGAN}</p>
-                <p className="text-[11pt] font-black leading-tight mt-0.5">{order.order_number}</p>
+              <div className="flex items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/logo-2.png"
+                  alt="PeekaBoox"
+                  className="w-10 h-10 object-contain scale-125 shrink-0"
+                  style={{ filter: "grayscale(1) contrast(1.45)" }}
+                />
+                <div>
+                  <p className="text-[9pt] font-extrabold uppercase tracking-wider">
+                    {resolveStoreName(storeSetting?.value)}
+                  </p>
+                  <p className="text-[6.5pt] font-semibold tracking-tight">{BRAND_SLOGAN}</p>
+                  <p className="text-[11pt] font-black leading-tight mt-0.5">{order.order_number}</p>
+                </div>
               </div>
               <div className="text-right text-[7.5pt]">
                 <p className="font-bold">{order.channel}</p>

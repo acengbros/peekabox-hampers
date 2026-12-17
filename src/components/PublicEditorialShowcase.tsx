@@ -412,12 +412,14 @@ export default function PublicEditorialShowcase({
         {/* 1. Top Navigation Bar Minimalis */}
         <header className="shrink-0 z-30 border-b border-[#141414]/10 bg-[#FFF5F8]/90 backdrop-blur-md">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
-            <Link href="/" className="flex items-center gap-2 group">
-              <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#141414] text-[#FF85A2] flex items-center justify-center font-black text-xs sm:text-sm tracking-tighter group-hover:scale-105 transition">
-                PB
-              </span>
-              <span className="text-lg sm:text-2xl font-black tracking-tight text-[#141414]">
-                {storeName}
+            <Link href="/" className="flex items-center group" aria-label={storeName}>
+              <span className="h-9 sm:h-11 w-24 sm:w-28 overflow-hidden flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/logo-text-only.png"
+                  alt={storeName}
+                  className="w-full h-full object-contain scale-[1.45] group-hover:scale-[1.5] transition-transform"
+                />
               </span>
             </Link>
 

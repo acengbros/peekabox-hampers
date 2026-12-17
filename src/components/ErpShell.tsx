@@ -74,8 +74,13 @@ export default function ErpShell({
       {/* Mobile Top Header */}
       <header className="no-print lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-[#111111] text-white border-b border-zinc-800">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#FF85A2] text-[#111111] flex items-center justify-center font-extrabold text-sm">
-            PB
+          <div className="w-9 h-9 rounded-xl bg-white/5 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-box+cat.png"
+              alt={storeName}
+              className="w-full h-full object-contain scale-125"
+            />
           </div>
           <div>
             <p className="font-bold text-sm leading-tight text-white">{user.full_name}</p>
@@ -114,8 +119,13 @@ export default function ErpShell({
         <div>
           <div className="flex items-center justify-between mb-7">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FF85A2] to-[#F48FB1] text-[#111111] flex items-center justify-center font-extrabold text-base shadow-lg shadow-[#FF85A2]/20">
-                PB
+              <div className="w-11 h-11 rounded-2xl bg-white/5 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/logo-box+cat.png"
+                  alt={storeName}
+                  className="w-full h-full object-contain scale-125"
+                />
               </div>
               <div>
                 <h1 className="font-bold text-sm tracking-tight text-white">{storeName}</h1>
@@ -205,7 +215,7 @@ export default function ErpShell({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-peekaboox-fade-in">
         {children}
       </main>
     </div>
