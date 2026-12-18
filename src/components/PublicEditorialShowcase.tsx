@@ -53,36 +53,12 @@ const FRAME_THEMES = [
 ];
 
 const STICKER_CONFIG = [
-  {
-    src: "/brand/sticker/1.png",
-    className:
-      "-top-9 left-2 sm:-top-10 sm:left-3 md:-top-14 md:-left-16 lg:-left-[4.5rem] xl:-left-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
-  },
-  {
-    src: "/brand/sticker/2.png",
-    className:
-      "-top-9 right-2 sm:-top-10 sm:right-3 md:-top-14 md:-right-16 lg:-right-[4.5rem] xl:-right-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
-  },
-  {
-    src: "/brand/sticker/3.png",
-    className:
-      "hidden md:block top-1/2 -translate-y-1/2 md:-left-16 lg:-left-[4.5rem] xl:-left-20 md:w-24 lg:w-28 xl:w-32 -rotate-3",
-  },
-  {
-    src: "/brand/sticker/4.png",
-    className:
-      "hidden md:block top-1/2 -translate-y-1/2 md:-right-16 lg:-right-[4.5rem] xl:-right-20 md:w-24 lg:w-28 xl:w-32 rotate-3",
-  },
-  {
-    src: "/brand/sticker/5.png",
-    className:
-      "hidden md:block md:-bottom-12 md:-left-16 lg:-left-[4.5rem] xl:-left-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
-  },
-  {
-    src: "/brand/sticker/6.png",
-    className:
-      "hidden md:block md:-bottom-12 md:-right-16 lg:-right-[4.5rem] xl:-right-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
-  },
+  { src: "/brand/sticker/1.png", className: "-rotate-6 translate-y-0.5" },
+  { src: "/brand/sticker/2.png", className: "rotate-3 -translate-y-0.5" },
+  { src: "/brand/sticker/3.png", className: "-rotate-2 translate-y-0" },
+  { src: "/brand/sticker/4.png", className: "rotate-4 translate-y-1" },
+  { src: "/brand/sticker/5.png", className: "-rotate-3 -translate-y-0.5" },
+  { src: "/brand/sticker/6.png", className: "rotate-6 translate-y-0.5" },
 ] as const;
 
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
@@ -483,14 +459,14 @@ export default function PublicEditorialShowcase({
         </section>
 
         {/* 3. Infinite Looping Stacked Card Deck */}
-        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-7 sm:pt-8 md:pt-7 flex flex-col items-center justify-center relative overflow-visible">
+        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative overflow-visible">
           {editions.length === 0 ? (
             <div className="w-full max-w-2xl glass-surface rounded-3xl p-10 text-center shadow-soft-elevated">
               <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
               <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
             </div>
           ) : (
-            <div className="relative isolate w-full max-w-2xl h-[min(43dvh,355px)] sm:h-[min(46dvh,390px)] md:h-[min(53dvh,480px)] overflow-visible">
+            <div className="relative isolate mt-10 sm:mt-12 md:mt-16 w-full max-w-2xl h-[min(40dvh,320px)] sm:h-[min(43dvh,360px)] md:h-[min(48dvh,450px)] overflow-visible">
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
@@ -541,11 +517,11 @@ export default function PublicEditorialShowcase({
                     }}
                     className="absolute inset-0 will-change-transform overflow-visible"
                   >
-                    {/* Layer Belakang Kartu (z-0): 6 Stiker PNG Asli Nongol 60-75% di Luar Tepi Kartu */}
+                    {/* Barisan 6 Stiker Die-Cut Mengintip di Tepi Atas Kartu (Layer Belakang z-0) */}
                     {showStickers && (
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-0 overflow-visible"
+                        className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 z-0 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible"
                       >
                         {STICKER_CONFIG.map((sticker, sIdx) => (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -554,7 +530,7 @@ export default function PublicEditorialShowcase({
                             src={sticker.src}
                             alt=""
                             loading="eager"
-                            className={`absolute h-auto object-contain select-none drop-shadow-[0_6px_12px_rgba(24,24,27,0.12)] ${sticker.className} ${
+                            className={`w-11 sm:w-14 md:w-20 lg:w-24 h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_8px_rgba(24,24,27,0.12)] ${sticker.className} ${
                               (idx + sIdx) % 2 === 0 ? "opacity-95" : "opacity-100"
                             }`}
                           />
