@@ -4,14 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Gift,
-  ArrowUpRight,
   Play,
   Sparkles,
   ChevronUp,
   ChevronDown,
   X,
-  LayoutGrid,
-  Building2,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -396,40 +393,40 @@ export default function PublicEditorialShowcase({
           preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
         }`}
       >
-        {/* 1. Top Navigation Bar Minimalis (Floating Glass Pill) */}
-        <header className="shrink-0 z-30 border-b border-[#FAD1DE]/50 bg-[#FFF5F8]/75 backdrop-blur-md">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 md:py-2.5 flex flex-wrap items-center justify-between gap-1.5 md:gap-2">
-            <Link href="/" className="flex items-center group shrink-0" aria-label={storeName}>
+        {/* 1. Top Navigation Bar Minimalis (3 Zona: Kiri–Tengah–Kanan) */}
+        <header className="shrink-0 z-30 border-b border-black/[0.04] bg-[#FFF5F8]/75 backdrop-blur-md">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 md:py-3 flex flex-wrap items-center justify-between gap-2">
+            <Link href="/" className="order-1 flex items-center group shrink-0" aria-label={storeName}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/logo-text-only.png"
                 alt={storeName}
-                className="h-14 sm:h-16 md:h-[72px] w-auto object-contain group-hover:scale-105 transition-transform duration-300 ease-silky"
+                className="h-11 sm:h-12 md:h-14 w-auto object-contain group-hover:scale-105 transition-transform duration-300 ease-silky"
               />
             </Link>
 
             <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center">
-              <div className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full glass-surface shadow-soft-pink text-[11px] sm:text-xs font-bold">
+              <div className="inline-flex items-center gap-5 sm:gap-6 px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-white/60 backdrop-blur-md border border-black/[0.06] text-xs sm:text-[13px] font-medium tracking-wide text-[#18181B]">
                 <button
                   type="button"
                   onClick={() => {
                     setCaraOrderOpen(false);
                     setActiveIndex(0);
                   }}
-                  className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                  className="text-[#18181B]/80 hover:text-[#18181B] hover:underline underline-offset-4 decoration-[#FF85A2] transition-colors"
                 >
                   Katalog
                 </button>
                 <Link
                   href="/cek-pesanan"
-                  className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                  className="text-[#18181B]/80 hover:text-[#18181B] hover:underline underline-offset-4 decoration-[#FF85A2] transition-colors"
                 >
                   Cek Pesanan
                 </Link>
                 <button
                   type="button"
                   onClick={() => setCaraOrderOpen(true)}
-                  className="px-3 py-1 rounded-full text-[#141414] hover:bg-[#FFF5F8] transition"
+                  className="text-[#18181B]/80 hover:text-[#18181B] hover:underline underline-offset-4 decoration-[#FF85A2] transition-colors"
                 >
                   Cara Order
                 </button>
@@ -440,9 +437,8 @@ export default function PublicEditorialShowcase({
               href={whatsappContactUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="order-2 sm:order-3 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-4.5 py-2 rounded-full bg-[#141414] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] shadow-soft-pink hover:scale-[1.03] active:scale-[0.98] text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all duration-300 ease-silky"
+              className="order-2 sm:order-3 inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#18181B] text-white hover:bg-[#27272A] hover:scale-[1.02] active:scale-[0.98] text-[11px] sm:text-xs font-semibold tracking-wider transition-all duration-200 ease-silky"
             >
-              <span className="w-2 h-2 rounded-full bg-[#FF85A2] animate-pulse" />
               HUBUNGI KAMI
             </a>
           </div>
@@ -605,8 +601,8 @@ export default function PublicEditorialShowcase({
                             </p>
                           </div>
 
-                          <span className="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-[#141414] text-[#FFB6C1] group-hover:bg-[#FF85A2] group-hover:text-[#141414] text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0 transition-colors duration-300 ease-silky">
-                            Pesan <ArrowUpRight className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#18181B] text-[#FFB6C1] group-hover:bg-[#FF85A2] group-hover:text-[#141414] text-[11px] sm:text-xs font-bold uppercase tracking-wider shrink-0 transition-colors duration-300 ease-silky">
+                            PESAN
                           </span>
                         </div>
                       </div>
@@ -663,9 +659,8 @@ export default function PublicEditorialShowcase({
               <button
                 type="button"
                 onClick={() => setAllEditionsOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full glass-surface hover:bg-[#FFEBF0]/90 hover:scale-[1.02] active:scale-[0.98] text-[11px] font-extrabold text-[#141414] transition-all duration-300 ease-silky shadow-soft-pink"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-white/80 backdrop-blur-sm border border-black/[0.08] text-[#18181B] hover:bg-white hover:scale-[1.02] active:scale-[0.98] text-xs font-medium tracking-wide transition-all duration-200 ease-silky shadow-xs"
               >
-                <LayoutGrid className="w-3.5 h-3.5 text-[#D81B60]" />
                 Lihat Semua Edisi ({editions.length})
               </button>
             )}
@@ -674,9 +669,8 @@ export default function PublicEditorialShowcase({
               href={whatsappBulkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FAF3E0]/85 backdrop-blur-md border border-[#141414]/10 hover:bg-[#FCE38A]/90 hover:scale-[1.02] active:scale-[0.98] text-[11px] font-extrabold text-[#141414] transition-all duration-300 ease-silky shadow-xs"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#FFF4F6] border border-black/[0.06] text-[#18181B]/80 hover:bg-[#FFEBF0] hover:text-[#18181B] hover:scale-[1.02] active:scale-[0.98] text-xs font-medium tracking-wide transition-all duration-200 ease-silky shadow-xs"
             >
-              <Building2 className="w-3.5 h-3.5 text-[#141414]" />
               Order Kantor / Event (&gt;10 Box)
             </a>
           </div>
@@ -779,9 +773,8 @@ export default function PublicEditorialShowcase({
                 href={whatsappBulkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#141414] text-[#FFB6C1] text-xs font-extrabold hover:bg-[#FF85A2] hover:text-[#141414] transition-colors duration-300 ease-silky shrink-0"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#18181B] text-[#FFB6C1] text-xs font-semibold tracking-wide hover:bg-[#FF85A2] hover:text-[#141414] transition-colors duration-300 ease-silky shrink-0"
               >
-                <Building2 className="w-3.5 h-3.5" />
                 Order Kantor / Event (&gt;10 Box)
               </a>
             </div>
@@ -858,8 +851,8 @@ export default function PublicEditorialShowcase({
                           {formatRupiah(ed.selling_price)}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141414] text-[#FFB6C1] group-hover:bg-[#FF85A2] group-hover:text-[#141414] text-[11px] font-bold shrink-0 transition-colors duration-300 ease-silky">
-                        Pilih <ArrowUpRight className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full bg-[#18181B] text-[#FFB6C1] group-hover:bg-[#FF85A2] group-hover:text-[#141414] text-[11px] font-bold shrink-0 transition-colors duration-300 ease-silky">
+                        Pilih
                       </span>
                     </div>
                   </Link>
