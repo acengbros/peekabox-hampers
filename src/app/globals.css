@@ -152,3 +152,17 @@ body {
 .animate-peekaboox-modal {
   animation: peekaboox-modal-in 320ms var(--ease-silky) forwards;
 }
+
+@keyframes peekaboox-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-10deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-6deg);
+  }
+}
+
+.animate-peekaboox-float {
+  animation: peekaboox-float 3.6s ease-in-out infinite;
+}
