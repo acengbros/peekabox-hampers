@@ -56,12 +56,12 @@ const STICKER_CONFIG = [
   {
     src: "/brand/sticker/1.png",
     className:
-      "-top-10 left-2 sm:-top-12 sm:-left-3 md:-top-14 md:-left-16 lg:-left-[4.5rem] xl:-left-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
+      "-top-9 left-2 sm:-top-10 sm:left-3 md:-top-14 md:-left-16 lg:-left-[4.5rem] xl:-left-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
   },
   {
     src: "/brand/sticker/2.png",
     className:
-      "-top-10 right-2 sm:-top-12 sm:-right-3 md:-top-14 md:-right-16 lg:-right-[4.5rem] xl:-right-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
+      "-top-9 right-2 sm:-top-10 sm:right-3 md:-top-14 md:-right-16 lg:-right-[4.5rem] xl:-right-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
   },
   {
     src: "/brand/sticker/3.png",
@@ -76,12 +76,12 @@ const STICKER_CONFIG = [
   {
     src: "/brand/sticker/5.png",
     className:
-      "-bottom-9 left-2 sm:-bottom-10 sm:-left-3 md:-bottom-12 md:-left-16 lg:-left-[4.5rem] xl:-left-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
+      "hidden md:block md:-bottom-12 md:-left-16 lg:-left-[4.5rem] xl:-left-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
   },
   {
     src: "/brand/sticker/6.png",
     className:
-      "-bottom-9 right-2 sm:-bottom-10 sm:-right-3 md:-bottom-12 md:-right-16 lg:-right-[4.5rem] xl:-right-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
+      "hidden md:block md:-bottom-12 md:-right-16 lg:-right-[4.5rem] xl:-right-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
   },
 ] as const;
 
@@ -422,7 +422,7 @@ export default function PublicEditorialShowcase({
       >
         {/* 1. Top Navigation Bar Minimalis (Floating Glass Pill) */}
         <header className="shrink-0 z-30 border-b border-[#FAD1DE]/50 bg-[#FFF5F8]/75 backdrop-blur-md">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 md:py-2.5 flex flex-wrap items-center justify-between gap-1.5 md:gap-2">
             <Link href="/" className="flex items-center group shrink-0" aria-label={storeName}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -473,24 +473,24 @@ export default function PublicEditorialShowcase({
         </header>
 
         {/* 2. Hero Header Tetap Stay */}
-        <section className="shrink-0 text-center px-4 pt-3 sm:pt-5 pb-1">
-          <p className="font-serif italic text-sm sm:text-lg text-[#141414]/80">
+        <section className="shrink-0 text-center px-4 pt-2 md:pt-5 pb-0.5 md:pb-1">
+          <p className="font-serif italic text-xs sm:text-sm md:text-lg text-[#141414]/80">
             &ldquo;{BRAND_SLOGAN}&rdquo;
           </p>
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[0.95] text-[#141414] mt-0.5">
+          <h1 className="text-[1.75rem] sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter leading-[0.95] text-[#141414] mt-0.5">
             KOLEKSI HAMPERS
           </h1>
         </section>
 
         {/* 3. Infinite Looping Stacked Card Deck */}
-        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 flex flex-col items-center justify-center relative overflow-visible">
+        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-7 sm:pt-8 md:pt-7 flex flex-col items-center justify-center relative overflow-visible">
           {editions.length === 0 ? (
             <div className="w-full max-w-2xl glass-surface rounded-3xl p-10 text-center shadow-soft-elevated">
               <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
               <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
             </div>
           ) : (
-            <div className="relative isolate w-full max-w-2xl h-[min(50dvh,450px)] sm:h-[min(53dvh,480px)] overflow-visible">
+            <div className="relative isolate w-full max-w-2xl h-[min(43dvh,355px)] sm:h-[min(46dvh,390px)] md:h-[min(53dvh,480px)] overflow-visible">
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
@@ -619,17 +619,17 @@ export default function PublicEditorialShowcase({
                           </div>
                         </div>
 
-                        <div className="shrink-0 p-4 sm:p-5 flex items-center justify-between gap-3">
+                        <div className="shrink-0 p-3.5 sm:p-4 md:p-5 flex items-center justify-between gap-2.5 md:gap-3">
                           <div className="min-w-0">
-                            <h2 className="text-lg sm:text-2xl font-black uppercase tracking-tight leading-tight text-[#141414] truncate">
+                            <h2 className="text-base sm:text-xl md:text-2xl font-black uppercase tracking-tight leading-tight text-[#141414] line-clamp-2 md:truncate">
                               {ed.name}
                             </h2>
-                            <p className="text-[11px] sm:text-xs text-zinc-700 font-medium truncate mt-0.5">
+                            <p className="text-[11px] sm:text-xs text-zinc-700 font-medium line-clamp-2 md:truncate mt-0.5">
                               {ed.description || ed.item_names.join(" • ")}
                             </p>
                           </div>
 
-                          <span className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#141414] text-[#FFB6C1] group-hover:bg-[#FF85A2] group-hover:text-[#141414] text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0 transition-colors duration-300 ease-silky">
+                          <span className="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-[#141414] text-[#FFB6C1] group-hover:bg-[#FF85A2] group-hover:text-[#141414] text-[11px] sm:text-xs font-black uppercase tracking-wider shrink-0 transition-colors duration-300 ease-silky">
                             Pesan <ArrowUpRight className="w-3.5 h-3.5" />
                           </span>
                         </div>
@@ -643,7 +643,7 @@ export default function PublicEditorialShowcase({
         </main>
 
         {/* 4. Kontrol Deck Looping + Lihat Semua Edisi + Bulk Order */}
-        <footer className="shrink-0 px-4 sm:px-6 pb-4 sm:pb-5 pt-2 flex flex-col items-center gap-2 z-20">
+        <footer className="shrink-0 mt-5 md:mt-6 px-4 sm:px-6 pb-4 sm:pb-5 pt-1 md:pt-2 flex flex-col items-center gap-2.5 z-20">
           {total > 1 && (
             <div className="flex items-center gap-2.5">
               <button
@@ -682,7 +682,7 @@ export default function PublicEditorialShowcase({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             {editions.length > 0 && (
               <button
                 type="button"
@@ -707,11 +707,11 @@ export default function PublicEditorialShowcase({
         </footer>
       </div>
 
-      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah */}
+      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah (Desktop md+) */}
       <Link
         href="/cek-pesanan"
         aria-label="PeekaBoox — Gifts that keep on giving"
-        className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 w-20 h-20 sm:w-24 sm:h-24 rounded-full glass-surface border border-[#FAD1DE] shadow-soft-pink flex items-center justify-center hover:scale-105 transition-all duration-700 ease-silky ${
+        className={`hidden md:flex fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 w-20 h-20 sm:w-24 sm:h-24 rounded-full glass-surface border border-[#FAD1DE] shadow-soft-pink items-center justify-center hover:scale-105 transition-all duration-700 ease-silky ${
           preloaderDone ? "opacity-100 scale-100" : "opacity-0 scale-90"
         }`}
       >
