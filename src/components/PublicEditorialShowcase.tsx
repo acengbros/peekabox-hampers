@@ -12,6 +12,8 @@ import {
   X,
   LayoutGrid,
   Building2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
@@ -151,10 +153,7 @@ function GiftHeartDieCutSticker() {
   );
 }
 
-const RING_RADIUS = 53;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-
-const PRELOADER_SESSION_KEY = "peekaboox_preloader_seen";
+const INTRO_SESSION_KEY = "peekaboox_intro_seen";
 
 export default function PublicEditorialShowcase({
   storeName,
@@ -174,12 +173,16 @@ export default function PublicEditorialShowcase({
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState(false);
 
-  // Preloader 0 -> 100% state
-  const [loadProgress, setLoadProgress] = useState(0);
+  // Hybrid Video Trailer Preloader state
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [preloaderHidden, setPreloaderHidden] = useState(false);
 
   const cursorRef = useRef<HTMLDivElement>(null);
+  const trailerVideoRef = useRef<HTMLVideoElement>(null);
+  const introClosedRef = useRef(false);
+  const hideIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
   const lastStepAt = useRef(0);
@@ -194,7 +197,22 @@ export default function PublicEditorialShowcase({
     return () => {
       if (animTimerRef.current) clearTimeout(animTimerRef.current);
       if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+      if (hideIntroTimerRef.current) clearTimeout(hideIntroTimerRef.current);
     };
+  }, []);
+
+  const closeIntro = useCallback(() => {
+    if (introClosedRef.current) return;
+    introClosedRef.current = true;
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+    }
+    setVideoProgress(100);
+    setPreloaderDone(true);
+    if (hideIntroTimerRef.current) clearTimeout(hideIntroTimerRef.current);
+    hideIntroTimerRef.current = setTimeout(() => {
+      setPreloaderHidden(true);
+    }, 420);
   }, []);
 
   const goNext = useCallback(() => {
@@ -253,53 +271,20 @@ export default function PublicEditorialShowcase({
     });
   }, [total]);
 
-  // Animasi loading 0% -> 100% hanya sekali per sesi tab
+  // Tampilkan Hybrid Video Trailer hanya sekali per sesi tab
   useEffect(() => {
-    let rafId = 0;
-    let finishTimer: ReturnType<typeof setTimeout> | undefined;
-    let hideTimer: ReturnType<typeof setTimeout> | undefined;
-
     const alreadySeen =
-      typeof window !== "undefined" && sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1";
+      typeof window !== "undefined" && sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
 
-    if (alreadySeen) {
-      rafId = requestAnimationFrame(() => {
-        setLoadProgress(100);
-        setPreloaderDone(true);
-        setPreloaderHidden(true);
-      });
-      return () => cancelAnimationFrame(rafId);
-    }
+    if (!alreadySeen) return;
 
-    const durationMs = 1150;
-    const startTime = performance.now();
-
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / durationMs);
-      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      const pct = Math.round(eased * 100);
-      setLoadProgress(pct);
-
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(PRELOADER_SESSION_KEY, "1");
-        }
-        finishTimer = setTimeout(() => {
-          setPreloaderDone(true);
-          hideTimer = setTimeout(() => setPreloaderHidden(true), 650);
-        }, 160);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafId);
-      if (finishTimer) clearTimeout(finishTimer);
-      if (hideTimer) clearTimeout(hideTimer);
-    };
+    const rafId = requestAnimationFrame(() => {
+      introClosedRef.current = true;
+      setVideoProgress(100);
+      setPreloaderDone(true);
+      setPreloaderHidden(true);
+    });
+    return () => cancelAnimationFrame(rafId);
   }, []);
 
   // Custom smooth floating pill cursor (Desktop)
@@ -376,8 +361,22 @@ export default function PublicEditorialShowcase({
     targetPos.current.y = e.clientY;
   }
 
-  const sweepDeg = (loadProgress / 100) * 360;
-  const strokeOffset = RING_CIRCUMFERENCE - (loadProgress / 100) * RING_CIRCUMFERENCE;
+  function handleTrailerTimeUpdate(e: React.SyntheticEvent<HTMLVideoElement>) {
+    const el = e.currentTarget;
+    if (el.duration && Number.isFinite(el.duration) && el.duration > 0) {
+      setVideoProgress(Math.min(100, (el.currentTime / el.duration) * 100));
+    }
+  }
+
+  function toggleTrailerMute() {
+    setIsMuted((prev) => {
+      const next = !prev;
+      if (trailerVideoRef.current) {
+        trailerVideoRef.current.muted = next;
+      }
+      return next;
+    });
+  }
 
   return (
     <div
@@ -386,115 +385,88 @@ export default function PublicEditorialShowcase({
       onTouchEnd={handleTouchEnd}
       className="h-dvh w-full overflow-x-clip overflow-y-hidden flex flex-col justify-between bg-[#FFF5F8] text-[#141414] selection:bg-[#FF85A2]/40 relative"
     >
-      {/* PRELOADER LAYER: Buletan PeekaBoox mengisi penuh 0% -> 100% */}
+      {/* HYBRID VIDEO TRAILER PRELOADER */}
       {!preloaderHidden && (
         <div
           aria-hidden={preloaderDone}
-          className={`fixed inset-0 z-50 bg-[#FFF5F8] flex flex-col items-center justify-center gap-5 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            preloaderDone ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 scale-100"
+          className={`fixed inset-0 z-50 bg-[#141414] overflow-hidden flex items-center justify-center transition-opacity duration-[400ms] ease-silky ${
+            preloaderDone ? "opacity-0 pointer-events-none" : "opacity-100"
           }`}
         >
-          <div className="relative w-60 h-60 sm:w-72 sm:h-72 flex items-center justify-center">
-            <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full -rotate-90">
-              <circle
-                cx="60"
-                cy="60"
-                r={RING_RADIUS}
-                fill="none"
-                stroke="#FAD1DE"
-                strokeWidth="2.5"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r={RING_RADIUS}
-                fill="none"
-                stroke="#141414"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={strokeOffset}
-              />
-            </svg>
+          {/* Ambient Blurred Background untuk layar HP (< md) agar sinematik */}
+          <video
+            src="/brand/trailer.mp4"
+            autoPlay
+            muted
+            loop
+            playsInline
+            aria-hidden="true"
+            className="md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 opacity-40 blur-2xl"
+          />
+          <div
+            aria-hidden="true"
+            className="md:hidden pointer-events-none absolute inset-0 bg-[#141414]/60 backdrop-blur-2xl"
+          />
 
-            <svg
-              viewBox="0 0 120 120"
-              className="absolute inset-0 w-full h-full p-2"
-              style={{ animation: "spin 18s linear infinite" }}
-            >
-              <defs>
-                <path
-                  id="loaderRingPathBase"
-                  d="M 60, 60 m -41, 0 a 41,41 0 1,1 82,0 a 41,41 0 1,1 -82,0"
-                />
-              </defs>
-              <text
-                fill="#141414"
-                fillOpacity="0.18"
-                fontSize="8.4"
-                fontWeight="900"
-                letterSpacing="1.2"
-                textLength="250"
-                lengthAdjust="spacing"
-                className="uppercase"
-              >
-                <textPath href="#loaderRingPathBase" startOffset="0%">
-                  PEEKABOOX • GIFTS THAT KEEP ON GIVING •
-                </textPath>
-              </text>
-            </svg>
+          {/* Video Utama 16:9 (object-contain di HP, object-cover penuh di Desktop md+) */}
+          <video
+            ref={trailerVideoRef}
+            src="/brand/trailer.mp4"
+            autoPlay
+            muted={isMuted}
+            playsInline
+            preload="auto"
+            onTimeUpdate={handleTrailerTimeUpdate}
+            onEnded={closeIntro}
+            onError={closeIntro}
+            className="relative z-10 w-full h-full object-contain md:object-cover"
+          />
 
+          {/* Subtle gradient scrim bawah agar tombol kontrol selalu terbaca jelas */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#141414]/80 via-[#141414]/30 to-transparent z-10"
+          />
+
+          {/* Tombol Mute/Unmute (Pojok Kiri Bawah Aman) */}
+          <button
+            type="button"
+            onClick={toggleTrailerMute}
+            aria-label={isMuted ? "Aktifkan suara trailer" : "Matikan suara trailer"}
+            className="absolute bottom-6 left-4 sm:bottom-8 sm:left-6 z-20 inline-flex items-center gap-2 px-3.5 py-2 rounded-full glass-dark text-[#FFF5F8] hover:bg-white/15 active:scale-95 text-[11px] sm:text-xs font-bold tracking-wide transition-all duration-200 ease-silky"
+          >
+            {isMuted ? (
+              <>
+                <VolumeX className="w-3.5 h-3.5 text-[#FF85A2]" />
+                <span>Unmute</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-3.5 h-3.5 text-[#FF85A2]" />
+                <span>Mute</span>
+              </>
+            )}
+          </button>
+
+          {/* Tombol Lewati Intro (Pojok Kanan Bawah Aman) */}
+          <button
+            type="button"
+            onClick={closeIntro}
+            className="absolute bottom-6 right-4 sm:bottom-8 sm:right-6 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-full glass-dark text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#141414] active:scale-95 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all duration-200 ease-silky shadow-soft-pink"
+          >
+            Lewati Intro ↗
+          </button>
+
+          {/* Progress Bar Tipis Warna #FF85A2 di Bagian Paling Bawah */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 inset-x-0 h-[3px] bg-white/15 z-30"
+          >
             <div
-              className="absolute inset-0 w-full h-full"
-              style={{
-                maskImage: `conic-gradient(#000 0deg ${sweepDeg}deg, transparent ${sweepDeg}deg 360deg)`,
-                WebkitMaskImage: `conic-gradient(#000 0deg ${sweepDeg}deg, transparent ${sweepDeg}deg 360deg)`,
-              }}
-            >
-              <svg
-                viewBox="0 0 120 120"
-                className="w-full h-full p-2"
-                style={{ animation: "spin 18s linear infinite" }}
-              >
-                <defs>
-                  <path
-                    id="loaderRingPathFill"
-                    d="M 60, 60 m -41, 0 a 41,41 0 1,1 82,0 a 41,41 0 1,1 -82,0"
-                  />
-                </defs>
-                <text
-                  fill="#141414"
-                  fontSize="8.4"
-                  fontWeight="900"
-                  letterSpacing="1.2"
-                  textLength="250"
-                  lengthAdjust="spacing"
-                  className="uppercase"
-                >
-                  <textPath href="#loaderRingPathFill" startOffset="0%">
-                    PEEKABOOX • GIFTS THAT KEEP ON GIVING •
-                  </textPath>
-                </text>
-              </svg>
-            </div>
-
-            {/* Logo PeekaBoox & Persentase 0%–100% di Tengah Lingkaran */}
-            <div className="relative z-10 flex flex-col items-center justify-center text-center px-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/logo-text-only.png"
-                alt={storeName}
-                className="w-28 sm:w-36 h-auto object-contain select-none"
-              />
-              <span className="mt-1.5 px-2.5 py-0.5 rounded-full bg-[#FF85A2] border border-[#141414] text-xs font-black tabular-nums text-[#141414]">
-                {loadProgress}%
-              </span>
-            </div>
+              className="h-full bg-[#FF85A2] transition-[width] duration-150 ease-linear"
+              style={{ width: `${videoProgress}%` }}
+            />
           </div>
-
-          <p className="font-serif italic text-xs sm:text-sm text-[#141414]/75 tracking-wide">
-            Hi it&apos;s {storeName}...
-          </p>
         </div>
       )}
 
