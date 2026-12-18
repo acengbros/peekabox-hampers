@@ -581,10 +581,10 @@ export default function PeekaminClient({
   return (
     <div className="space-y-6">
       {/* Header Blackpink + Tab Utama */}
-      <div className="bg-[#18181B] text-white rounded-2xl p-5 sm:p-6 border border-zinc-800 shadow-sm">
+      <div className="bg-[#141414] text-white rounded-2xl p-5 sm:p-6 border border-white/[0.08] shadow-soft-elevated">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF85A2] to-[#F48FB1] text-[#111111] flex items-center justify-center shrink-0 shadow-md shadow-[#FF85A2]/25">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF85A2] to-[#F48FB1] text-[#141414] flex items-center justify-center shrink-0 shadow-soft-pink">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -602,16 +602,16 @@ export default function PeekaminClient({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-200">
               <Boxes className="w-3.5 h-3.5 text-[#FF85A2]" />
               {snapshot.activeEditionsCount} Edisi Aktif
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-200">
               <TrendingUp className="w-3.5 h-3.5 text-[#FF85A2]" />
               Modal {formatRupiah(snapshot.revolvingCapital)}
             </span>
             {(snapshot.lowStockCount > 0 || snapshot.fefoCount > 0) && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FF85A2]/15 border border-[#FF85A2]/30 text-xs text-[#FFB6C1] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#FF85A2]/15 border border-[#FF85A2]/30 text-xs text-[#FFB6C1] font-semibold">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 {snapshot.lowStockCount} Menipis • {snapshot.fefoCount} FEFO
               </span>
@@ -624,10 +624,10 @@ export default function PeekaminClient({
           <button
             type="button"
             onClick={() => setMainTab("TEST_SETTINGS")}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all duration-200 ease-silky ${
               mainTab === "TEST_SETTINGS"
-                ? "bg-[#FF85A2] text-[#111111] shadow-md shadow-[#FF85A2]/25"
-                : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-800"
+                ? "bg-[#FF85A2] text-[#141414] shadow-soft-pink"
+                : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.09] hover:text-white border border-white/[0.08]"
             }`}
           >
             <Settings2 className="w-4 h-4" />
@@ -637,10 +637,10 @@ export default function PeekaminClient({
           <button
             type="button"
             onClick={() => setMainTab("LIVE_MONITOR")}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all duration-200 ease-silky ${
               mainTab === "LIVE_MONITOR"
-                ? "bg-[#FF85A2] text-[#111111] shadow-md shadow-[#FF85A2]/25"
-                : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-800"
+                ? "bg-[#FF85A2] text-[#141414] shadow-soft-pink"
+                : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.09] hover:text-white border border-white/[0.08]"
             }`}
           >
             <Radio className="w-4 h-4" />

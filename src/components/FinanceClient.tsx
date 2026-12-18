@@ -193,7 +193,7 @@ export default function FinanceClient({
             {formatRupiah(summary.totalExpenses)}
           </p>
         </div>
-        <div className="bg-[#111111] text-white rounded-2xl p-4 border border-zinc-800">
+        <div className="bg-gradient-to-br from-[#141414] to-[#221a1e] text-white rounded-2xl p-4 border border-white/[0.08] shadow-soft-elevated">
           <p className="text-xs font-semibold text-[#FFB6C1]">Laba Bersih</p>
           <p className="text-xl font-extrabold mt-1 text-[#FFB6C1]">
             {formatRupiah(summary.netProfit)}

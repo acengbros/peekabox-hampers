@@ -72,9 +72,9 @@ export default function ErpShell({
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFF5F8]">
       {/* Mobile Top Header */}
-      <header className="no-print lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-[#111111] text-white border-b border-zinc-800">
+      <header className="no-print lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-[#141414]/95 backdrop-blur-md text-white border-b border-white/[0.08]">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-white/5 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/logo-box+cat.png"
@@ -94,14 +94,14 @@ export default function ErpShell({
             <button
               onClick={handleLogout}
               disabled={loggingOut}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-[#FFB6C1] text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[#FFB6C1] text-xs font-bold transition-all duration-200 ease-silky"
             >
               <LogOut className="w-3.5 h-3.5" /> Keluar
             </button>
           ) : (
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="p-2 rounded-xl bg-white/10 text-[#FFB6C1] hover:bg-white/20 transition"
+              className="p-2 rounded-xl bg-white/[0.06] border border-white/[0.08] text-[#FFB6C1] hover:bg-white/[0.12] transition-all duration-200 ease-silky"
               aria-label="Toggle Menu"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -114,12 +114,12 @@ export default function ErpShell({
       <aside
         className={`no-print ${
           mobileOpen ? "fixed inset-0 z-50 flex" : "hidden lg:flex"
-        } lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex-col justify-between bg-[#111111] text-white p-5 border-r border-zinc-800`}
+        } lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex-col justify-between bg-[#141414] text-white p-5 border-r border-white/[0.08]`}
       >
         <div>
           <div className="flex items-center justify-between mb-7">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-white/5 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/logo-box+cat.png"
@@ -129,7 +129,7 @@ export default function ErpShell({
               </div>
               <div>
                 <h1 className="font-bold text-sm tracking-tight text-white">{storeName}</h1>
-                <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FF85A2]/15 text-[#FFB6C1] border border-[#FF85A2]/30">
+                <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FF85A2]/15 text-[#FFB6C1] border border-[#FF85A2]/25">
                   {BRAND_SLOGAN}
                 </span>
               </div>
@@ -137,7 +137,7 @@ export default function ErpShell({
             {mobileOpen && (
               <button
                 onClick={() => setMobileOpen(false)}
-                className="lg:hidden p-1.5 rounded-lg bg-white/10 text-white"
+                className="lg:hidden p-1.5 rounded-xl bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -153,10 +153,10 @@ export default function ErpShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 ease-silky ${
                     active
-                      ? "bg-[#FF85A2] text-[#111111] font-semibold shadow-md shadow-[#FF85A2]/25"
-                      : "text-zinc-300 hover:bg-white/10 hover:text-[#FFB6C1]"
+                      ? "bg-[#FF85A2] text-[#141414] font-semibold shadow-soft-pink"
+                      : "text-zinc-300 hover:bg-white/[0.07] hover:text-[#FFB6C1] hover:translate-x-0.5"
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -168,14 +168,14 @@ export default function ErpShell({
           </nav>
 
           {user.role === "OWNER" && (
-            <div className="mt-6 pt-5 border-t border-zinc-800">
+            <div className="mt-6 pt-5 border-t border-white/[0.08]">
               <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-2">
                 Form Order Publik (WA/IG)
               </p>
               <Link
                 href="/order/birthday-pink"
                 target="_blank"
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-[#FFB6C1] hover:border-[#FF85A2]/60 transition"
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-[#FFB6C1] hover:bg-white/[0.08] hover:border-[#FF85A2]/45 transition-all duration-200 ease-silky"
               >
                 <span>/order/birthday-pink</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -185,9 +185,9 @@ export default function ErpShell({
         </div>
 
         {/* User Session Card + Logout */}
-        <div className="mt-6 pt-5 border-t border-zinc-800 space-y-3">
-          <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#FFB6C1] text-[#111111] flex items-center justify-center shrink-0">
+        <div className="mt-6 pt-5 border-t border-white/[0.08] space-y-3">
+          <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#FFB6C1] text-[#141414] flex items-center justify-center shrink-0">
               {user.role === "OWNER" ? (
                 <ShieldCheck className="w-4 h-4" />
               ) : (
@@ -206,7 +206,7 @@ export default function ErpShell({
             type="button"
             disabled={loggingOut}
             onClick={handleLogout}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white border border-zinc-800 transition"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.1] text-xs font-semibold text-zinc-300 hover:text-white border border-white/[0.08] active:scale-[0.98] transition-all duration-200 ease-silky"
           >
             <LogOut className="w-3.5 h-3.5" />
             {loggingOut ? "Keluar..." : "Keluar Akun"}

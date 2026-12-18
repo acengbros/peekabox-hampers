@@ -41,7 +41,7 @@ export default function BmthLoginClient() {
   return (
     <div className="min-h-screen bg-[#FFF5F8] flex items-center justify-center p-4 animate-peekaboox-fade-in">
       <div className="max-w-md w-full space-y-5">
-        <div className="bg-[#111111] text-white rounded-3xl p-6 border border-zinc-800 shadow-lg text-center">
+        <div className="bg-gradient-to-br from-[#141414] to-[#1f191d] text-white rounded-3xl p-6 border border-white/[0.08] shadow-soft-elevated text-center">
           <div className="w-28 h-28 mx-auto mb-2 flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -62,7 +62,7 @@ export default function BmthLoginClient() {
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-3xl border border-[#FAD1DE] p-6 space-y-4 shadow-xs"
+          className="bg-white/90 backdrop-blur-md rounded-3xl border border-[#FAD1DE]/70 p-6 space-y-4 shadow-soft-pink"
         >
           {error && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
@@ -80,7 +80,7 @@ export default function BmthLoginClient() {
                 placeholder="Masukkan username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#FAD1DE]/80 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
               />
             </div>
           </div>
@@ -96,7 +96,7 @@ export default function BmthLoginClient() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#FAD1DE]/80 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
               />
             </div>
           </div>
@@ -104,7 +104,7 @@ export default function BmthLoginClient() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#18181B] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#141414] text-[#FFB6C1] font-extrabold text-sm hover:bg-[#1f191d] active:scale-[0.98] shadow-soft-pink transition-all duration-300 ease-silky disabled:opacity-50"
           >
             <LogIn className="w-4 h-4" />
             {loading ? "Memverifikasi..." : "Masuk Sistem"}

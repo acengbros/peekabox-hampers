@@ -174,20 +174,20 @@ export default function PublicOrderForm({
       {/* ================================================================ */}
       {/* PANEL KANAN (50% Desktop / Atas di HP): VIDEO UNBOXING / PREVIEW */}
       {/* ================================================================ */}
-      <aside className="order-1 lg:order-2 relative lg:sticky lg:top-0 lg:h-screen bg-gradient-to-br from-[#FF9EB5] via-[#FFB6C1] to-[#FCE38A] border-b-2 lg:border-b-0 lg:border-l-2 border-[#141414] flex flex-col items-center justify-center p-6 sm:p-10 overflow-hidden">
+      <aside className="order-1 lg:order-2 relative lg:sticky lg:top-0 lg:h-screen bg-gradient-to-br from-[#FFD6E3] via-[#FFECF2] to-[#FAF3E0] border-b lg:border-b-0 lg:border-l border-[#FAD1DE]/60 flex flex-col items-center justify-center p-6 sm:p-10 overflow-hidden">
         {/* Tombol Bulat Kembali di Pojok Kanan Atas */}
         <Link
           href="/"
           title="Kembali ke Katalog"
           aria-label="Kembali ke Katalog"
-          className="absolute top-5 right-5 z-20 w-11 h-11 rounded-full bg-[#FFF5F8] hover:bg-[#141414] text-[#141414] hover:text-[#FFF5F8] border-2 border-[#141414] shadow-[3px_3px_0px_#141414] flex items-center justify-center transition"
+          className="absolute top-5 right-5 z-20 w-11 h-11 rounded-full glass-surface text-[#141414] hover:bg-[#141414] hover:text-[#FFF5F8] hover:scale-105 active:scale-95 shadow-soft-pink flex items-center justify-center transition-all duration-300 ease-silky"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
 
         {/* Dekorasi label editorial */}
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#141414] text-[#FFF5F8] text-[10px] font-black uppercase tracking-widest">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-dark text-[#FFF5F8] text-[10px] font-black uppercase tracking-widest shadow-xs">
             {selectedEdition?.video_url ? (
               <>
                 <Play className="w-3 h-3 fill-[#FF85A2] text-[#FF85A2]" /> Video Unboxing Preview
@@ -201,7 +201,7 @@ export default function PublicOrderForm({
         </div>
 
         {/* Bingkai Vertikal Editorial */}
-        <div className="w-full max-w-[330px] sm:max-w-[370px] aspect-[9/13] rounded-[2rem] border-[3px] border-[#141414] bg-[#FDF8F5] shadow-[10px_10px_0px_#141414] overflow-hidden relative">
+        <div className="w-full max-w-[330px] sm:max-w-[370px] aspect-[9/13] rounded-3xl border border-white/80 bg-[#FDF8F5] shadow-soft-elevated overflow-hidden relative">
           {selectedEdition?.video_url ? (
             <video
               key={selectedEdition.video_url}
@@ -221,8 +221,8 @@ export default function PublicOrderForm({
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-b from-[#FFF5F8] to-[#FCE38A]/50 flex flex-col items-center justify-center p-6 text-center gap-3">
-              <div className="w-16 h-16 rounded-2xl bg-[#141414] text-[#FF85A2] flex items-center justify-center">
+            <div className="w-full h-full bg-gradient-to-b from-[#FFF5F8] to-[#FCE38A]/45 flex flex-col items-center justify-center p-6 text-center gap-3">
+              <div className="w-16 h-16 rounded-2xl bg-[#141414] text-[#FF85A2] flex items-center justify-center shadow-soft-pink">
                 <Gift className="w-8 h-8" />
               </div>
               <p className="font-black text-lg uppercase tracking-tight">{selectedEdition?.name}</p>
@@ -231,7 +231,7 @@ export default function PublicOrderForm({
           )}
 
           {/* Overlay caption bawah di bingkai */}
-          <div className="absolute bottom-3 left-3 right-3 px-3.5 py-2.5 rounded-2xl bg-[#FFF5F8]/92 backdrop-blur-xs border border-[#141414] flex items-center justify-between gap-2">
+          <div className="absolute bottom-3 left-3 right-3 px-3.5 py-2.5 rounded-2xl glass-surface shadow-sm flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                 {storeName}
@@ -255,21 +255,21 @@ export default function PublicOrderForm({
       <section className="order-2 lg:order-1 bg-[#FDF8F5] px-5 py-7 sm:px-10 sm:py-10">
         <div className="max-w-xl mx-auto space-y-6">
           {/* Header PeekaBoox */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#141414]/15">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#FAD1DE]/60">
             <Link href="/" className="flex items-center group" aria-label={storeName}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/logo-text-only.png"
                 alt={storeName}
-                className="h-12 sm:h-14 w-auto object-contain group-hover:scale-105 transition-transform"
+                className="h-12 sm:h-14 w-auto object-contain group-hover:scale-105 transition-transform duration-300 ease-silky"
               />
             </Link>
 
             <Link
               href="/cek-pesanan"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#141414]/20 text-xs font-bold hover:bg-[#FFEBF0] transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-sm border border-[#FAD1DE]/80 text-xs font-bold hover:bg-[#FFEBF0] shadow-xs transition-all duration-300 ease-silky"
             >
-              <Search className="w-3.5 h-3.5" /> Cek Pesanan
+              <Search className="w-3.5 h-3.5 text-[#D81B60]" /> Cek Pesanan
             </Link>
           </div>
 
@@ -283,10 +283,10 @@ export default function PublicOrderForm({
                     key={ed.id}
                     type="button"
                     onClick={() => setSelectedSlug(ed.slug)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ease-silky ${
                       active
-                        ? "bg-[#141414] text-[#FFB6C1] border-[#141414]"
-                        : "bg-white text-[#141414] border-[#141414]/20 hover:border-[#FF85A2]"
+                        ? "bg-[#141414] text-[#FFB6C1] border-[#141414] shadow-xs"
+                        : "bg-white/80 text-[#141414] border-[#FAD1DE]/80 hover:border-[#FF85A2] hover:bg-[#FFF5F8]"
                     }`}
                   >
                     {ed.name}
@@ -302,10 +302,10 @@ export default function PublicOrderForm({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <span
-                    className={`inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border border-[#141414] ${
+                    className={`inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border border-white/70 shadow-xs ${
                       selectedEdition.max_stock > 0
-                        ? "bg-[#FF85A2] text-[#141414]"
-                        : "bg-[#FCE38A] text-[#141414]"
+                        ? "bg-[#FF85A2]/90 text-[#141414]"
+                        : "bg-[#FCE38A]/90 text-[#141414]"
                     }`}
                   >
                     {selectedEdition.max_stock > 0
@@ -330,7 +330,7 @@ export default function PublicOrderForm({
               </p>
 
               {/* Rincian Isi Hampers (BOM) yang dikemas menarik */}
-              <div className="rounded-2xl bg-white border-2 border-[#141414]/15 p-4 space-y-2.5">
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3">
                 <p className="text-xs font-black uppercase tracking-wider text-[#141414] flex items-center gap-1.5">
                   <PackageCheck className="w-4 h-4 text-[#FF85A2]" />
                   Di Dalam Paket Spesial Ini Kamu Mendapatkan:
@@ -339,10 +339,10 @@ export default function PublicOrderForm({
                   {displayItems.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FFF5F8] border border-[#FAD1DE] text-xs"
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FFF5F8]/85 border border-[#FAD1DE]/60 text-xs"
                     >
                       <span className="font-semibold text-[#141414] truncate">{item.name}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white border border-[#FAD1DE] text-[10px] font-black text-[#141414] shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-[#FAD1DE]/70 text-[10px] font-black text-[#141414] shrink-0">
                         {item.qty_label}
                       </span>
                     </div>
@@ -354,8 +354,8 @@ export default function PublicOrderForm({
 
           {/* Form Pemesanan Lengkap */}
           {submitted ? (
-            <div className="bg-white rounded-3xl border-2 border-[#141414] p-6 sm:p-7 text-center space-y-4 shadow-[6px_6px_0px_#FF85A2]">
-              <div className="w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center mx-auto">
+            <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-[#FAD1DE]/80 p-6 sm:p-7 text-center space-y-4 shadow-soft-pink animate-peekaboox-modal">
+              <div className="w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center mx-auto shadow-xs">
                 <CheckCircle2 className="w-8 h-8 text-[#FF85A2]" />
               </div>
               <div>
@@ -367,14 +367,14 @@ export default function PublicOrderForm({
                 </h2>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] p-4 text-left space-y-2.5">
+              <div className="rounded-2xl bg-[#FFF5F8]/80 border border-[#FAD1DE]/70 p-4 text-left space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-zinc-600 font-semibold">Total Tagihan</span>
                   <span className="text-lg font-black text-[#141414]">
                     {formatRupiah(submitted.total_price)}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-[#FAD1DE] space-y-1.5">
+                <div className="pt-2 border-t border-[#FAD1DE]/70 space-y-1.5">
                   <p className="text-[11px] font-black uppercase tracking-wider text-zinc-600 flex items-center gap-1.5">
                     <Wallet className="w-3.5 h-3.5 text-[#FF85A2]" />
                     Info Pembayaran (Rekening / QRIS {storeName})
@@ -389,7 +389,7 @@ export default function PublicOrderForm({
                       setCopiedPayment(true);
                       setTimeout(() => setCopiedPayment(false), 1800);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#FAD1DE] text-[11px] font-bold text-[#141414] hover:bg-[#FFEBF0]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#FAD1DE]/80 text-[11px] font-bold text-[#141414] hover:bg-[#FFEBF0] transition-colors"
                   >
                     {copiedPayment ? (
                       <>
@@ -411,65 +411,64 @@ export default function PublicOrderForm({
 
               <a
                 href={submitted.whatsappUrl}
-                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#141414] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition shadow-[4px_4px_0px_#FF85A2]"
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#141414] via-[#1f181c] to-[#D81B60]/90 text-[#FFF5F8] font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all duration-300 ease-silky shadow-soft-pink"
               >
                 <MessageCircle className="w-4 h-4" />
                 Kirim Konfirmasi ke WhatsApp
               </a>
             </div>
           ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="bg-white rounded-3xl border-2 border-[#141414]/15 p-5 sm:p-6 space-y-5 shadow-xs"
-            >
+            <form onSubmit={handleSubmit} className="space-y-4">
               {errorMsg && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
+                <div className="p-3.5 rounded-2xl bg-red-50/90 border border-red-200 text-red-700 text-sm font-medium">
                   {errorMsg}
                 </div>
               )}
 
-              {/* Qty & Kardus Pelapis Luar */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
-                <div className="p-3.5 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE]">
-                  <label className="block text-xs font-bold text-zinc-600 mb-1">Jumlah Paket</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={Math.max(1, selectedEdition?.max_stock || 10)}
-                    value={quantity}
-                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#FAD1DE] font-bold text-sm"
-                  />
-                </div>
-
-                <label className="sm:col-span-2 flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFEBF0] border border-[#FAD1DE] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={useOuterBox}
-                    onChange={(e) => setUseOuterBox(e.target.checked)}
-                    className="mt-1 w-4 h-4 accent-[#141414]"
-                  />
-                  <div className="text-xs">
-                    <p className="font-extrabold text-[#141414] flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#FF85A2]" />
-                      Tambah Kardus Pelapis Luar (+{formatRupiah(outerBoxFee)}/paket)
-                    </p>
-                    <p className="text-zinc-600 mt-0.5">
-                      Direkomendasikan untuk pengiriman luar kota agar box hampers tetap mulus &amp;
-                      aman.
-                    </p>
+              {/* Blok 1: Qty & Kardus Pelapis Luar */}
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+                  <div className="p-3.5 rounded-2xl bg-[#FFF5F8]/85 border border-[#FAD1DE]/70">
+                    <label className="block text-xs font-bold text-zinc-600 mb-1">Jumlah Paket</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, selectedEdition?.max_stock || 10)}
+                      value={quantity}
+                      onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#FAD1DE]/80 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                    />
                   </div>
-                </label>
+
+                  <label className="sm:col-span-2 flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFEBF0]/80 border border-[#FAD1DE]/70 cursor-pointer hover:bg-[#FFEBF0] transition-colors duration-200">
+                    <input
+                      type="checkbox"
+                      checked={useOuterBox}
+                      onChange={(e) => setUseOuterBox(e.target.checked)}
+                      className="mt-1 w-4 h-4 accent-[#141414]"
+                    />
+                    <div className="text-xs">
+                      <p className="font-extrabold text-[#141414] flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-[#FF85A2]" />
+                        Tambah Kardus Pelapis Luar (+{formatRupiah(outerBoxFee)}/paket)
+                      </p>
+                      <p className="text-zinc-600 mt-0.5">
+                        Direkomendasikan untuk pengiriman luar kota agar box hampers tetap mulus &amp;
+                        aman.
+                      </p>
+                    </div>
+                  </label>
+                </div>
               </div>
 
-              {/* Detail Pengirim, Penerima & Kartu Ucapan */}
-              <div className="space-y-3">
+              {/* Blok 2: Detail Pengirim & Penerima */}
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-zinc-600">
-                  Detail Pengirim, Penerima &amp; Kartu Ucapan
+                  Detail Pengirim &amp; Penerima
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">
+                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
                       Nama Pengirim (From) *
                     </label>
                     <input
@@ -477,11 +476,11 @@ export default function PublicOrderForm({
                       placeholder="Contoh: Nadia"
                       value={senderName}
                       onChange={(e) => setSenderName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1">
+                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
                       Nama Penerima (To) *
                     </label>
                     <input
@@ -489,43 +488,50 @@ export default function PublicOrderForm({
                       placeholder="Contoh: Clarissa"
                       value={recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">No. HP Penerima / WA</label>
+                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                      No. HP Penerima / WA
+                    </label>
                     <input
                       placeholder="0812..."
                       value={recipientPhone}
                       onChange={(e) => setRecipientPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Alamat Pengiriman</label>
+                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                      Alamat Pengiriman
+                    </label>
                     <input
                       placeholder="Alamat lengkap + kode pos"
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                     />
                   </div>
                 </div>
+              </div>
 
-                <div className="text-sm space-y-2">
+              {/* Blok 3: Kartu Ucapan & Request Khusus */}
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3.5">
+                <div className="text-sm space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block text-xs font-semibold">
+                    <label className="block text-xs font-black uppercase tracking-wider text-zinc-600">
                       Isi Pesan Wish Card (Kartu Ucapan)
                     </label>
                     <button
                       type="button"
                       onClick={() => setAiOpen(!aiOpen)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFEBF0] hover:bg-[#FAD1DE] border border-[#FF85A2] text-[11px] font-bold text-[#141414] transition"
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFEBF0] hover:bg-[#FF85A2]/30 border border-[#FF85A2]/60 text-[11px] font-bold text-[#141414] transition-all duration-200 ease-silky"
                     >
-                      <Sparkles className="w-3 h-3 text-[#FF85A2]" />
+                      <Sparkles className="w-3 h-3 text-[#D81B60]" />
                       Bantu Tulis Ucapan ✨
                     </button>
                   </div>
@@ -544,7 +550,7 @@ export default function PublicOrderForm({
                             tpl.buildText(recipientName.trim(), senderName.trim()).slice(0, 180)
                           )
                         }
-                        className="px-2.5 py-1 rounded-full bg-white hover:bg-[#141414] hover:text-[#FFB6C1] border border-[#FAD1DE] text-[11px] font-bold text-[#141414] transition"
+                        className="px-3 py-1 rounded-full bg-[#FFF5F8] hover:bg-[#141414] hover:text-[#FFB6C1] border border-[#FAD1DE]/80 text-[11px] font-bold text-[#141414] transition-all duration-200 ease-silky shadow-2xs"
                       >
                         {tpl.label}
                       </button>
@@ -552,17 +558,17 @@ export default function PublicOrderForm({
                   </div>
 
                   {aiOpen && (
-                    <div className="p-3.5 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] space-y-2.5">
+                    <div className="p-3.5 rounded-2xl bg-[#FFF5F8]/90 border border-[#FAD1DE]/80 space-y-2.5 animate-peekaboox-fade-in">
                       <div className="flex flex-wrap items-center gap-2">
                         {["Ulang Tahun", "Wisuda", "Semangat", "Romantis", "Umum"].map((t) => (
                           <button
                             key={t}
                             type="button"
                             onClick={() => setAiTheme(t)}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all duration-200 ${
                               aiTheme === t
                                 ? "bg-[#141414] text-[#FFB6C1] border-[#141414]"
-                                : "bg-white text-zinc-700 border-[#FAD1DE]"
+                                : "bg-white text-zinc-700 border-[#FAD1DE]/80 hover:border-[#FF85A2]"
                             }`}
                           >
                             {t}
@@ -572,7 +578,7 @@ export default function PublicOrderForm({
                           type="button"
                           disabled={aiLoading}
                           onClick={generateWishOptions}
-                          className="ml-auto px-3 py-1.5 rounded-xl bg-[#FF85A2] text-[#141414] text-[11px] font-extrabold hover:bg-[#F48FB1]"
+                          className="ml-auto px-3.5 py-1.5 rounded-full bg-[#FF85A2] text-[#141414] text-[11px] font-extrabold hover:bg-[#F48FB1] active:scale-95 transition-all duration-200"
                         >
                           {aiLoading ? "Menulis..." : "Buat 3 Opsi"}
                         </button>
@@ -592,7 +598,7 @@ export default function PublicOrderForm({
                                 setWishCardText(opt);
                                 setAiOpen(false);
                               }}
-                              className="w-full text-left p-2.5 rounded-xl bg-white border border-[#FAD1DE] hover:border-[#141414] text-xs text-[#141414] transition"
+                              className="w-full text-left p-2.5 rounded-xl bg-white border border-[#FAD1DE]/80 hover:border-[#FF85A2] text-xs text-[#141414] transition-all duration-200"
                             >
                               <p>{opt}</p>
                               <span className="text-[10px] text-zinc-400">
@@ -611,7 +617,7 @@ export default function PublicOrderForm({
                     placeholder="Tulis ucapan spesial Anda di sini (maks 180 karakter)..."
                     value={wishCardText}
                     onChange={(e) => setWishCardText(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                   />
                   <p className="text-[11px] text-zinc-400 text-right">
                     {wishCardText.length}/180 karakter (muat rapi di stiker termal)
@@ -619,20 +625,20 @@ export default function PublicOrderForm({
                 </div>
 
                 <div className="text-sm">
-                  <label className="block text-xs font-semibold mb-1">
+                  <label className="block text-xs font-semibold mb-1 text-zinc-700">
                     Instruksi Khusus / Request Packing (Opsional)
                   </label>
                   <input
                     placeholder="Misal: Request warna pita / tes lampu LED sebelum kirim"
                     value={specialNote}
                     onChange={(e) => setSpecialNote(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                   />
                 </div>
               </div>
 
               {/* Total & Submit CTA */}
-              <div className="pt-4 border-t border-[#FAD1DE] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-white/85 backdrop-blur-sm rounded-2xl p-5 shadow-soft-pink border border-[#FAD1DE]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-xs text-zinc-500 font-medium">Estimasi Total Tagihan</p>
                   <p className="text-2xl font-black text-[#141414]">
@@ -642,7 +648,7 @@ export default function PublicOrderForm({
                 <button
                   type="submit"
                   disabled={submitting || !selectedEdition}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#141414] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition shadow-[4px_4px_0px_#FF85A2] disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#141414] via-[#221a1e] to-[#D81B60]/90 text-[#FFF5F8] font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all duration-300 ease-silky shadow-soft-pink disabled:opacity-50"
                 >
                   <MessageCircle className="w-4 h-4" />
                   {submitting ? "Memproses Pesanan..." : "Pesan & Lanjut ke WhatsApp"}

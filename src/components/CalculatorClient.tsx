@@ -263,7 +263,7 @@ export default function CalculatorClient({
                 </p>
               </div>
 
-              <div className="bg-[#111111] text-white rounded-3xl border border-zinc-800 p-5">
+              <div className="bg-gradient-to-br from-[#141414] to-[#221a1e] text-white rounded-2xl border border-white/[0.08] p-5 shadow-soft-elevated">
                 <p className="text-xs font-bold text-[#FFB6C1] uppercase">
                   Harga Minimal Shopee ({shopeeFeePct}% Fee)
                 </p>
@@ -500,7 +500,7 @@ export default function CalculatorClient({
 
           {/* Target Milestones */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-[#111111] text-white rounded-2xl p-4 border border-zinc-800">
+            <div className="bg-gradient-to-br from-[#141414] to-[#221a1e] text-white rounded-2xl p-4 border border-white/[0.08] shadow-soft-elevated">
               <p className="text-[11px] text-zinc-400 uppercase font-bold">Kapasitas Batch Kini</p>
               <p className="text-2xl font-extrabold text-[#FFB6C1] mt-1">
                 {currentCapacity} paket

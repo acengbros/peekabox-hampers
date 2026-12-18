@@ -106,8 +106,8 @@ export default function PublicTrackOrderClient({
         </div>
 
         {/* Header */}
-        <div className="bg-[#111111] text-white rounded-3xl p-6 sm:p-8 border border-zinc-800 shadow-lg">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/40 mb-3">
+        <div className="bg-gradient-to-br from-[#141414] to-[#231b20] text-white rounded-3xl p-6 sm:p-8 border border-white/10 shadow-soft-elevated">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFB6C1] border border-[#FF85A2]/35 mb-3">
             <Sparkles className="w-3.5 h-3.5" /> Lacak Pesanan • {storeName}
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -122,7 +122,7 @@ export default function PublicTrackOrderClient({
         {/* Search Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-3xl border border-[#FAD1DE] p-4 sm:p-5 flex flex-col sm:flex-row gap-3 shadow-xs"
+          className="bg-white/85 backdrop-blur-md rounded-3xl border border-[#FAD1DE]/70 p-4 sm:p-5 flex flex-col sm:flex-row gap-3 shadow-soft-pink"
         >
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
@@ -131,13 +131,13 @@ export default function PublicTrackOrderClient({
               placeholder="Contoh: SHP-261211-001 atau 0812..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF85A2]"
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#FFF5F8]/85 border border-[#FAD1DE]/80 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-3 rounded-2xl bg-[#18181B] text-[#FFB6C1] font-extrabold text-sm hover:bg-black transition disabled:opacity-50"
+            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#141414] to-[#2a2026] text-[#FFB6C1] font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all duration-300 ease-silky shadow-soft-pink disabled:opacity-50"
           >
             {loading ? "Mencari..." : "Cek Status"}
           </button>
@@ -145,7 +145,7 @@ export default function PublicTrackOrderClient({
 
         {/* Results */}
         {searched && !loading && orders.length === 0 && (
-          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-8 text-center space-y-2">
+          <div className="bg-white/85 backdrop-blur-sm rounded-3xl border border-[#FAD1DE]/70 p-8 text-center space-y-2 shadow-sm animate-peekaboox-fade-in">
             <Package className="w-10 h-10 text-[#FF85A2] mx-auto" />
             <h2 className="text-base font-extrabold">Pesanan Tidak Ditemukan</h2>
             <p className="text-xs text-zinc-500">
@@ -163,9 +163,9 @@ export default function PublicTrackOrderClient({
             return (
               <div
                 key={order.id}
-                className="bg-white rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 space-y-5 shadow-xs"
+                className="bg-white/85 backdrop-blur-md rounded-3xl border border-[#FAD1DE]/70 p-5 sm:p-6 space-y-5 shadow-soft-pink animate-peekaboox-fade-in"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#FAD1DE]/70">
+                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#FAD1DE]/60">
                   <div>
                     <p className="text-xs font-bold text-zinc-500">
                       Order: <span className="text-[#18181B]">{order.order_number}</span>
@@ -180,7 +180,7 @@ export default function PublicTrackOrderClient({
                   </div>
 
                   {order.deadline_at && (
-                    <span className="px-3 py-1 rounded-xl bg-[#FFEBF0] border border-[#FAD1DE] text-xs font-bold text-[#18181B]">
+                    <span className="px-3 py-1 rounded-full bg-[#FFEBF0] border border-[#FAD1DE]/70 text-xs font-bold text-[#18181B]">
                       Target Kirim: {new Date(order.deadline_at).toLocaleDateString("id-ID")}
                     </span>
                   )}
@@ -188,7 +188,7 @@ export default function PublicTrackOrderClient({
 
                 {/* Progress Timeline */}
                 {isCancelledOrReturned ? (
-                  <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center gap-3 text-red-800 text-sm font-bold">
+                  <div className="p-4 rounded-2xl bg-red-50/90 border border-red-200 flex items-center gap-3 text-red-800 text-sm font-bold">
                     <XCircle className="w-5 h-5 shrink-0" />
                     <span>
                       Status Pesanan:{" "}
@@ -196,41 +196,62 @@ export default function PublicTrackOrderClient({
                     </span>
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div>
                     {TIMELINE_STEPS.map((step, idx) => {
                       const done = idx <= currentIdx;
                       const isCurrent = idx === currentIdx;
+                      const isLast = idx === TIMELINE_STEPS.length - 1;
                       const Icon = step.icon;
                       return (
-                        <div
-                          key={step.key}
-                          className={`flex items-center gap-3 p-3 rounded-2xl border transition ${
-                            isCurrent
-                              ? "bg-[#18181B] text-[#FFB6C1] border-[#18181B]"
-                              : done
-                                ? "bg-[#FFEBF0] text-[#18181B] border-[#FAD1DE]"
-                                : "bg-[#FFF5F8]/60 text-zinc-400 border-[#FAD1DE]/50"
-                          }`}
-                        >
-                          <div
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                              isCurrent
-                                ? "bg-[#FF85A2] text-[#111111]"
-                                : done
-                                  ? "bg-white text-[#18181B]"
-                                  : "bg-white/70 text-zinc-400"
-                            }`}
-                          >
-                            <Icon className="w-4 h-4" />
+                        <div key={step.key} className="flex items-stretch gap-3">
+                          {/* Vertical connector & round icon */}
+                          <div className="flex flex-col items-center shrink-0">
+                            <div
+                              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ease-silky ${
+                                isCurrent
+                                  ? "bg-[#FF85A2] text-[#141414] ring-4 ring-[#FF85A2]/25 shadow-[0_0_18px_rgba(255,133,162,0.55)]"
+                                  : done
+                                    ? "bg-[#FFEBF0] text-[#18181B] border border-[#FF85A2]/50"
+                                    : "bg-white/80 text-zinc-400 border border-[#FAD1DE]/60"
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            {!isLast && (
+                              <div
+                                aria-hidden
+                                className={`w-0.5 flex-1 my-1 rounded-full transition-colors duration-300 ${
+                                  idx < currentIdx ? "bg-[#FF85A2]" : "bg-[#FAD1DE]/60"
+                                }`}
+                              />
+                            )}
                           </div>
-                          <div className="flex-1">
-                            <p className="text-xs sm:text-sm font-extrabold">{step.label}</p>
+
+                          {/* Step Pill */}
+                          <div className={`flex-1 ${isLast ? "" : "pb-2.5"}`}>
+                            <div
+                              className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border transition-all duration-300 ease-silky ${
+                                isCurrent
+                                  ? "bg-[#141414] text-[#FFB6C1] border-[#FF85A2]/40 shadow-[0_0_24px_rgba(255,133,162,0.32)]"
+                                  : done
+                                    ? "bg-[#FFEBF0]/75 text-[#18181B] border-[#FAD1DE]/70"
+                                    : "bg-[#FFF5F8]/60 text-zinc-400 border-[#FAD1DE]/45"
+                              }`}
+                            >
+                              <p className="text-xs sm:text-sm font-extrabold">{step.label}</p>
+                              {done && (
+                                <span
+                                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                    isCurrent
+                                      ? "bg-[#FF85A2]/20 text-[#FFB6C1]"
+                                      : "bg-white/80 text-[#18181B]"
+                                  }`}
+                                >
+                                  {isCurrent ? "Saat Ini" : "Selesai"}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          {done && (
-                            <span className="text-[11px] font-bold">
-                              {isCurrent ? "Saat Ini" : "Selesai"}
-                            </span>
-                          )}
                         </div>
                       );
                     })}
@@ -238,7 +259,7 @@ export default function PublicTrackOrderClient({
                 )}
 
                 {/* Resi Pengiriman */}
-                <div className="p-4 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] flex flex-wrap items-center justify-between gap-3">
+                <div className="p-4 rounded-2xl bg-[#FFF5F8]/85 border border-[#FAD1DE]/70 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase text-zinc-500">
                       Ekspedisi &amp; Nomor Resi
@@ -252,7 +273,7 @@ export default function PublicTrackOrderClient({
                     <button
                       type="button"
                       onClick={() => copyResi(order.id, order.tracking_number!)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181B] text-[#FFB6C1] text-xs font-bold hover:bg-black"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#141414] text-[#FFB6C1] text-xs font-bold hover:bg-[#FF85A2] hover:text-[#141414] active:scale-95 transition-all duration-200 ease-silky"
                     >
                       {copiedId === order.id ? (
                         <>
