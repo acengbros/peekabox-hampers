@@ -41,117 +41,49 @@ const FRAME_THEMES = [
   {
     frameGradientClass: "from-[#FF85A2]/75 via-[#FAD1DE]/90 to-[#FFF5F8]",
     cardBgClass: "bg-gradient-to-b from-[#FFF5F8] to-[#FFEBF0]",
-    topLeftText: "CURATED GIFT ✨",
-    topLeftBg: "bg-[#FF85A2] text-[#141414]",
-    topLeftTilt: "-rotate-6",
-    topRightTilt: "rotate-3",
-    sideText: "ANTI BIASA!",
-    sideTilt: "-rotate-6",
-    catTilt: "rotate-6",
   },
   {
     frameGradientClass: "from-[#F3D5B5]/80 via-[#FAF3E0] to-[#FFF8EE]",
     cardBgClass: "bg-gradient-to-b from-[#FAF3E0] to-[#FFF7EC]",
-    topLeftText: "CURATED GIFT ✨",
-    topLeftBg: "bg-[#FFB6C1] text-[#141414]",
-    topLeftTilt: "-rotate-3",
-    topRightTilt: "rotate-6",
-    sideText: "GIFTS THAT KEEP ON GIVING",
-    sideTilt: "-rotate-3",
-    catTilt: "rotate-3",
   },
   {
     frameGradientClass: "from-[#D99BB0]/75 via-[#FAD1DE]/80 to-[#FCEBF0]",
     cardBgClass: "bg-gradient-to-b from-[#FCEBF0] to-[#FFF5F8]",
-    topLeftText: "CURATED GIFT ✨",
-    topLeftBg: "bg-[#FF85A2] text-[#141414]",
-    topLeftTilt: "-rotate-[8deg]",
-    topRightTilt: "rotate-2",
-    sideText: "ANTI BIASA!",
-    sideTilt: "-rotate-[8deg]",
-    catTilt: "rotate-[8deg]",
   },
 ];
 
-function PeekingCatSticker() {
-  return (
-    <svg
-      viewBox="0 0 120 76"
-      fill="none"
-      aria-hidden="true"
-      className="w-full h-auto drop-shadow-[0_6px_12px_rgba(20,20,20,0.22)]"
-    >
-      {/* White die-cut outer sticker silhouette */}
-      <g stroke="#FFFFFF" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" fill="#FFFFFF">
-        <path d="M24 58 C20 44, 22 28, 25 14 C26 9, 31 8, 35 12 L47 26 C55 24, 65 24, 73 26 L85 12 C89 8, 94 9, 95 14 C98 28, 100 44, 96 58 Z" />
-        <ellipse cx="32" cy="61" rx="13" ry="8" />
-        <ellipse cx="88" cy="61" rx="13" ry="8" />
-      </g>
-
-      {/* Black cat ears & head */}
-      <path
-        d="M24 58 C20 44, 22 28, 25 14 C26 9, 31 8, 35 12 L47 26 C55 24, 65 24, 73 26 L85 12 C89 8, 94 9, 95 14 C98 28, 100 44, 96 58 Z"
-        fill="#18181B"
-      />
-
-      {/* Soft pink inner ears */}
-      <path d="M29 31 C28 24, 29 18, 31 15 L41 25 Z" fill="#FF85A2" />
-      <path d="M91 31 C92 24, 91 18, 89 15 L79 25 Z" fill="#FF85A2" />
-
-      {/* Expressive round eyes */}
-      <circle cx="44" cy="42" r="6.8" fill="#FFF5F8" />
-      <circle cx="76" cy="42" r="6.8" fill="#FFF5F8" />
-      <circle cx="45" cy="42" r="3.6" fill="#18181B" />
-      <circle cx="75" cy="42" r="3.6" fill="#18181B" />
-      <circle cx="46.5" cy="40" r="1.4" fill="#FFFFFF" />
-      <circle cx="76.5" cy="40" r="1.4" fill="#FFFFFF" />
-
-      {/* Cute pink nose & whiskers */}
-      <path d="M56.5 48.5 C56.5 46.8, 63.5 46.8, 63.5 48.5 C63.5 50.6, 60 52.8, 60 52.8 C60 52.8, 56.5 50.6, 56.5 48.5 Z" fill="#FF85A2" />
-      <path d="M27 46 L36 47 M26 51 L35 50.5 M93 46 L84 47 M94 51 L85 50.5" stroke="#FF85A2" strokeWidth="1.8" strokeLinecap="round" opacity="0.85" />
-
-      {/* Two front paws gripping the card edge */}
-      <ellipse cx="32" cy="61" rx="12" ry="7.2" fill="#18181B" stroke="#FFFFFF" strokeWidth="2.5" />
-      <ellipse cx="88" cy="61" rx="12" ry="7.2" fill="#18181B" stroke="#FFFFFF" strokeWidth="2.5" />
-      <circle cx="29" cy="61" r="1.8" fill="#FF85A2" />
-      <circle cx="34" cy="61" r="1.8" fill="#FF85A2" />
-      <circle cx="86" cy="61" r="1.8" fill="#FF85A2" />
-      <circle cx="91" cy="61" r="1.8" fill="#FF85A2" />
-    </svg>
-  );
-}
-
-function GiftHeartDieCutSticker() {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      aria-hidden="true"
-      className="w-full h-auto drop-shadow-[0_6px_12px_rgba(20,20,20,0.2)]"
-    >
-      {/* White die-cut border */}
-      <g stroke="#FFFFFF" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" fill="#FFFFFF">
-        <rect x="13" y="25" width="38" height="27" rx="6" />
-        <rect x="10" y="19" width="44" height="10" rx="4" />
-        <path d="M32 19 C26 9, 17 11, 20 18 C22 21, 28 20, 32 19 Z" />
-        <path d="M32 19 C38 9, 47 11, 44 18 C42 21, 36 20, 32 19 Z" />
-      </g>
-
-      {/* Gift box */}
-      <rect x="13" y="25" width="38" height="27" rx="6" fill="#FF85A2" />
-      <rect x="10" y="19" width="44" height="10" rx="4" fill="#FFB6C1" />
-      <rect x="29" y="19" width="6" height="33" fill="#18181B" />
-      <path d="M32 19 C26 9, 17 11, 20 18 C22 21, 28 20, 32 19 Z" fill="#18181B" />
-      <path d="M32 19 C38 9, 47 11, 44 18 C42 21, 36 20, 32 19 Z" fill="#18181B" />
-
-      {/* Little heart badge */}
-      <path
-        d="M32 45 C32 45, 25 40.5, 25 36.2 C25 34.1, 26.8 32.6, 28.8 32.6 C30.2 32.6, 31.3 33.4, 32 34.5 C32.7 33.4, 33.8 32.6, 35.2 32.6 C37.2 32.6, 39 34.1, 39 36.2 C39 40.5, 32 45, 32 45 Z"
-        fill="#FFF5F8"
-      />
-    </svg>
-  );
-}
+const STICKER_CONFIG = [
+  {
+    src: "/brand/sticker/1.png",
+    className:
+      "-top-10 left-2 sm:-top-12 sm:-left-3 md:-top-14 md:-left-16 lg:-left-[4.5rem] xl:-left-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
+  },
+  {
+    src: "/brand/sticker/2.png",
+    className:
+      "-top-10 right-2 sm:-top-12 sm:-right-3 md:-top-14 md:-right-16 lg:-right-[4.5rem] xl:-right-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
+  },
+  {
+    src: "/brand/sticker/3.png",
+    className:
+      "hidden md:block top-1/2 -translate-y-1/2 md:-left-16 lg:-left-[4.5rem] xl:-left-20 md:w-24 lg:w-28 xl:w-32 -rotate-3",
+  },
+  {
+    src: "/brand/sticker/4.png",
+    className:
+      "hidden md:block top-1/2 -translate-y-1/2 md:-right-16 lg:-right-[4.5rem] xl:-right-20 md:w-24 lg:w-28 xl:w-32 rotate-3",
+  },
+  {
+    src: "/brand/sticker/5.png",
+    className:
+      "-bottom-9 left-2 sm:-bottom-10 sm:-left-3 md:-bottom-12 md:-left-16 lg:-left-[4.5rem] xl:-left-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 rotate-6",
+  },
+  {
+    src: "/brand/sticker/6.png",
+    className:
+      "-bottom-9 right-2 sm:-bottom-10 sm:-right-3 md:-bottom-12 md:-right-16 lg:-right-[4.5rem] xl:-right-20 w-16 sm:w-20 md:w-24 lg:w-28 xl:w-32 -rotate-6",
+  },
+] as const;
 
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
 
@@ -558,7 +490,7 @@ export default function PublicEditorialShowcase({
               <p className="font-bold text-base">Belum ada edisi hampers yang aktif saat ini.</p>
             </div>
           ) : (
-            <div className="relative w-full max-w-2xl h-[min(50dvh,450px)] sm:h-[min(53dvh,480px)] overflow-visible">
+            <div className="relative isolate w-full max-w-2xl h-[min(50dvh,450px)] sm:h-[min(53dvh,480px)] overflow-visible">
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
@@ -609,44 +541,24 @@ export default function PublicEditorialShowcase({
                     }}
                     className="absolute inset-0 will-change-transform overflow-visible"
                   >
-                    {/* Die-Cut Decorative Stickers Overlay (Overlapping & Non-blocking) */}
+                    {/* Layer Belakang Kartu (z-0): 6 Stiker PNG Asli Nongol 60-75% di Luar Tepi Kartu */}
                     {showStickers && (
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-20 overflow-visible"
+                        className="pointer-events-none absolute inset-0 z-0 overflow-visible"
                       >
-                        {/* 1. Stiker Kiri Atas (Tampil di HP & Desktop) */}
-                        <span
-                          className={`pointer-events-auto absolute -top-3 -left-1.5 sm:-top-4 sm:-left-6 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full border-[3px] border-white drop-shadow-[0_6px_12px_rgba(20,20,20,0.2)] text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap select-none ${theme.topLeftBg} ${theme.topLeftTilt} hover:scale-110 hover:rotate-0 transition-transform duration-300 ease-silky`}
-                        >
-                          {theme.topLeftText}
-                        </span>
-
-                        {/* 2. Stiker Kanan Atas (Desktop md+) */}
-                        <span
-                          className={`hidden md:inline-flex pointer-events-auto absolute -top-4 right-28 px-3.5 py-1.5 rounded-full bg-[#FCE38A] text-[#18181B] border-[3px] border-white drop-shadow-[0_6px_12px_rgba(20,20,20,0.2)] text-[11px] font-black uppercase tracking-wider whitespace-nowrap select-none ${theme.topRightTilt} hover:scale-110 hover:rotate-0 transition-transform duration-300 ease-silky`}
-                        >
-                          FREE WISH CARD!
-                        </span>
-
-                        {/* 3. Stiker Kucing Hitam Ngintip (Tampil di HP & Desktop, tidak menutupi badge Ready Stock) */}
-                        <div
-                          className={`pointer-events-auto absolute -top-[36px] right-2 sm:-top-[48px] sm:right-6 w-14 sm:w-20 select-none ${theme.catTilt} hover:-translate-y-1.5 hover:scale-105 transition-transform duration-300 ease-silky`}
-                        >
-                          <PeekingCatSticker />
-                        </div>
-
-                        {/* 4. Stiker Kapsul Sisi Kiri (Desktop md+) */}
-                        <span
-                          className={`hidden md:inline-flex pointer-events-auto absolute top-1/2 -translate-y-1/2 -left-10 px-3.5 py-1.5 rounded-full bg-[#18181B] text-[#FFF5F8] border-[3px] border-white drop-shadow-[0_6px_14px_rgba(20,20,20,0.26)] text-[10px] font-black uppercase tracking-wider whitespace-nowrap select-none ${theme.sideTilt} hover:scale-110 hover:rotate-0 transition-transform duration-300 ease-silky`}
-                        >
-                          {theme.sideText}
-                        </span>
-
-                        {/* 5. Stiker Ikon Kado/Hati Pojok Kiri Bawah (Desktop md+) */}
-                        <div className="hidden md:block pointer-events-auto absolute -bottom-5 -left-6 w-14 select-none animate-peekaboox-float hover:scale-110 transition-transform duration-300 ease-silky">
-                          <GiftHeartDieCutSticker />
-                        </div>
+                        {STICKER_CONFIG.map((sticker, sIdx) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={sticker.src}
+                            src={sticker.src}
+                            alt=""
+                            loading="eager"
+                            className={`absolute h-auto object-contain select-none drop-shadow-[0_6px_12px_rgba(24,24,27,0.12)] ${sticker.className} ${
+                              (idx + sIdx) % 2 === 0 ? "opacity-95" : "opacity-100"
+                            }`}
+                          />
+                        ))}
                       </div>
                     )}
 
@@ -655,7 +567,7 @@ export default function PublicEditorialShowcase({
                       onMouseEnter={() => isCurrent && setHoveredCard(true)}
                       onMouseLeave={() => setHoveredCard(false)}
                       onMouseMove={handleMouseMove}
-                      className={`group h-full block lg:cursor-none rounded-3xl p-[3px] sm:p-1 bg-gradient-to-br ${theme.frameGradientClass} shadow-soft-elevated overflow-hidden transition-all duration-500 ease-silky hover:-translate-y-1.5 hover:shadow-soft-pink`}
+                      className={`relative z-10 group h-full block lg:cursor-none rounded-3xl p-[3px] sm:p-1 bg-gradient-to-br ${theme.frameGradientClass} shadow-soft-elevated overflow-hidden transition-all duration-500 ease-silky hover:-translate-y-1.5 hover:shadow-soft-pink`}
                     >
                       <div className={`h-full flex flex-col rounded-[calc(1.5rem-3px)] sm:rounded-[calc(1.5rem-4px)] ${theme.cardBgClass} overflow-hidden`}>
                         <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b border-[#FAD1DE]/55 bg-[#FAF3E0]">
