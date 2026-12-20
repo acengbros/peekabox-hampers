@@ -108,6 +108,10 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  -- Hanya izinkan DELETE saat proses purge arsip resmi dari server (SET LOCAL peekaboox.allow_archive_purge = 'on')
+  IF TG_OP = 'DELETE' AND current_setting('peekaboox.allow_archive_purge', true) = 'on' THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION 'Log aktivitas bersifat permanen (append-only) dan tidak dapat diubah atau dihapus.';
 END;
 $$;

@@ -20,6 +20,7 @@ import {
   KeyRound,
   CheckCircle2,
   Activity,
+  HardDrive,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
@@ -37,6 +38,7 @@ const OWNER_NAV = [
   { href: "/audit", label: "Riwayat Keluar & Pengaturan", icon: History },
   { href: "/users", label: "Kelola Tim Packer", icon: Users },
   { href: "/activity-logs", label: "Log Aktivitas", icon: Activity },
+  { href: "/archive", label: "Storage & Arsip", icon: HardDrive },
   { href: "/peekamin", label: "PeekaMin AI ✨", icon: Sparkles },
 ];
 

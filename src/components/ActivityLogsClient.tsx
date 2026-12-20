@@ -44,6 +44,8 @@ const ACTION_BADGE_MAP: Record<string, string> = {
   CLAIM_ORDER: "bg-sky-50 text-sky-800 border-sky-200",
   UPDATE_ORDER_STATUS: "bg-[#18181B] text-[#FFB6C1] border-[#18181B]",
   PRINT_LABEL: "bg-purple-50 text-purple-800 border-purple-200",
+  EXPORT_ARCHIVE: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  PURGE_ARCHIVE: "bg-rose-100 text-rose-800 border-rose-300",
 };
 
 function formatWibDateTime(iso: string): string {
