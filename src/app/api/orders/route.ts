@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { OrderChannel, OrderStatus } from "@prisma/client";
 import { deductOrderStockInTx, getOuterBoxFeeSetting } from "@/lib/order-service";
 import { getCurrentUser, getSessionAccessState } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-log";
 import {
   AIR_PILLOW_SKU,
   buildOrderRequirements,
@@ -200,6 +201,16 @@ export async function POST(req: NextRequest) {
       }
 
       return created;
+    });
+
+    await logActivity({
+      actorId: user.id,
+      actorName: user.full_name,
+      actorRole: user.role,
+      action: "CREATE_ORDER",
+      entityType: "ORDER",
+      entityId: order.id,
+      description: `Membuat pesanan ${order.order_number} (${order.edition_name_snapshot} × ${order.quantity}).`,
     });
 
     return NextResponse.json({ order }, { status: 201 });

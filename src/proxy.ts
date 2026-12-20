@@ -9,6 +9,7 @@ const INTERNAL_PREFIXES = [
   "/kalkulator",
   "/audit",
   "/users",
+  "/activity-logs",
   "/orders",
   "/editions",
   "/finance",

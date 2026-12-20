@@ -9,6 +9,7 @@ import {
   revertOrderStockInTx,
 } from "@/lib/order-service";
 import { getSessionAccessState } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-log";
 
 export async function GET(
   _req: NextRequest,
@@ -91,12 +92,30 @@ export async function PATCH(
           { status: 409 }
         );
       }
+      await logActivity({
+        actorId: user.id,
+        actorName: user.full_name,
+        actorRole: user.role,
+        action: "CLAIM_ORDER",
+        entityType: "ORDER",
+        entityId: id,
+        description: `Mengambil tugas packing pesanan ${claimResult.order?.order_number || id}.`,
+      });
       return NextResponse.json({ order: claimResult.order });
     }
 
     // 2. Release Claim ("Lepas Tugas" oleh Packer sendiri / Override "Reset / Lepas Claim" oleh Owner)
     if (body.action === "RELEASE") {
       const released = await releaseOrderClaim(id, user);
+      await logActivity({
+        actorId: user.id,
+        actorName: user.full_name,
+        actorRole: user.role,
+        action: "RELEASE_ORDER",
+        entityType: "ORDER",
+        entityId: id,
+        description: `Melepas klaim pesanan ${released?.order_number || id}.`,
+      });
       return NextResponse.json({ order: released });
     }
 
@@ -195,6 +214,18 @@ export async function PATCH(
       });
     });
 
+    if (updated) {
+      await logActivity({
+        actorId: user.id,
+        actorName: user.full_name,
+        actorRole: user.role,
+        action: "UPDATE_ORDER_STATUS",
+        entityType: "ORDER",
+        entityId: id,
+        description: `Memperbarui pesanan ${updated.order_number} (status: ${updated.status}).`,
+      });
+    }
+
     return NextResponse.json({ order: updated });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal memperbarui status pesanan.";
@@ -218,13 +249,23 @@ export async function DELETE(
 
   const { id } = await context.params;
   try {
-    await prisma.$transaction(async (tx) => {
+    const deletedOrderNumber = await prisma.$transaction(async (tx) => {
       const existing = await tx.order.findUnique({ where: { id } });
       if (!existing) throw new Error("Pesanan tidak ditemukan.");
       if (existing.stock_deducted) {
         await revertOrderStockInTx(tx, id, OrderStatus.CANCELLED);
       }
       await tx.order.delete({ where: { id } });
+      return existing.order_number;
+    });
+    await logActivity({
+      actorId: user.id,
+      actorName: user.full_name,
+      actorRole: user.role,
+      action: "DELETE_ORDER",
+      entityType: "ORDER",
+      entityId: id,
+      description: `Menghapus pesanan ${deletedOrderNumber}.`,
     });
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {

@@ -319,3 +319,20 @@ model WaConversationState {
 
   @@map("wa_conversation_states")
 }
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  actor_id    String
+  actor_name  String
+  actor_role  String
+  action      String
+  entity_type String?
+  entity_id   String?
+  description String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at])
+  @@index([actor_role, created_at])
+  @@index([actor_id])
+  @@map("activity_logs")
+}

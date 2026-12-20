@@ -4,6 +4,7 @@ import { parseShopeeSpreadsheet } from "@/lib/shopee-parser";
 import { OrderChannel, OrderStatus } from "@prisma/client";
 import { deductOrderStockInTx, getOuterBoxFeeSetting } from "@/lib/order-service";
 import { getCurrentUser } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-log";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -137,6 +138,17 @@ export async function POST(req: NextRequest) {
         const msg = err instanceof Error ? err.message : "Error tidak diketahui";
         errors.push(`${orderNumber}: ${msg}`);
       }
+    }
+
+    if (createdCount > 0) {
+      await logActivity({
+        actorId: user.id,
+        actorName: user.full_name,
+        actorRole: user.role,
+        action: "IMPORT_ORDERS",
+        entityType: "ORDER",
+        description: `Mengimpor ${createdCount} pesanan Shopee baru${alreadyExistsCount > 0 ? ` (${alreadyExistsCount} duplikat dilewati)` : ""}.`,
+      });
     }
 
     return NextResponse.json({ createdCount, skippedCount, alreadyExistsCount, errors });

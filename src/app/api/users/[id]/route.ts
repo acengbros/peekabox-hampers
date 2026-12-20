@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getOfficialOwnerIds, hashPassword, verifyPassword } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-log";
 import { UserRole } from "@prisma/client";
 
 export async function PATCH(
@@ -139,6 +140,34 @@ export async function PATCH(
       },
     });
 
+    const action =
+      body.is_active === false
+        ? "DISABLE_PACKER"
+        : body.is_active === true
+          ? "ENABLE_PACKER"
+          : nextExpiresAt
+            ? "EXTEND_PACKER"
+            : "UPDATE_ACCOUNT";
+
+    const description =
+      action === "DISABLE_PACKER"
+        ? `Menonaktifkan akun @${updated.username} (${updated.full_name}).`
+        : action === "ENABLE_PACKER"
+          ? `Mengaktifkan kembali akun @${updated.username} (${updated.full_name}).`
+          : action === "EXTEND_PACKER" && nextExpiresAt
+            ? `Memperpanjang masa aktif @${updated.username} s/d ${nextExpiresAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`
+            : `Memperbarui profil/kredensial akun @${updated.username} (${updated.full_name}).`;
+
+    await logActivity({
+      actorId: current.id,
+      actorName: current.full_name,
+      actorRole: current.role,
+      action,
+      entityType: "USER",
+      entityId: updated.id,
+      description,
+    });
+
     return NextResponse.json({ user: updated });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal memperbarui akun.";
@@ -185,5 +214,14 @@ export async function DELETE(
   }
 
   await prisma.user.delete({ where: { id } });
+  await logActivity({
+    actorId: current.id,
+    actorName: current.full_name,
+    actorRole: current.role,
+    action: "DELETE_PACKER",
+    entityType: "USER",
+    entityId: id,
+    description: `Menghapus / mencabut akses akun @${target.username} (${target.full_name}).`,
+  });
   return NextResponse.json({ deleted: true });
 }

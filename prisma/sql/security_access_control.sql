@@ -85,3 +85,35 @@ CREATE TRIGGER trg_flag_unauthorized_packer
 BEFORE INSERT OR UPDATE OF role, created_by ON public.users
 FOR EACH ROW
 EXECUTE FUNCTION public.flag_unauthorized_packer_account();
+
+-- 4. Tabel Audit / Activity Log (Append-Only: tidak bisa diubah atau dihapus)
+CREATE TABLE IF NOT EXISTS public.activity_logs (
+  id text PRIMARY KEY,
+  actor_id text NOT NULL,
+  actor_name text NOT NULL,
+  actor_role text NOT NULL,
+  action text NOT NULL,
+  entity_type text NULL,
+  entity_id text NULL,
+  description text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS activity_logs_created_at_idx ON public.activity_logs (created_at);
+CREATE INDEX IF NOT EXISTS activity_logs_actor_role_created_at_idx ON public.activity_logs (actor_role, created_at);
+CREATE INDEX IF NOT EXISTS activity_logs_actor_id_idx ON public.activity_logs (actor_id);
+
+CREATE OR REPLACE FUNCTION public.prevent_activity_log_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Log aktivitas bersifat permanen (append-only) dan tidak dapat diubah atau dihapus.';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_activity_log_mutation ON public.activity_logs;
+CREATE TRIGGER trg_prevent_activity_log_mutation
+BEFORE UPDATE OR DELETE ON public.activity_logs
+FOR EACH ROW
+EXECUTE FUNCTION public.prevent_activity_log_mutation();

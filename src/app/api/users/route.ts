@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getOfficialOwnerIds, hashPassword } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-log";
 import { UserRole } from "@prisma/client";
 
 export async function GET() {
@@ -116,6 +117,16 @@ export async function POST(req: NextRequest) {
         flag_reason: true,
         created_at: true,
       },
+    });
+
+    await logActivity({
+      actorId: current.id,
+      actorName: current.full_name,
+      actorRole: current.role,
+      action: "CREATE_PACKER",
+      entityType: "USER",
+      entityId: created.id,
+      description: `Membuat akun Packer @${created.username} (${created.full_name}) aktif s/d ${expiresAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`,
     });
 
     return NextResponse.json({ user: created }, { status: 201 });
