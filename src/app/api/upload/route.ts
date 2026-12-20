@@ -9,9 +9,14 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB batas aman payload
+const MAX_PROOF_BYTES = 3 * 1024 * 1024; // 3 MB khusus bukti transfer
 
-function sanitizeFolder(rawFolder: string | null): "qc" | "editions" {
-  return rawFolder === "editions" ? "editions" : "qc";
+type UploadFolder = "qc" | "editions" | "payment-proofs";
+
+function sanitizeFolder(rawFolder: string | null): UploadFolder {
+  if (rawFolder === "editions") return "editions";
+  if (rawFolder === "payment-proofs") return "payment-proofs";
+  return "qc";
 }
 
 function extFromMime(mime: string): string {
@@ -24,6 +29,7 @@ function extFromMime(mime: string): string {
 async function tryUploadToSupabaseStorage(
   buffer: Buffer,
   contentType: string,
+  bucket: string,
   objectPath: string
 ): Promise<string | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
@@ -35,7 +41,7 @@ async function tryUploadToSupabaseStorage(
   }
 
   try {
-    const uploadUrl = `${supabaseUrl}/storage/v1/object/uploads/${objectPath}`;
+    const uploadUrl = `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`;
     const res = await fetch(uploadUrl, {
       method: "POST",
       headers: {
@@ -51,7 +57,7 @@ async function tryUploadToSupabaseStorage(
       return null;
     }
 
-    return `${supabaseUrl}/storage/v1/object/public/uploads/${objectPath}`;
+    return `${supabaseUrl}/storage/v1/object/public/${bucket}/${objectPath}`;
   } catch {
     return null;
   }
@@ -95,15 +101,41 @@ export async function POST(request: Request) {
     if (buffer.byteLength === 0) {
       return NextResponse.json({ error: "File gambar kosong." }, { status: 400 });
     }
-    if (buffer.byteLength > MAX_UPLOAD_BYTES) {
-      return NextResponse.json({ error: "Ukuran gambar terlalu besar (maksimal 4MB)." }, { status: 400 });
+
+    if (folder === "payment-proofs" && mimeType === "image/gif") {
+      return NextResponse.json(
+        { error: "Bukti transfer harus berupa gambar JPG, PNG, atau WebP." },
+        { status: 400 }
+      );
+    }
+
+    const maxBytes = folder === "payment-proofs" ? MAX_PROOF_BYTES : MAX_UPLOAD_BYTES;
+    if (buffer.byteLength > maxBytes) {
+      return NextResponse.json(
+        {
+          error:
+            folder === "payment-proofs"
+              ? "Ukuran bukti transfer maksimal 3 MB."
+              : "Ukuran gambar terlalu besar (maksimal 4MB).",
+        },
+        { status: 400 }
+      );
     }
 
     const ext = extFromMime(mimeType);
-    const objectPath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const bucket = folder === "payment-proofs" ? "payment-proofs" : "uploads";
+    const objectPath =
+      folder === "payment-proofs"
+        ? `proof-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+        : `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-    // Jika Supabase Storage dikonfigurasi, simpan ke bucket `uploads`
-    const supabasePublicUrl = await tryUploadToSupabaseStorage(buffer, mimeType, objectPath);
+    // Jika Supabase Storage dikonfigurasi, simpan ke bucket terkait
+    const supabasePublicUrl = await tryUploadToSupabaseStorage(
+      buffer,
+      mimeType,
+      bucket,
+      objectPath
+    );
     if (supabasePublicUrl) {
       return NextResponse.json({ url: supabasePublicUrl, storage: "supabase" });
     }

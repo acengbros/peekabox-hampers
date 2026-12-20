@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { OrderChannel, OrderStatus } from "@prisma/client";
+import { OrderChannel, OrderStatus, PaymentStatus } from "@prisma/client";
 import { getOuterBoxFeeSetting } from "@/lib/order-service";
 import { formatRupiah } from "@/lib/bom";
 import { BRAND_SLOGAN, resolveStoreName } from "@/lib/brand";
+
+function sanitizePaymentProofUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("data:image/")
+  ) {
+    return trimmed;
+  }
+  return null;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +31,7 @@ export async function POST(req: NextRequest) {
     const shippingAddress = String(body.shipping_address || "").trim();
     const wishCardText = String(body.wish_card_text || "").trim();
     const specialNote = String(body.special_note || "").trim();
+    const paymentProofUrl = sanitizePaymentProofUrl(body.payment_proof_url);
 
     if (!editionSlug || !senderName || !recipientName) {
       return NextResponse.json(
@@ -38,11 +53,14 @@ export async function POST(req: NextRequest) {
         1000 + Math.random() * 9000
       )}`;
 
+      // Server selalu mengunci pesanan publik ke PENDING_PAYMENT + PENDING_VERIFICATION
       const order = await tx.order.create({
         data: {
           order_number: orderNumber,
           channel: OrderChannel.WHATSAPP_WEB,
           status: OrderStatus.PENDING_PAYMENT,
+          payment_status: PaymentStatus.PENDING_VERIFICATION,
+          payment_proof_url: paymentProofUrl,
           edition_id: edition.id,
           edition_name_snapshot: edition.name,
           quantity,
@@ -78,8 +96,9 @@ export async function POST(req: NextRequest) {
       result.order.recipient_phone ? `• HP Penerima: ${result.order.recipient_phone}` : null,
       result.order.shipping_address ? `• Alamat: ${result.order.shipping_address}` : null,
       result.order.wish_card_text ? `• Wish Card: "${result.order.wish_card_text}"` : null,
+      `• Bukti Transfer: ${paymentProofUrl ? "Sudah diunggah di form web" : "Akan dikirim di chat ini"}`,
       ``,
-      `Mohon info rekening/QRIS untuk pembayaran ya kak! (${result.storeName} — ${BRAND_SLOGAN})`,
+      `Pesanan diterima dan menunggu verifikasi mutasi. Butuh bantuan langsung atau request khusus? Ketik \`Chat Admin\` di WhatsApp untuk terhubung dengan tim kami. (${result.storeName} — ${BRAND_SLOGAN})`,
     ]
       .filter(Boolean)
       .join("\n");

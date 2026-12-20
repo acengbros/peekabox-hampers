@@ -28,6 +28,9 @@ import {
   Wallet,
   PiggyBank,
   Boxes,
+  Image as ImageIcon,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 import { formatQty, formatRupiah } from "@/lib/bom";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
@@ -63,6 +66,11 @@ export interface OrderDTO {
   buyer_notes: string | null;
   special_note: string | null;
   qc_photo_url: string | null;
+  payment_proof_url?: string | null;
+  payment_status?: "PENDING_VERIFICATION" | "APPROVED" | "REJECTED";
+  payment_reviewed_by?: string | null;
+  payment_reviewed_at?: string | null;
+  payment_reject_reason?: string | null;
   deadline_at: string | null;
   is_printed: boolean;
   stock_deducted: boolean;
@@ -162,6 +170,9 @@ export default function OrdersClient({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [proofLightboxOrder, setProofLightboxOrder] = useState<OrderDTO | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<OrderDTO | null>(null);
+  const [rejectReason, setRejectReason] = useState("Dana belum masuk mutasi / bukti tidak jelas");
 
   // Manual Order Modal
   const [manualOpen, setManualOpen] = useState(false);
@@ -444,6 +455,13 @@ export default function OrdersClient({
 
   const filteredOrders = orders.filter((o) => {
     if (statusFilter === "ALL") return true;
+    if (statusFilter === "PENDING_VERIFICATION") {
+      return (
+        o.payment_status === "PENDING_VERIFICATION" &&
+        o.status !== "CANCELLED" &&
+        o.status !== "RETURNED"
+      );
+    }
     if (statusFilter === "UNPRINTED") return !o.is_printed && o.status !== "CANCELLED" && o.status !== "RETURNED";
     if (statusFilter === "CANCEL_RETURN") return o.status === "CANCELLED" || o.status === "RETURNED";
     return o.status === statusFilter;
@@ -482,6 +500,44 @@ export default function OrdersClient({
   const needAssemblyCount = orders.filter((o) => o.status === "NEED_ASSEMBLY").length;
   const inProgressCount = orders.filter((o) => o.status === "IN_PROGRESS").length;
   const readyToShipCount = orders.filter((o) => o.status === "READY_TO_SHIP").length;
+  const pendingVerificationCount = orders.filter(
+    (o) =>
+      o.payment_status === "PENDING_VERIFICATION" &&
+      o.status !== "CANCELLED" &&
+      o.status !== "RETURNED"
+  ).length;
+
+  async function handleReviewPayment(
+    order: OrderDTO,
+    decision: "APPROVE" | "REJECT",
+    reason?: string
+  ) {
+    setBusyId(order.id);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await fetch(`/api/orders/${order.id}/review-payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, reason }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memverifikasi pembayaran.");
+
+      setProofLightboxOrder(null);
+      setRejectTarget(null);
+      setInfoMsg(
+        decision === "APPROVE"
+          ? `Pembayaran ${order.order_number} disetujui (Lunas) & pesanan masuk antrean Siap Packing!`
+          : `Pembayaran ${order.order_number} ditolak (${reason}).`
+      );
+      await refreshOrders();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Gagal memproses verifikasi.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function markPrinted(ids: string[]) {
     if (ids.length === 0) return;
@@ -696,6 +752,10 @@ export default function OrdersClient({
           {[
             { key: "ALL", label: `Semua (${orders.length})` },
             {
+              key: "PENDING_VERIFICATION",
+              label: `Menunggu Verifikasi (${pendingVerificationCount})`,
+            },
+            {
               key: "NEED_ASSEMBLY",
               label: `Antrean (${needAssemblyCount})`,
             },
@@ -850,6 +910,24 @@ export default function OrdersClient({
                           Belum Dicetak
                         </span>
                       )}
+                      {order.payment_status === "PENDING_VERIFICATION" &&
+                        order.status !== "CANCELLED" &&
+                        order.status !== "RETURNED" && (
+                          <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                            Menunggu Verifikasi
+                          </span>
+                        )}
+                      {order.payment_status === "REJECTED" && (
+                        <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-300">
+                          Pembayaran Ditolak
+                        </span>
+                      )}
+                      {order.payment_status === "APPROVED" &&
+                        (order.channel === "WHATSAPP_WEB" || order.payment_proof_url) && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <ShieldCheck className="w-3 h-3" /> Pembayaran Lunas
+                          </span>
+                        )}
                       {order.status === "IN_PROGRESS" && (order.claimed_by_username || order.claimed_by_name) && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                           <UserCheck className="w-3 h-3" />
@@ -899,12 +977,28 @@ export default function OrdersClient({
                       </p>
                     )}
 
+                    {order.payment_status === "REJECTED" && order.payment_reject_reason && (
+                      <p className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 inline-block">
+                        Alasan Penolakan: {order.payment_reject_reason}
+                      </p>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       {order.deadline_at && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF5F8] border border-[#FAD1DE] text-[#18181B]">
                           <Flame className="w-3 h-3 text-[#FF85A2]" />
                           Batas Kirim: {new Date(order.deadline_at).toLocaleDateString("id-ID")}
                         </span>
+                      )}
+                      {order.payment_proof_url && (
+                        <button
+                          type="button"
+                          onClick={() => setProofLightboxOrder(order)}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#18181B] text-[#FFB6C1] hover:bg-black transition"
+                        >
+                          <ImageIcon className="w-3 h-3" />
+                          Lihat Bukti Transfer
+                        </button>
                       )}
                       {order.qc_photo_url && (
                         <a
@@ -952,7 +1046,37 @@ export default function OrdersClient({
                     Slip A6
                   </Link>
 
-                  {order.status === "PENDING_PAYMENT" && (
+                  {(order.payment_status === "PENDING_VERIFICATION" ||
+                    order.payment_status === "REJECTED") &&
+                    order.status !== "CANCELLED" &&
+                    order.status !== "RETURNED" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busyId === order.id}
+                          onClick={() => handleReviewPayment(order, "APPROVE")}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181B] text-[#FFB6C1] text-xs font-bold hover:bg-black disabled:opacity-50"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          Approve Pembayaran (Lunas)
+                        </button>
+                        {order.payment_status === "PENDING_VERIFICATION" && (
+                          <button
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => {
+                              setRejectTarget(order);
+                              setRejectReason("Dana belum masuk mutasi / bukti tidak jelas");
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold disabled:opacity-50"
+                          >
+                            Tolak Pembayaran
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                  {order.status === "PENDING_PAYMENT" && order.payment_status === "APPROVED" && (
                     <button
                       disabled={busyId === order.id}
                       onClick={() => transitionStatus(order.id, "NEED_ASSEMBLY")}
@@ -1624,6 +1748,142 @@ export default function OrdersClient({
                 className="px-5 py-2 rounded-xl bg-[#18181B] text-[#FFB6C1] text-sm font-bold disabled:opacity-50"
               >
                 {busyId === returnTarget.id ? "Memproses..." : "Konfirmasi & Proses Stok"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal: Preview Bukti Transfer + Approve / Tolak */}
+      {proofLightboxOrder && proofLightboxOrder.payment_proof_url && (
+        <div
+          onClick={() => setProofLightboxOrder(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl border border-[#FAD1DE] max-w-lg w-full p-5 space-y-4 shadow-soft-elevated"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-base text-[#18181B]">
+                  Bukti Transfer • {proofLightboxOrder.order_number}
+                </h3>
+                <p className="text-xs text-zinc-500">
+                  {proofLightboxOrder.sender_name} → {proofLightboxOrder.recipient_name} •{" "}
+                  <strong>{formatRupiah(proofLightboxOrder.total_price || 0)}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProofLightboxOrder(null)}
+                className="w-8 h-8 rounded-full bg-[#FFF5F8] hover:bg-[#FFEBF0] flex items-center justify-center text-zinc-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] overflow-hidden max-h-[60dvh] flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={proofLightboxOrder.payment_proof_url}
+                alt={`Bukti transfer ${proofLightboxOrder.order_number}`}
+                className="max-h-[60dvh] w-auto object-contain"
+              />
+            </div>
+
+            {(proofLightboxOrder.payment_status === "PENDING_VERIFICATION" ||
+              proofLightboxOrder.payment_status === "REJECTED") && (
+              <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-[#FAD1DE]">
+                {proofLightboxOrder.payment_status === "PENDING_VERIFICATION" && (
+                  <button
+                    type="button"
+                    disabled={busyId === proofLightboxOrder.id}
+                    onClick={() => {
+                      const target = proofLightboxOrder;
+                      setProofLightboxOrder(null);
+                      setRejectTarget(target);
+                      setRejectReason("Dana belum masuk mutasi / bukti tidak jelas");
+                    }}
+                    className="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100"
+                  >
+                    Tolak Pembayaran
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busyId === proofLightboxOrder.id}
+                  onClick={() => handleReviewPayment(proofLightboxOrder, "APPROVE")}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#18181B] text-[#FFB6C1] text-xs font-bold hover:bg-black disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  Approve Pembayaran (Lunas)
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tolak Pembayaran */}
+      {rejectTarget && (
+        <div
+          onClick={() => setRejectTarget(null)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl border border-[#FAD1DE] max-w-md w-full p-6 space-y-4 shadow-soft-elevated"
+          >
+            <div>
+              <h3 className="font-extrabold text-base text-[#18181B]">
+                Tolak Pembayaran • {rejectTarget.order_number}
+              </h3>
+              <p className="text-xs text-zinc-500 mt-1">
+                Masukkan alasan penolakan (pesanan tidak akan masuk ke antrean Tim Packer).
+              </p>
+            </div>
+
+            <input
+              required
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Misal: Dana belum masuk mutasi / bukti tidak jelas"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+            />
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                "Dana belum masuk mutasi / bukti tidak jelas",
+                "Nominal transfer tidak sesuai tagihan",
+                "Bukti transfer terpotong / buram",
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setRejectReason(preset)}
+                  className="px-2.5 py-1 rounded-full bg-[#FFF5F8] border border-[#FAD1DE] text-[11px] font-semibold text-zinc-700 hover:border-[#FF85A2]"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#FAD1DE]">
+              <button
+                type="button"
+                onClick={() => setRejectTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#FAD1DE] text-xs font-semibold text-zinc-600"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={busyId === rejectTarget.id || !rejectReason.trim()}
+                onClick={() => handleReviewPayment(rejectTarget, "REJECT", rejectReason.trim())}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-50"
+              >
+                {busyId === rejectTarget.id ? "Memproses..." : "Tolak Pembayaran"}
               </button>
             </div>
           </div>

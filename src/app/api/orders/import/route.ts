@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseShopeeSpreadsheet } from "@/lib/shopee-parser";
-import { OrderChannel, OrderStatus } from "@prisma/client";
+import { OrderChannel, OrderStatus, PaymentStatus } from "@prisma/client";
 import { deductOrderStockInTx, getOuterBoxFeeSetting } from "@/lib/order-service";
 import { getCurrentUser } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
@@ -126,6 +126,13 @@ export async function POST(req: NextRequest) {
               wish_card_text: row.buyer_notes ? String(row.buyer_notes) : null,
               buyer_notes: row.buyer_notes ? String(row.buyer_notes) : null,
               special_note: row.special_note ? String(row.special_note) : null,
+              payment_status:
+                targetStatus === OrderStatus.NEED_ASSEMBLY
+                  ? PaymentStatus.APPROVED
+                  : PaymentStatus.PENDING_VERIFICATION,
+              ...(targetStatus === OrderStatus.NEED_ASSEMBLY
+                ? { payment_reviewed_by: user.id, payment_reviewed_at: new Date() }
+                : {}),
             },
           });
 

@@ -1,4 +1,4 @@
-import { Prisma, OrderStatus } from "@prisma/client";
+import { Prisma, OrderStatus, PaymentStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 import {
   AIR_PILLOW_SKU,
@@ -128,6 +128,7 @@ export async function claimOrderAtomic(orderId: string, packerUser: SessionUser)
     where: {
       id: orderId,
       status: OrderStatus.NEED_ASSEMBLY,
+      payment_status: PaymentStatus.APPROVED,
       claimed_by_id: null,
     },
     data: {
@@ -189,6 +190,9 @@ export async function completePackingInTx(
   });
 
   if (!order) throw new Error("Pesanan tidak ditemukan.");
+  if (order.payment_status !== PaymentStatus.APPROVED) {
+    throw new Error("Pembayaran pesanan belum diverifikasi / disetujui oleh Owner.");
+  }
 
   if (
     packerUser.role === "PACKER" &&
@@ -262,6 +266,9 @@ export async function revertOrderStockInTx(
 ) {
   const order = await tx.order.findUnique({ where: { id: orderId } });
   if (!order) throw new Error("Pesanan tidak ditemukan.");
+  if (order.payment_status !== PaymentStatus.APPROVED) {
+    throw new Error("Pembayaran pesanan belum diverifikasi / disetujui oleh Owner.");
+  }
 
   const isPackedOrShipped =
     order.status === OrderStatus.READY_TO_SHIP || order.status === OrderStatus.SHIPPED;

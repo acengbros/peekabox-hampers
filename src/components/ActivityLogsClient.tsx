@@ -39,6 +39,8 @@ const ACTION_BADGE_MAP: Record<string, string> = {
   DISABLE_PACKER: "bg-amber-50 text-amber-800 border-amber-200",
   DELETE_PACKER: "bg-red-100 text-red-800 border-red-300",
   DELETE_ORDER: "bg-red-100 text-red-800 border-red-300",
+  APPROVE_PAYMENT: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  REJECT_PAYMENT: "bg-red-100 text-red-800 border-red-300",
   CLAIM_ORDER: "bg-sky-50 text-sky-800 border-sky-200",
   UPDATE_ORDER_STATUS: "bg-[#18181B] text-[#FFB6C1] border-[#18181B]",
   PRINT_LABEL: "bg-purple-50 text-purple-800 border-purple-200",

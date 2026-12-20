@@ -15,9 +15,12 @@ import {
   Copy,
   Check,
   Wallet,
+  Upload,
+  X,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { BRAND_SLOGAN, DEFAULT_PAYMENT_INFO } from "@/lib/brand";
+import { compressImageToUpload } from "@/lib/image-compress";
 
 interface EditionPublicOption {
   id: string;
@@ -113,15 +116,50 @@ export default function PublicOrderForm({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedPayment, setCopiedPayment] = useState(false);
+  const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<{
     order_number: string;
     total_price: number;
     whatsappUrl: string;
+    hasProof: boolean;
   } | null>(null);
 
   const selectedEdition = editions.find((e) => e.slug === selectedSlug) || initialEd;
   const totalPrice =
     (selectedEdition?.selling_price || 0) * quantity + (useOuterBox ? outerBoxFee * quantity : 0);
+
+  async function handleProofFileChange(file: File | null) {
+    if (!file) return;
+    setProofError(null);
+    const allowed = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+    if (!allowed.has(file.type.toLowerCase())) {
+      setProofError("Format bukti transfer harus JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setProofError("Ukuran screenshot bukti transfer maksimal 3 MB.");
+      return;
+    }
+
+    setUploadingProof(true);
+    try {
+      const compressed = await compressImageToUpload(file, 1000, 0.8);
+      const res = await fetch("/api/upload?folder=payment-proofs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl: compressed.dataUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal mengunggah bukti transfer.");
+      setPaymentProofUrl(data.url);
+    } catch (err: unknown) {
+      setProofError(err instanceof Error ? err.message : "Gagal mengunggah bukti transfer.");
+    } finally {
+      setUploadingProof(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -143,6 +181,7 @@ export default function PublicOrderForm({
           shipping_address: shippingAddress,
           wish_card_text: wishCardText,
           special_note: specialNote,
+          payment_proof_url: paymentProofUrl,
         }),
       });
       const data = await res.json();
@@ -152,6 +191,7 @@ export default function PublicOrderForm({
         order_number: data.order.order_number,
         total_price: data.order.total_price,
         whatsappUrl: data.whatsappUrl,
+        hasProof: Boolean(paymentProofUrl),
       });
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Terjadi kesalahan.");
@@ -404,10 +444,14 @@ export default function PublicOrderForm({
                 </div>
               </div>
 
-              <p className="text-xs text-zinc-600">
-                Klik tombol di bawah untuk mengirim rincian pesanan &amp; bukti transfer ke WhatsApp
-                Admin <strong>{storeName}</strong> ({BRAND_SLOGAN}).
-              </p>
+              <div className="p-3.5 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] text-xs text-zinc-700 leading-relaxed">
+                Pesanan diterima dan <strong>menunggu verifikasi mutasi</strong>. Butuh bantuan
+                langsung atau request khusus? Ketik{" "}
+                <code className="px-1.5 py-0.5 rounded-md bg-[#141414] text-[#FFB6C1] font-bold">
+                  Chat Admin
+                </code>{" "}
+                di WhatsApp untuk terhubung dengan tim kami.
+              </div>
 
               <a
                 href={submitted.whatsappUrl}
@@ -637,6 +681,87 @@ export default function PublicOrderForm({
                 </div>
               </div>
 
+              {/* Blok 4: Upload Screenshot Bukti Transfer */}
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-xs font-black uppercase tracking-wider text-zinc-700">
+                    Screenshot Bukti Transfer (JPG / PNG / WebP, Maks 3 MB)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(paymentInfo);
+                      setCopiedPayment(true);
+                      setTimeout(() => setCopiedPayment(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF5F8] border border-[#FAD1DE] text-[11px] font-bold text-[#141414] hover:bg-[#FFEBF0]"
+                  >
+                    {copiedPayment ? (
+                      <>
+                        <Check className="w-3 h-3" /> Rekening Disalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" /> Salin Info Rekening
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#FFF5F8]/90 border border-[#FAD1DE]/70 text-xs text-zinc-700 whitespace-pre-wrap leading-relaxed">
+                  {paymentInfo}
+                </div>
+
+                {proofError && (
+                  <p className="text-xs font-semibold text-red-600">{proofError}</p>
+                )}
+
+                {paymentProofUrl ? (
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FFF5F8] border border-[#FF85A2]/60">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={paymentProofUrl}
+                      alt="Preview bukti transfer"
+                      className="w-16 h-16 rounded-xl object-cover border border-[#FAD1DE] shrink-0"
+                    />
+                    <div className="flex-1 min-w-0 text-xs">
+                      <p className="font-bold text-[#141414]">Bukti transfer siap dikirim</p>
+                      <p className="text-zinc-500">
+                        Menunggu verifikasi mutasi oleh Owner setelah submit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentProofUrl(null)}
+                      aria-label="Hapus bukti transfer"
+                      className="w-8 h-8 rounded-full bg-white border border-[#FAD1DE] flex items-center justify-center text-zinc-600 hover:text-red-600 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-[#FF85A2] bg-[#FFF5F8]/70 hover:bg-[#FFEBF0] cursor-pointer text-xs font-bold text-[#141414] transition">
+                    <Upload className="w-4 h-4 text-[#D81B60]" />
+                    <span>
+                      {uploadingProof
+                        ? "Mengunggah bukti transfer..."
+                        : "Pilih Screenshot Bukti Transfer (Opsional / Langsung Bayar)"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploadingProof}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        handleProofFileChange(f);
+                        e.target.value = "";
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+                )}
+              </div>
+
               {/* Total & Submit CTA */}
               <div className="bg-white/85 backdrop-blur-sm rounded-2xl p-5 shadow-soft-pink border border-[#FAD1DE]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -647,7 +772,7 @@ export default function PublicOrderForm({
                 </div>
                 <button
                   type="submit"
-                  disabled={submitting || !selectedEdition}
+                  disabled={submitting || uploadingProof || !selectedEdition}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#141414] via-[#221a1e] to-[#D81B60]/90 text-[#FFF5F8] font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all duration-300 ease-silky shadow-soft-pink disabled:opacity-50"
                 >
                   <MessageCircle className="w-4 h-4" />

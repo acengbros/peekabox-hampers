@@ -322,7 +322,7 @@ function buildNaturalWaFallback(params: {
 
   if (m.includes("order") || m.includes("pesan") || m.includes("beli") || m.includes("checkout") || m.includes("link")) {
     if (firstEdition) {
-      return `Boleh banget kak! Kakak bisa langsung isi detail pengirim, penerima, dan kartu ucapannya lewat ${base}/order/${firstEdition.slug} ya. Nanti kalau mau tambah kardus pelapis luar tinggal centang opsinya (+${formatRupiah(params.ctx.outerBoxFee)}).`;
+      return `Boleh banget kak! Silakan isi form pesanannya & unggah screenshot bukti transfer di ${base}/order/${firstEdition.slug} ya (statusnya menunggu verifikasi mutasi Owner). Kalau butuh bantuan langsung atau request khusus, cukup ketik "Chat Admin" di sini ya kak!`;
     }
   }
 
@@ -393,6 +393,32 @@ export async function replyAsPeekaMinWa(params: {
     };
   }
 
+  // Handoff otomatis saat pembeli mengetik "Chat Admin"
+  const wantsHumanAdmin = /\bchat\s+admin\b/i.test(incomingMessage);
+  if (wantsHumanAdmin) {
+    const handoffReply = `Siap kak! Pesan kakak sudah kami sambungkan ke admin manusia ${ctx.storeName}. Silakan tulis pertanyaan atau request khususnya di sini ya, tim kami akan segera membalas 😊`;
+    const pauseUntil = new Date(Date.now() + 60 * 60 * 1000);
+    if (!params.forceEnabled && senderPhone !== SIMULATOR_PHONE) {
+      await setWaPausedUntil(senderPhone, pauseUntil);
+    }
+    await prisma.waChatHistory.create({
+      data: { sender_phone: senderPhone, role: "user", message: incomingMessage },
+    });
+    await prisma.waChatHistory.create({
+      data: { sender_phone: senderPhone, role: "assistant", message: handoffReply },
+    });
+    return {
+      replied: true,
+      disabled: false,
+      paused: false,
+      pausedUntil: pauseUntil.toISOString(),
+      sender: senderPhone,
+      reply: handoffReply,
+      usedAi: false,
+      notice: "Handoff ke admin manusia aktif (bot PeekaMin dijeda 60 menit).",
+    };
+  }
+
   const history: ChatTurn[] = [...recentDesc]
     .reverse()
     .map((row) => ({
@@ -419,8 +445,9 @@ ATURAN GAYA BICARA (WAJIB DIPATUHI):
 2. DILARANG menggunakan template kaku, pembuka bertele-tele, atau daftar berpoin-poin panjang kecuali pembeli meminta daftar lengkap.
 3. Balas SINGKAT, PADAT, dan MENGALIR dalam 1–3 kalimat singkat yang langsung menjawab pertanyaan atau konteks obrolan sebelumnya.
 4. Jangan menempelkan link order atau link cek resi di setiap balasan. HANYA berikan link form order (/order/[slug]) jika pembeli menanyakan cara pesan atau bilang mau order, dan HANYA berikan link lacak (${origin}/cek-pesanan) jika pembeli menanyakan status paket atau nomor resi.
-5. Gunakan HANYA data katalog, stok, dan harga nyata di bawah ini. Jangan pernah mengarang produk, diskon, atau stok palsu.
-6. Tentang proteksi pengiriman: standar paket sudah memakai pelindung dalam & bubble wrap luar; pembeli bisa memilih tambahan Kardus Pelapis Luar (+${formatRupiah(ctx.outerBoxFee)}) saat checkout.
+5. Setiap mengarahkan pemesanan/pembayaran WA, sampaikan agar pembeli mengunggah screenshot bukti transfer di form order atau mengirimkannya di chat (pesanan berstatus menunggu verifikasi mutasi Owner), dan beri tahu bahwa pembeli dapat mengetik "Chat Admin" kapan saja jika ingin bicara langsung dengan admin manusia.
+6. Gunakan HANYA data katalog, stok, dan harga nyata di bawah ini. Jangan pernah mengarang produk, diskon, atau stok palsu.
+7. Tentang proteksi pengiriman: standar paket sudah memakai pelindung dalam & bubble wrap luar; pembeli bisa memilih tambahan Kardus Pelapis Luar (+${formatRupiah(ctx.outerBoxFee)}) saat checkout.
 
 INFO TOKO TAMBAHAN:
 ${ctx.waStoreInfo}

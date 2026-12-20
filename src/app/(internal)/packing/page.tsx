@@ -7,7 +7,7 @@ import {
   OUTER_BOX_SKU,
   OUTER_BUBBLE_SKU,
 } from "@/lib/bom";
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus } from "@prisma/client";
 import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import PackerTodoView, { PackerAccessBlockedCard } from "@/components/PackerTodoView";
@@ -29,6 +29,7 @@ export default async function PackingPage() {
     prisma.rawMaterial.findUnique({ where: { sku_code: AIR_PILLOW_SKU } }),
     prisma.order.findMany({
       where: {
+        payment_status: PaymentStatus.APPROVED,
         OR: [
           { status: OrderStatus.NEED_ASSEMBLY, claimed_by_id: null },
           { status: OrderStatus.IN_PROGRESS, claimed_by_id: user.id },

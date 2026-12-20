@@ -41,6 +41,12 @@ enum OrderStatus {
   RETURNED
 }
 
+enum PaymentStatus {
+  PENDING_VERIFICATION
+  APPROVED
+  REJECTED
+}
+
 model User {
   id            String    @id @default(cuid())
   username      String    @unique
@@ -162,6 +168,11 @@ model Order {
   buyer_notes           String?
   special_note          String?
   qc_photo_url          String?
+  payment_proof_url     String?
+  payment_status        PaymentStatus @default(PENDING_VERIFICATION)
+  payment_reviewed_by   String?
+  payment_reviewed_at   DateTime?     @db.Timestamptz(6)
+  payment_reject_reason String?
   is_printed            Boolean      @default(false)
   stock_deducted        Boolean      @default(false)
   deadline_at           DateTime?

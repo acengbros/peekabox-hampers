@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { OrderChannel, OrderStatus } from "@prisma/client";
+import { OrderChannel, OrderStatus, PaymentStatus } from "@prisma/client";
 import { deductOrderStockInTx, getOuterBoxFeeSetting } from "@/lib/order-service";
 import { getCurrentUser, getSessionAccessState } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
     prisma.order.findMany({
       where: !owner
         ? {
+            payment_status: PaymentStatus.APPROVED,
             OR: [
               { status: OrderStatus.NEED_ASSEMBLY, claimed_by_id: null },
               { status: OrderStatus.IN_PROGRESS, claimed_by_id: user.id },
@@ -99,6 +100,11 @@ export async function GET(req: NextRequest) {
       buyer_notes: o.buyer_notes,
       special_note: o.special_note,
       qc_photo_url: o.qc_photo_url,
+      payment_proof_url: owner ? o.payment_proof_url : null,
+      payment_status: o.payment_status,
+      payment_reviewed_by: owner ? o.payment_reviewed_by : null,
+      payment_reviewed_at: owner ? o.payment_reviewed_at : null,
+      payment_reject_reason: owner ? o.payment_reject_reason : null,
       is_printed: o.is_printed,
       stock_deducted: o.stock_deducted,
       deadline_at: o.deadline_at,
@@ -193,6 +199,13 @@ export async function POST(req: NextRequest) {
           buyer_notes: body.buyer_notes ? String(body.buyer_notes).trim() : null,
           special_note: body.special_note ? String(body.special_note).trim() : null,
           deadline_at: body.deadline_at ? new Date(body.deadline_at) : null,
+          payment_status:
+            initialStatus === OrderStatus.NEED_ASSEMBLY
+              ? PaymentStatus.APPROVED
+              : PaymentStatus.PENDING_VERIFICATION,
+          ...(initialStatus === OrderStatus.NEED_ASSEMBLY
+            ? { payment_reviewed_by: user.id, payment_reviewed_at: new Date() }
+            : {}),
         },
       });
 
