@@ -28,6 +28,13 @@ interface StorageStatusData {
   screenshotLimitMb: number;
   screenshotPercent: number;
   bucketConfigured: boolean;
+  bucketExists?: boolean;
+  storageError?: string | null;
+  envStatus?: {
+    hasSupabaseUrl: boolean;
+    hasServiceRoleKey: boolean;
+    hasAnonKey: boolean;
+  };
 }
 
 interface PurgeResult {
@@ -423,11 +430,43 @@ export default function ArchiveClient({
                   }}
                 />
               </div>
-              {!status.bucketConfigured && (
-                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
-                  Info: <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> belum
-                  terpasang di <code className="font-mono">.env</code>; metrik saat
-                  ini menghitung bukti transfer Base64 di DB.
+              {(!status.bucketConfigured || status.storageError) && (
+                <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">
+                  {status.envStatus &&
+                  (!status.envStatus.hasSupabaseUrl ||
+                    !status.envStatus.hasServiceRoleKey) ? (
+                    <>
+                      Env runtime belum terbaca (
+                      <code className="font-mono">
+                        NEXT_PUBLIC_SUPABASE_URL
+                      </code>
+                      :{" "}
+                      <strong>
+                        {status.envStatus.hasSupabaseUrl ? "OK" : "KOSONG"}
+                      </strong>
+                      ,{" "}
+                      <code className="font-mono">
+                        SUPABASE_SERVICE_ROLE_KEY
+                      </code>
+                      :{" "}
+                      <strong>
+                        {status.envStatus.hasServiceRoleKey ? "OK" : "KOSONG"}
+                      </strong>
+                      ). Pastikan sudah ada di <code className="font-mono">.env</code>{" "}
+                      lalu restart <code className="font-mono">npm run dev</code>; metrik
+                      saat ini menghitung Base64 di DB.
+                    </>
+                  ) : status.storageError ? (
+                    <>
+                      Info Supabase Storage: <strong>{status.storageError}</strong>{" "}
+                      (Metrik saat ini menghitung bukti Base64 di DB.)
+                    </>
+                  ) : (
+                    <>
+                      Bucket <code className="font-mono">payment-proofs</code> belum
+                      dapat diakses; metrik saat ini menghitung bukti Base64 di DB.
+                    </>
+                  )}
                 </p>
               )}
             </>
