@@ -203,18 +203,17 @@ export default function UsersClient({ currentUserId, initialUsers }: Props) {
               {editingUser ? `Edit Akun @${editingUser.username}` : "Buat Akun Baru"}
             </h3>
             <form onSubmit={submitUser} className="space-y-3.5 text-sm">
-              {!editingUser && (
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Username Login</label>
-                  <input
-                    required
-                    value={form.username}
-                    onChange={(e) => setForm({ ...form, username: e.target.value })}
-                    placeholder="misal: packer3"
-                    className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
-                  />
-                </div>
-              )}
+              <div>
+                <label className="block text-xs font-semibold mb-1">Username Login</label>
+                <input
+                  required
+                  minLength={3}
+                  value={form.username}
+                  onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
+                  placeholder="misal: packer3"
+                  className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
+                />
+              </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">Nama Lengkap Staf</label>
                 <input

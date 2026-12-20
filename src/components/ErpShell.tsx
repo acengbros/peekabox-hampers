@@ -16,6 +16,9 @@ import {
   PackageCheck,
   Calculator,
   Sparkles,
+  Settings,
+  KeyRound,
+  CheckCircle2,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
@@ -59,8 +62,59 @@ export default function ErpShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [acctFullName, setAcctFullName] = useState(user.full_name);
+  const [acctUsername, setAcctUsername] = useState(user.username);
+  const [acctCurrentPassword, setAcctCurrentPassword] = useState("");
+  const [acctNewPassword, setAcctNewPassword] = useState("");
+  const [acctSaving, setAcctSaving] = useState(false);
+  const [acctError, setAcctError] = useState<string | null>(null);
+  const [acctSuccess, setAcctSuccess] = useState<string | null>(null);
 
   const navItems = user.role === "OWNER" ? OWNER_NAV : PACKER_NAV;
+
+  function openAccountModal() {
+    setAcctFullName(user.full_name);
+    setAcctUsername(user.username);
+    setAcctCurrentPassword("");
+    setAcctNewPassword("");
+    setAcctError(null);
+    setAcctSuccess(null);
+    setAccountOpen(true);
+  }
+
+  async function handleSaveAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setAcctError(null);
+    setAcctSuccess(null);
+    setAcctSaving(true);
+    try {
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: acctFullName,
+          username: acctUsername,
+          password: acctNewPassword || undefined,
+          current_password: acctCurrentPassword,
+          require_current_password: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAcctError(data.error || "Gagal menyimpan pengaturan akun.");
+        return;
+      }
+      setAcctSuccess("Akun berhasil diperbarui! Perubahan langsung aktif.");
+      setAcctCurrentPassword("");
+      setAcctNewPassword("");
+      router.refresh();
+    } catch {
+      setAcctError("Terjadi kesalahan jaringan.");
+    } finally {
+      setAcctSaving(false);
+    }
+  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -186,20 +240,33 @@ export default function ErpShell({
 
         {/* User Session Card + Logout */}
         <div className="mt-6 pt-5 border-t border-white/[0.08] space-y-3">
-          <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#FFB6C1] text-[#141414] flex items-center justify-center shrink-0">
-              {user.role === "OWNER" ? (
-                <ShieldCheck className="w-4 h-4" />
-              ) : (
-                <PackageCheck className="w-4 h-4" />
-              )}
+          <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#FFB6C1] text-[#141414] flex items-center justify-center shrink-0">
+                {user.role === "OWNER" ? (
+                  <ShieldCheck className="w-4 h-4" />
+                ) : (
+                  <PackageCheck className="w-4 h-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">{user.full_name}</p>
+                <p className="text-[11px] text-[#FFB6C1] truncate">
+                  @{user.username} • {user.role}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-white truncate">{user.full_name}</p>
-              <p className="text-[11px] text-[#FFB6C1] truncate">
-                @{user.username} • {user.role}
-              </p>
-            </div>
+            {user.role === "OWNER" && (
+              <button
+                type="button"
+                onClick={openAccountModal}
+                title="Pengaturan Akun"
+                aria-label="Pengaturan Akun"
+                className="p-1.5 rounded-xl bg-white/[0.06] hover:bg-[#FF85A2] text-zinc-300 hover:text-[#141414] border border-white/[0.08] transition-all duration-200 ease-silky shrink-0"
+              >
+                <Settings className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <button
@@ -218,6 +285,128 @@ export default function ErpShell({
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-peekaboox-fade-in">
         {children}
       </main>
+
+      {/* Modal Pengaturan Akun Owner */}
+      {accountOpen && user.role === "OWNER" && (
+        <div
+          onClick={() => setAccountOpen(false)}
+          className="no-print fixed inset-0 z-50 bg-[#141414]/55 backdrop-blur-sm flex items-center justify-center p-4 animate-peekaboox-backdrop"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl border border-[#FAD1DE] shadow-soft-elevated max-w-md w-full p-6 space-y-4 animate-peekaboox-modal"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center">
+                  <KeyRound className="w-4 h-4 text-[#FF85A2]" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#18181B]">Pengaturan Akun</h3>
+                  <p className="text-[11px] text-zinc-500">
+                    Ubah nama, username login, atau password akun Owner.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccountOpen(false)}
+                className="w-8 h-8 rounded-full bg-[#FFF5F8] hover:bg-[#FFEBF0] flex items-center justify-center text-zinc-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {acctError && (
+              <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                {acctError}
+              </div>
+            )}
+
+            {acctSuccess && (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{acctSuccess}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveAccount} className="space-y-3.5 text-sm">
+              <div>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">
+                  Nama Lengkap
+                </label>
+                <input
+                  required
+                  value={acctFullName}
+                  onChange={(e) => setAcctFullName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">
+                  Username Login (/bmth)
+                </label>
+                <input
+                  required
+                  minLength={3}
+                  value={acctUsername}
+                  onChange={(e) => setAcctUsername(e.target.value.toLowerCase())}
+                  placeholder="huruf kecil / angka / ._-"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-zinc-700 mb-1">
+                  Password Baru (Kosongkan jika tidak ganti)
+                </label>
+                <input
+                  type="password"
+                  minLength={4}
+                  value={acctNewPassword}
+                  onChange={(e) => setAcctNewPassword(e.target.value)}
+                  placeholder="Min. 4 karakter"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+                />
+              </div>
+
+              {(acctUsername.trim().toLowerCase() !== user.username || acctNewPassword.length > 0) && (
+                <div className="p-3.5 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE]">
+                  <label className="block text-xs font-bold text-[#18181B] mb-1">
+                    Password Saat Ini (Wajib untuk konfirmasi keamanan) *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={acctCurrentPassword}
+                    onChange={(e) => setAcctCurrentPassword(e.target.value)}
+                    placeholder="Masukkan password saat ini"
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+                  />
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[#FAD1DE] text-xs font-semibold text-zinc-600 hover:bg-[#FFF5F8]"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="submit"
+                  disabled={acctSaving}
+                  className="px-5 py-2 rounded-xl bg-[#141414] text-[#FFB6C1] text-xs font-bold hover:bg-[#27272A] disabled:opacity-50"
+                >
+                  {acctSaving ? "Menyimpan..." : "Simpan Perubahan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
