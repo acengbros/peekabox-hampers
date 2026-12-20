@@ -72,7 +72,7 @@ function ShopeeFeeBreakdownInputs({
             step="any"
             value={adminPct}
             onChange={(e) => setAdminPct(Number(e.target.value))}
-            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+            className="w-full h-10 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
           />
         </div>
 
@@ -97,7 +97,7 @@ function ShopeeFeeBreakdownInputs({
             disabled={!useGox}
             value={goxPct}
             onChange={(e) => setGoxPct(Number(e.target.value))}
-            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 disabled:bg-zinc-100 disabled:text-zinc-400"
+            className="w-full h-10 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 disabled:bg-zinc-100 disabled:text-zinc-400"
           />
         </div>
 
@@ -111,7 +111,7 @@ function ShopeeFeeBreakdownInputs({
             step="any"
             value={biayaProses}
             onChange={(e) => setBiayaProses(Number(e.target.value))}
-            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+            className="w-full h-10 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
           />
         </div>
 
@@ -127,7 +127,7 @@ function ShopeeFeeBreakdownInputs({
             placeholder="0 (misal 4.5 atau 3)"
             value={extraPct}
             onChange={(e) => setExtraPct(Number(e.target.value))}
-            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+            className="w-full h-10 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
           />
         </div>
       </div>
@@ -221,9 +221,16 @@ export default function CalculatorClient({
   const reinvestPerPkg = Math.max(0, Math.round((scaleProfitPerPkg * scaleReinvestPct) / 100));
   const currentCapacity = Math.max(1, Math.floor(scaleCapital / safeHpp));
 
-  const milestones = [15, 25, 50, currentCapacity * 2].filter(
-    (v, idx, arr) => v > currentCapacity && arr.indexOf(v) === idx
-  ).sort((a, b) => a - b);
+  const milestones = [
+    15,
+    25,
+    50,
+    Math.ceil(currentCapacity * 1.5),
+    currentCapacity * 2,
+    currentCapacity * 3,
+  ]
+    .filter((v, idx, arr) => v > currentCapacity && arr.indexOf(v) === idx)
+    .sort((a, b) => a - b);
 
   const milestoneRows = milestones.map((targetCap) => {
     const capitalNeeded = targetCap * safeHpp;
@@ -262,7 +269,7 @@ export default function CalculatorClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       <div>
         <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#FFEBF0] text-[#18181B] border border-[#FAD1DE] mb-2">
           Khusus Owner • Capital Compounding &amp; Margin Guard
@@ -276,46 +283,49 @@ export default function CalculatorClient({
       </div>
 
       {/* 3 Tabs */}
-      <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-[#FAD1DE]">
+      <div className="w-full flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-[#FAD1DE]">
         <button
+          type="button"
           onClick={() => setTab("PRICING")}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
             tab === "PRICING"
               ? "bg-[#18181B] text-[#FFB6C1]"
               : "text-zinc-600 hover:bg-[#FFEBF0]"
           }`}
         >
-          <Calculator className="w-4 h-4" />
+          <Calculator className="w-4 h-4 shrink-0" />
           1. Reverse Pricing &amp; Auto-Split
         </button>
         <button
+          type="button"
           onClick={() => setTab("PROMO")}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
             tab === "PROMO"
               ? "bg-[#18181B] text-[#FFB6C1]"
               : "text-zinc-600 hover:bg-[#FFEBF0]"
           }`}
         >
-          <Tag className="w-4 h-4" />
+          <Tag className="w-4 h-4 shrink-0" />
           2. Promo Margin Guard
         </button>
         <button
+          type="button"
           onClick={() => setTab("SCALING")}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
             tab === "SCALING"
               ? "bg-[#18181B] text-[#FFB6C1]"
               : "text-zinc-600 hover:bg-[#FFEBF0]"
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
+          <TrendingUp className="w-4 h-4 shrink-0" />
           3. Growth &amp; Scaling Forecaster
         </button>
       </div>
 
       {/* TAB 1: REVERSE PRICING & AUTO-SPLIT */}
       {tab === "PRICING" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-6 space-y-4">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 space-y-4">
             <h3 className="font-extrabold text-base text-[#18181B]">
               Parameter Harga &amp; Target Laba
             </h3>
@@ -325,7 +335,7 @@ export default function CalculatorClient({
                 <select
                   value={priceEdId}
                   onChange={(e) => setPriceEdId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                 >
                   {editions.map((ed) => (
                     <option key={ed.id} value={ed.id}>
@@ -345,7 +355,7 @@ export default function CalculatorClient({
                     min={0}
                     value={targetProfit}
                     onChange={(e) => setTargetProfit(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                   />
                 </div>
                 <div>
@@ -357,7 +367,7 @@ export default function CalculatorClient({
                     step="any"
                     value={reinvestPct}
                     onChange={(e) => setReinvestPct(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                   />
                 </div>
               </div>
@@ -441,8 +451,8 @@ export default function CalculatorClient({
 
       {/* TAB 2: PROMO MARGIN GUARD */}
       {tab === "PROMO" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-6 space-y-4">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 space-y-4">
             <h3 className="font-extrabold text-base text-[#18181B]">
               Simulasi Diskon &amp; Voucher
             </h3>
@@ -452,7 +462,7 @@ export default function CalculatorClient({
                 <select
                   value={promoEdId}
                   onChange={(e) => handlePromoEditionChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                 >
                   {editions.map((ed) => (
                     <option key={ed.id} value={ed.id}>
@@ -462,7 +472,7 @@ export default function CalculatorClient({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1">Harga Jual Normal (Rp)</label>
                   <input
@@ -470,7 +480,7 @@ export default function CalculatorClient({
                     min={0}
                     value={promoPrice}
                     onChange={(e) => setPromoPrice(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                   />
                 </div>
                 <div>
@@ -480,7 +490,7 @@ export default function CalculatorClient({
                     onChange={(e) =>
                       setPromoChannel(e.target.value as "SHOPEE" | "DIRECT_WA_IG")
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                   >
                     <option value="SHOPEE">Shopee ({totalFeeLabel})</option>
                     <option value="DIRECT_WA_IG">WhatsApp / IG (Fee 0%)</option>
@@ -504,13 +514,13 @@ export default function CalculatorClient({
                 />
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1">Tipe Diskon</label>
                   <select
                     value={promoType}
                     onChange={(e) => setPromoType(e.target.value as "PERCENT" | "NOMINAL")}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                   >
                     <option value="PERCENT">Persentase (%)</option>
                     <option value="NOMINAL">Voucher Nominal (Rp)</option>
@@ -525,7 +535,7 @@ export default function CalculatorClient({
                     min={0}
                     value={promoValue}
                     onChange={(e) => setPromoValue(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
+                    className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
                   />
                 </div>
               </div>
@@ -614,8 +624,8 @@ export default function CalculatorClient({
 
       {/* TAB 3: GROWTH & SCALING FORECASTER */}
       {tab === "SCALING" && (
-        <div className="space-y-5">
-          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-sm">
+        <div className="w-full space-y-5">
+          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-sm items-end">
             <div>
               <label className="block text-xs font-bold mb-1">Modal Saat Ini (Rp)</label>
               <input
@@ -623,7 +633,7 @@ export default function CalculatorClient({
                 min={0}
                 value={scaleCapital}
                 onChange={(e) => setScaleCapital(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
               />
             </div>
             <div>
@@ -633,7 +643,7 @@ export default function CalculatorClient({
                 min={1000}
                 value={scaleHpp}
                 onChange={(e) => setScaleHpp(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
               />
             </div>
             <div>
@@ -643,7 +653,7 @@ export default function CalculatorClient({
                 min={0}
                 value={scaleProfitPerPkg}
                 onChange={(e) => setScaleProfitPerPkg(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
               />
             </div>
             <div>
@@ -654,14 +664,14 @@ export default function CalculatorClient({
                 max={100}
                 value={scaleReinvestPct}
                 onChange={(e) => setScaleReinvestPct(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
               />
             </div>
           </div>
 
           {/* Target Milestones */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-gradient-to-br from-[#141414] to-[#221a1e] text-white rounded-2xl p-4 border border-white/[0.08] shadow-soft-elevated">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
+            <div className="h-full bg-gradient-to-br from-[#141414] to-[#221a1e] text-white rounded-2xl p-5 border border-white/[0.08] shadow-soft-elevated flex flex-col justify-between">
               <p className="text-[11px] text-zinc-400 uppercase font-bold">Kapasitas Batch Kini</p>
               <p className="text-2xl font-extrabold text-[#FFB6C1] mt-1">
                 {currentCapacity} paket
@@ -673,7 +683,7 @@ export default function CalculatorClient({
             {milestoneRows.slice(0, 3).map((m) => (
               <div
                 key={m.targetCap}
-                className="bg-white rounded-2xl p-4 border border-[#FAD1DE]"
+                className="h-full bg-white rounded-2xl p-5 border border-[#FAD1DE] flex flex-col justify-between"
               >
                 <p className="text-[11px] text-zinc-500 uppercase font-bold">
                   Naik ke {m.targetCap} Paket/Batch
@@ -689,7 +699,7 @@ export default function CalculatorClient({
           </div>
 
           {/* Batch Compounding Table */}
-          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-5 space-y-3">
+          <div className="bg-white rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 space-y-3">
             <h3 className="font-extrabold text-base text-[#18181B]">
               Tabel Proyeksi Compounding per Batch (8 Putaran)
             </h3>
