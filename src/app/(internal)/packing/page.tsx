@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/auth";
+import { getSessionAccessState } from "@/lib/auth";
 import {
   AIR_PILLOW_SKU,
   buildOrderRequirements,
@@ -10,13 +10,17 @@ import {
 import { OrderStatus } from "@prisma/client";
 import { resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
-import PackerTodoView from "@/components/PackerTodoView";
+import PackerTodoView, { PackerAccessBlockedCard } from "@/components/PackerTodoView";
 
 export const dynamic = "force-dynamic";
 
 export default async function PackingPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/");
+  const access = await getSessionAccessState();
+  if (!access.ok) {
+    if (access.reason === "UNAUTHENTICATED") redirect("/");
+    return <PackerAccessBlockedCard reason={access.reason} message={access.message} />;
+  }
+  const user = access.user;
 
   const [settingsRows, outerBox, outerBubble, airPillow, queueOrders] = await Promise.all([
     prisma.appSetting.findMany(),

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 
-const BLOCKED_LOGIN_PREFIXES = ["/login", "/admin", "/akses-tim"];
+const BLOCKED_LOGIN_PREFIXES = ["/login", "/admin", "/akses-tim", "/register", "/signup"];
 const INTERNAL_PREFIXES = [
   "/dashboard",
   "/packing",

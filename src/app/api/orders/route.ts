@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { OrderChannel, OrderStatus } from "@prisma/client";
 import { deductOrderStockInTx, getOuterBoxFeeSetting } from "@/lib/order-service";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getSessionAccessState } from "@/lib/auth";
 import {
   AIR_PILLOW_SKU,
   buildOrderRequirements,
@@ -11,8 +11,12 @@ import {
 } from "@/lib/bom";
 
 export async function GET(req: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getSessionAccessState();
+  if (!access.ok) {
+    const status = access.reason === "UNAUTHENTICATED" ? 401 : 403;
+    return NextResponse.json({ error: access.message, code: access.reason }, { status });
+  }
+  const user = access.user;
 
   const owner = user.role === "OWNER";
   const statusParam = req.nextUrl.searchParams.get("status");

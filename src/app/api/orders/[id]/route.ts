@@ -8,14 +8,18 @@ import {
   releaseOrderClaim,
   revertOrderStockInTx,
 } from "@/lib/order-service";
-import { getCurrentUser } from "@/lib/auth";
+import { getSessionAccessState } from "@/lib/auth";
 
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getSessionAccessState();
+  if (!access.ok) {
+    const status = access.reason === "UNAUTHENTICATED" ? 401 : 403;
+    return NextResponse.json({ error: access.message, code: access.reason }, { status });
+  }
+  const user = access.user;
 
   const { id } = await context.params;
   const owner = user.role === "OWNER";
@@ -62,8 +66,12 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getSessionAccessState();
+  if (!access.ok) {
+    const status = access.reason === "UNAUTHENTICATED" ? 401 : 403;
+    return NextResponse.json({ error: access.message, code: access.reason }, { status });
+  }
+  const user = access.user;
 
   const { id } = await context.params;
   const owner = user.role === "OWNER";
@@ -198,8 +206,12 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const access = await getSessionAccessState();
+  if (!access.ok) {
+    const status = access.reason === "UNAUTHENTICATED" ? 401 : 403;
+    return NextResponse.json({ error: access.message, code: access.reason }, { status });
+  }
+  const user = access.user;
   if (user.role !== "OWNER") {
     return NextResponse.json({ error: "Hanya Owner yang dapat menghapus pesanan." }, { status: 403 });
   }

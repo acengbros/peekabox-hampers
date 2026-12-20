@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
+import { getCurrentUser, getOfficialOwnerIds, hashPassword, verifyPassword } from "@/lib/auth";
 import { UserRole } from "@prisma/client";
 
 export async function PATCH(
@@ -12,6 +12,14 @@ export async function PATCH(
   if (!current) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (current.role !== "OWNER") {
     return NextResponse.json({ error: "Hanya Owner yang dapat mengedit akun." }, { status: 403 });
+  }
+
+  const officialOwnerIds = await getOfficialOwnerIds();
+  if (!officialOwnerIds.includes(current.id)) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Akun Anda tidak termasuk dalam 2 Owner resmi." },
+      { status: 403 }
+    );
   }
 
   try {
@@ -26,6 +34,13 @@ export async function PATCH(
     const existing = await prisma.user.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
+    }
+
+    if (body.role === "OWNER" && existing.role !== UserRole.OWNER) {
+      return NextResponse.json(
+        { error: "Tidak diperbolehkan menaikkan role menjadi Owner (maksimal 2 Owner resmi)." },
+        { status: 403 }
+      );
     }
 
     let nextUsername: string | undefined;
@@ -80,18 +95,34 @@ export async function PATCH(
       }
     }
 
+    let nextExpiresAt: Date | undefined;
+    if (existing.role === UserRole.PACKER) {
+      if (body.expires_at) {
+        const parsed = new Date(String(body.expires_at));
+        if (Number.isNaN(parsed.getTime())) {
+          return NextResponse.json({ error: "Format tanggal kadaluwarsa tidak valid." }, { status: 400 });
+        }
+        nextExpiresAt = parsed;
+      } else if (body.extend_hours !== undefined) {
+        const hrs = Number(body.extend_hours);
+        if (!Number.isFinite(hrs) || hrs <= 0) {
+          return NextResponse.json({ error: "Durasi perpanjangan tidak valid." }, { status: 400 });
+        }
+        const base =
+          existing.expires_at && existing.expires_at > new Date()
+            ? existing.expires_at.getTime()
+            : Date.now();
+        nextExpiresAt = new Date(base + hrs * 60 * 60 * 1000);
+      }
+    }
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
         username: nextUsername,
         full_name: nextFullName,
-        role:
-          body.role === "OWNER"
-            ? UserRole.OWNER
-            : body.role === "PACKER"
-              ? UserRole.PACKER
-              : undefined,
         is_active: body.is_active !== undefined ? Boolean(body.is_active) : undefined,
+        expires_at: nextExpiresAt,
         ...(newPassword.length >= 4 ? { password_hash: hashPassword(newPassword) } : {}),
       },
       select: {
@@ -100,6 +131,10 @@ export async function PATCH(
         full_name: true,
         role: true,
         is_active: true,
+        expires_at: true,
+        created_by: true,
+        is_flagged: true,
+        flag_reason: true,
         created_at: true,
       },
     });
@@ -109,4 +144,46 @@ export async function PATCH(
     const msg = err instanceof Error ? err.message : "Gagal memperbarui akun.";
     return NextResponse.json({ error: msg }, { status: 400 });
   }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const current = await getCurrentUser();
+  if (!current) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (current.role !== "OWNER") {
+    return NextResponse.json({ error: "Hanya Owner yang dapat menghapus akun." }, { status: 403 });
+  }
+
+  const officialOwnerIds = await getOfficialOwnerIds();
+  if (!officialOwnerIds.includes(current.id)) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Akun Anda tidak termasuk dalam 2 Owner resmi." },
+      { status: 403 }
+    );
+  }
+
+  if (id === current.id) {
+    return NextResponse.json(
+      { error: "Tidak dapat menghapus akun Anda sendiri yang sedang login." },
+      { status: 400 }
+    );
+  }
+
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target) {
+    return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
+  }
+
+  if (target.role === UserRole.OWNER && !target.is_flagged && officialOwnerIds.includes(target.id)) {
+    return NextResponse.json(
+      { error: "Akun Owner resmi tidak dapat dihapus dari sini." },
+      { status: 403 }
+    );
+  }
+
+  await prisma.user.delete({ where: { id } });
+  return NextResponse.json({ deleted: true });
 }

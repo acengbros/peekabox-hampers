@@ -19,21 +19,29 @@ function hashPassword(password: string): string {
 async function main() {
   console.log("Seeding database Mini-ERP Hampers (Blackpink Mobile-First)...");
 
-  // 1. Default Accounts (1 Owner + 2 Packer)
-  const users = [
-    {
+  // 1. Default Accounts (1 Owner + 2 Packer berdurasi 7 hari untuk testing lokal)
+  const ownerSaved = await prisma.user.upsert({
+    where: { username: "owner" },
+    update: { full_name: "Owner PeekaBoox", role: UserRole.OWNER, is_active: true, is_flagged: false },
+    create: {
       username: "owner",
       password_hash: hashPassword("owner123"),
       full_name: "Owner PeekaBoox",
       role: UserRole.OWNER,
       is_active: true,
     },
+  });
+
+  const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const packers = [
     {
       username: "packer1",
       password_hash: hashPassword("packer123"),
       full_name: "Sinta (Packer 1)",
       role: UserRole.PACKER,
       is_active: true,
+      created_by: ownerSaved.id,
+      expires_at: sevenDaysFromNow,
     },
     {
       username: "packer2",
@@ -41,14 +49,26 @@ async function main() {
       full_name: "Rani (Packer 2)",
       role: UserRole.PACKER,
       is_active: true,
+      created_by: ownerSaved.id,
+      expires_at: sevenDaysFromNow,
     },
   ];
 
-  const userMap: Record<string, { id: string; full_name: string }> = {};
-  for (const u of users) {
+  const userMap: Record<string, { id: string; full_name: string }> = {
+    [ownerSaved.username]: { id: ownerSaved.id, full_name: ownerSaved.full_name },
+  };
+  for (const u of packers) {
     const saved = await prisma.user.upsert({
       where: { username: u.username },
-      update: { full_name: u.full_name, role: u.role, is_active: true },
+      update: {
+        full_name: u.full_name,
+        role: u.role,
+        is_active: true,
+        created_by: u.created_by,
+        expires_at: u.expires_at,
+        is_flagged: false,
+        flag_reason: null,
+      },
       create: u,
     });
     userMap[u.username] = { id: saved.id, full_name: saved.full_name };

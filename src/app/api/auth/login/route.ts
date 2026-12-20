@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createSessionToken, SESSION_COOKIE_NAME, verifyPassword } from "@/lib/auth";
+import {
+  createSessionToken,
+  evaluateUserAccess,
+  SESSION_COOKIE_NAME,
+  verifyPassword,
+} from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,22 +28,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!user.is_active) {
+    const access = await evaluateUserAccess(user.id);
+    if (!access.ok) {
       return NextResponse.json(
-        { error: "Akun Anda dinonaktifkan oleh Owner. Hubungi Owner." },
+        { error: access.message, code: access.reason },
         { status: 403 }
       );
     }
 
-    const token = createSessionToken(user.id);
-    const res = NextResponse.json({
-      user: {
-        id: user.id,
-        username: user.username,
-        full_name: user.full_name,
-        role: user.role,
-      },
-    });
+    const token = createSessionToken(access.user.id);
+    const res = NextResponse.json({ user: access.user });
 
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       path: "/",

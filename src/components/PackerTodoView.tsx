@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -19,6 +19,7 @@ import {
   AlertOctagon,
   Camera,
   Flame,
+  LogOut,
 } from "lucide-react";
 import { formatQty } from "@/lib/bom";
 import { compressImageToUpload } from "@/lib/image-compress";
@@ -67,6 +68,56 @@ function getDeadlineStatus(deadlineIso: string | null): "PRIORITY_TODAY" | "UPCO
   return d.getTime() <= endOfToday.getTime() ? "PRIORITY_TODAY" : "UPCOMING";
 }
 
+export function PackerAccessBlockedCard({
+  reason,
+  message,
+}: {
+  reason: "FLAGGED" | "EXPIRED" | "INACTIVE";
+  message: string;
+}) {
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function handleSignOut() {
+    setLoggingOut(true);
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FFF5F8] flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white rounded-3xl border-2 border-red-300 shadow-soft-elevated p-6 sm:p-7 text-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-7 h-7" />
+        </div>
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-widest text-red-600">
+            {reason === "FLAGGED"
+              ? "Akun Ditandai / Tidak Diizinkan"
+              : reason === "EXPIRED"
+                ? "Masa Aktif Berakhir"
+                : "Akun Dinonaktifkan"}
+          </p>
+          <h1 className="text-lg font-extrabold text-[#18181B] mt-1">
+            Akses Dashboard Packer Diblokir
+          </h1>
+          <p className="text-sm text-zinc-600 mt-2 leading-relaxed">{message}</p>
+        </div>
+        <button
+          type="button"
+          disabled={loggingOut}
+          onClick={handleSignOut}
+          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#141414] text-[#FFB6C1] text-sm font-bold hover:bg-black transition disabled:opacity-50"
+        >
+          <LogOut className="w-4 h-4" />
+          {loggingOut ? "Keluar..." : "Keluar Akun"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PackerTodoView({
   packerName,
   initialAvailableOrders,
@@ -94,7 +145,7 @@ export default function PackerTodoView({
     busyRef.current = busyId;
   }, [busyId]);
 
-  async function fetchOrdersSilently() {
+  const fetchOrdersSilently = useCallback(async () => {
     if (pollingRef.current) return;
     pollingRef.current = true;
     try {
@@ -104,13 +155,15 @@ export default function PackerTodoView({
         const all = (data.orders || []) as PackerOrderTask[];
         setAvailableOrders(all.filter((o) => o.status === "NEED_ASSEMBLY"));
         setMyOrders(all.filter((o) => o.status === "IN_PROGRESS"));
+      } else if (res.status === 401 || res.status === 403) {
+        router.refresh();
       }
     } catch {
       // Abaikan error jaringan sementara saat background sync
     } finally {
       pollingRef.current = false;
     }
-  }
+  }, [router]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -119,7 +172,7 @@ export default function PackerTodoView({
       fetchOrdersSilently();
     }, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [fetchOrdersSilently]);
 
   async function refreshOrders(withRouterRefresh = false) {
     setRefreshing(true);
@@ -147,6 +200,10 @@ export default function PackerTodoView({
         setConflictMsg(data.error || "Pesanan ini baru saja diambil oleh packer lain");
         await refreshOrders();
         return;
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        router.refresh();
       }
 
       if (!res.ok) {

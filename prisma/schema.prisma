@@ -42,14 +42,18 @@ enum OrderStatus {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  username      String   @unique
+  id            String    @id @default(cuid())
+  username      String    @unique
   password_hash String
   full_name     String
-  role          UserRole @default(PACKER)
-  is_active     Boolean  @default(true)
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  role          UserRole  @default(PACKER)
+  is_active     Boolean   @default(true)
+  expires_at    DateTime? @db.Timestamptz(6)
+  created_by    String?
+  is_flagged    Boolean   @default(false)
+  flag_reason   String?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
 
   claimed_orders Order[]       @relation("ClaimedByUser")
   packed_orders  Order[]       @relation("PackedByUser")

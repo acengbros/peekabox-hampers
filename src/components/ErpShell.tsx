@@ -34,7 +34,7 @@ const OWNER_NAV = [
   { href: "/inventory", label: "Stok & Edisi Hampers", icon: Boxes },
   { href: "/kalkulator", label: "Kalkulator Bisnis", icon: Calculator },
   { href: "/audit", label: "Riwayat Keluar & Pengaturan", icon: History },
-  { href: "/users", label: "Akun Tim Packing", icon: Users },
+  { href: "/users", label: "Kelola Tim Packer", icon: Users },
   { href: "/peekamin", label: "PeekaMin AI ✨", icon: Sparkles },
 ];
 
