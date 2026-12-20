@@ -21,33 +21,159 @@ interface CalculatorEdition {
 
 interface Props {
   editions: CalculatorEdition[];
-  defaultShopeeFee: number;
+  defaultShopeeFee?: number;
   defaultReinvestPct: number;
   initialRevolvingCapital: number;
 }
 
+function ShopeeFeeBreakdownInputs({
+  adminPct,
+  setAdminPct,
+  useGox,
+  setUseGox,
+  goxPct,
+  setGoxPct,
+  biayaProses,
+  setBiayaProses,
+  extraPct,
+  setExtraPct,
+  totalFeeLabel,
+}: {
+  adminPct: number;
+  setAdminPct: (v: number) => void;
+  useGox: boolean;
+  setUseGox: (v: boolean) => void;
+  goxPct: number;
+  setGoxPct: (v: number) => void;
+  biayaProses: number;
+  setBiayaProses: (v: number) => void;
+  extraPct: number;
+  setExtraPct: (v: number) => void;
+  totalFeeLabel: string;
+}) {
+  return (
+    <div className="p-4 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[#18181B]">
+          Rincian Potongan Shopee 2026
+        </p>
+        <span className="px-2.5 py-0.5 rounded-full bg-[#18181B] text-[#FFB6C1] text-[11px] font-bold">
+          {totalFeeLabel}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div>
+          <label className="block text-xs font-bold mb-1">Biaya Admin Shopee (%)</label>
+          <input
+            type="number"
+            min={0}
+            max={95}
+            step="any"
+            value={adminPct}
+            onChange={(e) => setAdminPct(Number(e.target.value))}
+            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-bold">Gratis Ongkir XTRA (%)</label>
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#18181B] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={useGox}
+                onChange={(e) => setUseGox(e.target.checked)}
+                className="w-3.5 h-3.5 accent-[#18181B]"
+              />
+              Aktif
+            </label>
+          </div>
+          <input
+            type="number"
+            min={0}
+            max={95}
+            step="any"
+            disabled={!useGox}
+            value={goxPct}
+            onChange={(e) => setGoxPct(Number(e.target.value))}
+            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 disabled:bg-zinc-100 disabled:text-zinc-400"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold mb-1">
+            Biaya Proses Pesanan (Rp)
+          </label>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={biayaProses}
+            onChange={(e) => setBiayaProses(Number(e.target.value))}
+            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold mb-1">
+            Opsional — Promo XTRA / Pre-Order (%)
+          </label>
+          <input
+            type="number"
+            min={0}
+            max={95}
+            step="any"
+            placeholder="0 (misal 4.5 atau 3)"
+            value={extraPct}
+            onChange={(e) => setExtraPct(Number(e.target.value))}
+            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#FAD1DE] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CalculatorClient({
   editions,
-  defaultShopeeFee,
   defaultReinvestPct,
   initialRevolvingCapital,
 }: Props) {
   const [tab, setTab] = useState<"PRICING" | "PROMO" | "SCALING">("PRICING");
 
+  // Tarif Potongan Shopee 2026 (dipakai bersama di Tab 1 & Tab 2)
+  const [adminPct, setAdminPct] = useState(10);
+  const [useGox, setUseGox] = useState(true);
+  const [goxPct, setGoxPct] = useState(11);
+  const [biayaProses, setBiayaProses] = useState(1250);
+  const [extraPct, setExtraPct] = useState(0);
+
+  const safeAdminPct = Math.max(0, Number.isFinite(adminPct) ? adminPct : 0);
+  const safeGoxPct = useGox ? Math.max(0, Number.isFinite(goxPct) ? goxPct : 0) : 0;
+  const safeExtraPct = Math.max(0, Number.isFinite(extraPct) ? extraPct : 0);
+  const safeBiayaProses = Math.max(0, Number.isFinite(biayaProses) ? biayaProses : 0);
+
+  const totalFeePct = safeAdminPct + safeGoxPct + safeExtraPct;
+  const totalFeePctDisplay = Number(totalFeePct.toFixed(2));
+  const totalFeeLabel = `${totalFeePctDisplay}% + ${formatRupiah(safeBiayaProses)}`;
+
   // Tab 1: Reverse Pricing & Auto-Split
   const [priceEdId, setPriceEdId] = useState(editions[0]?.id || "");
   const [targetProfit, setTargetProfit] = useState(25000);
-  const [shopeeFeePct, setShopeeFeePct] = useState(defaultShopeeFee);
   const [reinvestPct, setReinvestPct] = useState(defaultReinvestPct);
 
   const selectedPriceEd = editions.find((e) => e.id === priceEdId) || editions[0];
   const baseHpp = selectedPriceEd?.hpp || 0;
-  const minPriceWa = baseHpp + Math.max(0, targetProfit);
-  const feeRatio = Math.min(0.95, Math.max(0, shopeeFeePct / 100));
-  const minPriceShopee = Math.ceil((baseHpp + Math.max(0, targetProfit)) / (1 - feeRatio));
-  const shopeeFeeNominal = Math.round(minPriceShopee * feeRatio);
-  const splitReinvest = Math.round((Math.max(0, targetProfit) * reinvestPct) / 100);
-  const splitOwnerTake = Math.max(0, targetProfit) - splitReinvest;
+  const safeTargetProfit = Math.max(0, targetProfit);
+  const minPriceWa = baseHpp + safeTargetProfit;
+  const clampedTotalFeePct = Math.min(95, totalFeePct);
+  const minPriceShopee = Math.ceil(
+    (baseHpp + safeTargetProfit + safeBiayaProses) / (1 - clampedTotalFeePct / 100)
+  );
+  const potonganRupiah = minPriceShopee - (baseHpp + safeTargetProfit);
+  const splitReinvest = Math.round((safeTargetProfit * reinvestPct) / 100);
+  const splitOwnerTake = safeTargetProfit - splitReinvest;
   const totalBackToCapital = baseHpp + splitReinvest;
 
   // Tab 2: Promo Margin Guard
@@ -69,8 +195,10 @@ export default function CalculatorClient({
       ? Math.round((promoPrice * Math.min(100, Math.max(0, promoValue))) / 100)
       : Math.max(0, promoValue);
   const finalPromoPrice = Math.max(0, promoPrice - promoDiscount);
-  const promoPlatformFee =
-    promoChannel === "SHOPEE" ? Math.round((finalPromoPrice * shopeeFeePct) / 100) : 0;
+  const promoPctFee =
+    promoChannel === "SHOPEE" ? Math.round((finalPromoPrice * totalFeePct) / 100) : 0;
+  const promoProcessFee = promoChannel === "SHOPEE" ? safeBiayaProses : 0;
+  const promoPlatformFee = promoPctFee + promoProcessFee;
   const promoHpp = selectedPromoEd?.hpp || 0;
   const promoNetProfit = finalPromoPrice - promoHpp - promoPlatformFee;
   const promoMarginPct =
@@ -207,29 +335,16 @@ export default function CalculatorClient({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold mb-1">
-                  Target Laba Bersih per Paket (Rp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={targetProfit}
-                  onChange={(e) => setTargetProfit(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold mb-1">Fee Shopee (%)</label>
+                  <label className="block text-xs font-bold mb-1">
+                    Target Laba Bersih per Paket (Rp)
+                  </label>
                   <input
                     type="number"
                     min={0}
-                    max={95}
-                    step="any"
-                    value={shopeeFeePct}
-                    onChange={(e) => setShopeeFeePct(Number(e.target.value))}
+                    value={targetProfit}
+                    onChange={(e) => setTargetProfit(Number(e.target.value))}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
                   />
                 </div>
@@ -246,6 +361,20 @@ export default function CalculatorClient({
                   />
                 </div>
               </div>
+
+              <ShopeeFeeBreakdownInputs
+                adminPct={adminPct}
+                setAdminPct={setAdminPct}
+                useGox={useGox}
+                setUseGox={setUseGox}
+                goxPct={goxPct}
+                setGoxPct={setGoxPct}
+                biayaProses={biayaProses}
+                setBiayaProses={setBiayaProses}
+                extraPct={extraPct}
+                setExtraPct={setExtraPct}
+                totalFeeLabel={totalFeeLabel}
+              />
             </div>
           </div>
 
@@ -259,19 +388,20 @@ export default function CalculatorClient({
                   {formatRupiah(minPriceWa)}
                 </p>
                 <p className="text-xs text-zinc-500 mt-1">
-                  HPP {formatRupiah(baseHpp)} + Laba {formatRupiah(targetProfit)}
+                  HPP {formatRupiah(baseHpp)} + Laba {formatRupiah(safeTargetProfit)}
                 </p>
               </div>
 
               <div className="bg-gradient-to-br from-[#141414] to-[#221a1e] text-white rounded-2xl border border-white/[0.08] p-5 shadow-soft-elevated">
                 <p className="text-xs font-bold text-[#FFB6C1] uppercase">
-                  Harga Minimal Shopee ({shopeeFeePct}% Fee)
+                  HARGA MINIMAL SHOPEE ({totalFeeLabel})
                 </p>
                 <p className="text-2xl font-extrabold text-white mt-2">
                   {formatRupiah(minPriceShopee)}
                 </p>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Tutup potongan admin {formatRupiah(shopeeFeeNominal)}/paket
+                  Total potongan {formatRupiah(potonganRupiah)}/paket ({totalFeePctDisplay}% +{" "}
+                  {formatRupiah(safeBiayaProses)})
                 </p>
               </div>
             </div>
@@ -352,11 +482,27 @@ export default function CalculatorClient({
                     }
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE]"
                   >
-                    <option value="SHOPEE">Shopee (Fee {shopeeFeePct}%)</option>
+                    <option value="SHOPEE">Shopee ({totalFeeLabel})</option>
                     <option value="DIRECT_WA_IG">WhatsApp / IG (Fee 0%)</option>
                   </select>
                 </div>
               </div>
+
+              {promoChannel === "SHOPEE" && (
+                <ShopeeFeeBreakdownInputs
+                  adminPct={adminPct}
+                  setAdminPct={setAdminPct}
+                  useGox={useGox}
+                  setUseGox={setUseGox}
+                  goxPct={goxPct}
+                  setGoxPct={setGoxPct}
+                  biayaProses={biayaProses}
+                  setBiayaProses={setBiayaProses}
+                  extraPct={extraPct}
+                  setExtraPct={setExtraPct}
+                  totalFeeLabel={totalFeeLabel}
+                />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -430,10 +576,25 @@ export default function CalculatorClient({
                 <span className="text-zinc-600">Harga Setelah Diskon</span>
                 <strong>{formatRupiah(finalPromoPrice)}</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-zinc-600">Potongan Fee ({promoChannel})</span>
-                <strong className="text-rose-700">-{formatRupiah(promoPlatformFee)}</strong>
-              </div>
+              {promoChannel === "SHOPEE" ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-600">
+                      Potongan Fee Shopee ({totalFeePctDisplay}%)
+                    </span>
+                    <strong className="text-rose-700">-{formatRupiah(promoPctFee)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-600">Biaya Proses Pesanan Shopee</span>
+                    <strong className="text-rose-700">-{formatRupiah(promoProcessFee)}</strong>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between">
+                  <span className="text-zinc-600">Potongan Fee (WhatsApp / IG)</span>
+                  <strong className="text-zinc-600">-Rp 0</strong>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-zinc-600">HPP Bahan Baku</span>
                 <strong className="text-rose-700">-{formatRupiah(promoHpp)}</strong>
