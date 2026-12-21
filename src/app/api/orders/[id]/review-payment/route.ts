@@ -45,12 +45,7 @@ export async function POST(
       );
     }
 
-    if (decision === "REJECT" && !reason) {
-      return NextResponse.json(
-        { error: "Alasan penolakan wajib diisi." },
-        { status: 400 }
-      );
-    }
+    const finalRejectReason = reason || "Dibatalkan / Ditolak oleh Owner";
 
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.order.findUnique({ where: { id } });
@@ -74,18 +69,26 @@ export async function POST(
         return tx.order.findUnique({ where: { id } });
       }
 
-      // REJECT
+      // REJECT / Batalkan langsung (termasuk dari PENDING_VERIFICATION tanpa bukti transfer)
       if (existing.stock_deducted) {
-        await revertOrderStockInTx(tx, id, OrderStatus.PENDING_PAYMENT);
+        await revertOrderStockInTx(tx, id, OrderStatus.CANCELLED);
       }
 
       return tx.order.update({
         where: { id },
         data: {
+          status: OrderStatus.CANCELLED,
           payment_status: PaymentStatus.REJECTED,
           payment_reviewed_by: user.id,
           payment_reviewed_at: new Date(),
-          payment_reject_reason: reason,
+          payment_reject_reason: finalRejectReason,
+          hpp_snapshot: 0,
+          platform_fee: 0,
+          net_profit: 0,
+          reinvest_amount: 0,
+          owner_take_amount: 0,
+          claimed_by_id: null,
+          claimed_at: null,
         },
       });
     });
@@ -101,7 +104,7 @@ export async function POST(
         description:
           decision === "APPROVE"
             ? `Menyetujui pembayaran (Lunas) pesanan ${updated.order_number} oleh ${user.full_name}.`
-            : `Menolak pembayaran pesanan ${updated.order_number} oleh ${user.full_name} (Alasan: ${reason}).`,
+            : `Membatalkan & menolak pembayaran pesanan ${updated.order_number} oleh ${user.full_name} (Alasan: ${finalRejectReason}).`,
       });
     }
 

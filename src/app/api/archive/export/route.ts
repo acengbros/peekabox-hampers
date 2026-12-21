@@ -171,6 +171,11 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      const isExcludedFinance =
+        o.payment_status === "REJECTED" ||
+        o.status === "CANCELLED" ||
+        o.status === "RETURNED";
+
       const row = sheetOrders.addRow({
         order_number: o.order_number,
         created_at: formatWibDateTime(o.created_at),
@@ -188,8 +193,10 @@ export async function POST(req: NextRequest) {
         platform_fee: o.platform_fee,
         hpp_snapshot: o.hpp_snapshot,
         net_profit: {
-          formula: `J${rowNum}-K${rowNum}-L${rowNum}`,
-          result: Math.round(o.total_price - o.platform_fee - o.hpp_snapshot),
+          formula: `IF(OR(N${rowNum}="REJECTED",S${rowNum}="CANCELLED",S${rowNum}="RETURNED"),0,J${rowNum}-K${rowNum}-L${rowNum})`,
+          result: isExcludedFinance
+            ? 0
+            : Math.round(o.total_price - o.platform_fee - o.hpp_snapshot),
         },
         payment_status: o.payment_status,
         screenshot: proofFilename ? "Lihat Bukti" : "-",
@@ -270,22 +277,29 @@ export async function POST(req: NextRequest) {
         : 0,
     });
 
+    const validFinanceOrders = orders.filter(
+      (o) =>
+        o.payment_status !== "REJECTED" &&
+        o.status !== "CANCELLED" &&
+        o.status !== "RETURNED"
+    );
+
     const grossRow = sheetSummary.addRow({
-      metric: "Omzet Kotor (Total Harga Jual)",
+      metric: "Omzet Kotor (Non-Batal/Ditolak)",
       value: hasOrders
         ? {
-            formula: `SUM('Data Pesanan'!J2:J${lastOrderRow})`,
-            result: Math.round(orders.reduce((s, o) => s + o.total_price, 0)),
+            formula: `SUMIFS('Data Pesanan'!J2:J${lastOrderRow},'Data Pesanan'!N2:N${lastOrderRow},"<>REJECTED",'Data Pesanan'!S2:S${lastOrderRow},"<>CANCELLED",'Data Pesanan'!S2:S${lastOrderRow},"<>RETURNED")`,
+            result: Math.round(validFinanceOrders.reduce((s, o) => s + o.total_price, 0)),
           }
         : 0,
     });
     const approvedGrossRow = sheetSummary.addRow({
-      metric: "Omzet Pembayaran APPROVED",
+      metric: "Omzet Pembayaran APPROVED (Aktif)",
       value: hasOrders
         ? {
-            formula: `SUMIF('Data Pesanan'!N2:N${lastOrderRow},"APPROVED",'Data Pesanan'!J2:J${lastOrderRow})`,
+            formula: `SUMIFS('Data Pesanan'!J2:J${lastOrderRow},'Data Pesanan'!N2:N${lastOrderRow},"APPROVED",'Data Pesanan'!S2:S${lastOrderRow},"<>CANCELLED",'Data Pesanan'!S2:S${lastOrderRow},"<>RETURNED")`,
             result: Math.round(
-              orders
+              validFinanceOrders
                 .filter((o) => o.payment_status === "APPROVED")
                 .reduce((s, o) => s + o.total_price, 0)
             ),
@@ -296,8 +310,8 @@ export async function POST(req: NextRequest) {
       metric: "Total Potongan Channel",
       value: hasOrders
         ? {
-            formula: `SUM('Data Pesanan'!K2:K${lastOrderRow})`,
-            result: Math.round(orders.reduce((s, o) => s + o.platform_fee, 0)),
+            formula: `SUMIFS('Data Pesanan'!K2:K${lastOrderRow},'Data Pesanan'!N2:N${lastOrderRow},"<>REJECTED",'Data Pesanan'!S2:S${lastOrderRow},"<>CANCELLED",'Data Pesanan'!S2:S${lastOrderRow},"<>RETURNED")`,
+            result: Math.round(validFinanceOrders.reduce((s, o) => s + o.platform_fee, 0)),
           }
         : 0,
     });
@@ -305,8 +319,8 @@ export async function POST(req: NextRequest) {
       metric: "Total HPP",
       value: hasOrders
         ? {
-            formula: `SUM('Data Pesanan'!L2:L${lastOrderRow})`,
-            result: Math.round(orders.reduce((s, o) => s + o.hpp_snapshot, 0)),
+            formula: `SUMIFS('Data Pesanan'!L2:L${lastOrderRow},'Data Pesanan'!N2:N${lastOrderRow},"<>REJECTED",'Data Pesanan'!S2:S${lastOrderRow},"<>CANCELLED",'Data Pesanan'!S2:S${lastOrderRow},"<>RETURNED")`,
+            result: Math.round(validFinanceOrders.reduce((s, o) => s + o.hpp_snapshot, 0)),
           }
         : 0,
     });
@@ -316,7 +330,10 @@ export async function POST(req: NextRequest) {
         ? {
             formula: `SUM('Data Pesanan'!M2:M${lastOrderRow})`,
             result: Math.round(
-              orders.reduce((s, o) => s + (o.total_price - o.platform_fee - o.hpp_snapshot), 0)
+              validFinanceOrders.reduce(
+                (s, o) => s + (o.total_price - o.platform_fee - o.hpp_snapshot),
+                0
+              )
             ),
           }
         : 0,

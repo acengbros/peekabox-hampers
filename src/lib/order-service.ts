@@ -266,7 +266,7 @@ export async function revertOrderStockInTx(
 ) {
   const order = await tx.order.findUnique({ where: { id: orderId } });
   if (!order) throw new Error("Pesanan tidak ditemukan.");
-  if (order.payment_status !== PaymentStatus.APPROVED) {
+  if (order.payment_status !== PaymentStatus.APPROVED && targetStatus !== OrderStatus.CANCELLED) {
     throw new Error("Pembayaran pesanan belum diverifikasi / disetujui oleh Owner.");
   }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus } from "@prisma/client";
 import {
   claimOrderAtomic,
   completePackingInTx,
@@ -8,7 +8,7 @@ import {
   releaseOrderClaim,
   revertOrderStockInTx,
 } from "@/lib/order-service";
-import { getSessionAccessState } from "@/lib/auth";
+import { getOfficialOwnerIds, getSessionAccessState } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
 
 export async function GET(
@@ -128,6 +128,12 @@ export async function PATCH(
       );
     }
 
+    let isOfficialOwner = false;
+    if (owner && targetStatus === OrderStatus.CANCELLED) {
+      const officialOwnerIds = await getOfficialOwnerIds();
+      isOfficialOwner = officialOwnerIds.includes(user.id);
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.order.findUnique({ where: { id } });
       if (!existing) throw new Error("Pesanan tidak ditemukan.");
@@ -194,6 +200,36 @@ export async function PATCH(
       }
 
       if (
+        targetStatus === OrderStatus.CANCELLED &&
+        existing.payment_status === PaymentStatus.PENDING_VERIFICATION
+      ) {
+        if (!isOfficialOwner) {
+          throw new Error(
+            "FORBIDDEN: Hanya 2 Owner resmi yang dapat membatalkan pesanan Menunggu Verifikasi."
+          );
+        }
+        const cancelReason =
+          String(body.reason || "").trim() || "Dibatalkan sebelum verifikasi pembayaran";
+        return tx.order.update({
+          where: { id },
+          data: {
+            status: OrderStatus.CANCELLED,
+            payment_status: PaymentStatus.REJECTED,
+            payment_reviewed_by: user.id,
+            payment_reviewed_at: new Date(),
+            payment_reject_reason: cancelReason,
+            hpp_snapshot: 0,
+            platform_fee: 0,
+            net_profit: 0,
+            reinvest_amount: 0,
+            owner_take_amount: 0,
+            claimed_by_id: null,
+            claimed_at: null,
+          },
+        });
+      }
+
+      if (
         targetStatus === OrderStatus.CANCELLED ||
         targetStatus === OrderStatus.RETURNED ||
         (targetStatus === OrderStatus.PENDING_PAYMENT && existing.stock_deducted)
@@ -215,21 +251,27 @@ export async function PATCH(
     });
 
     if (updated) {
+      const rejectedFromPending =
+        updated.status === OrderStatus.CANCELLED &&
+        updated.payment_status === PaymentStatus.REJECTED;
       await logActivity({
         actorId: user.id,
         actorName: user.full_name,
         actorRole: user.role,
-        action: "UPDATE_ORDER_STATUS",
+        action: rejectedFromPending ? "REJECT_PAYMENT" : "UPDATE_ORDER_STATUS",
         entityType: "ORDER",
         entityId: id,
-        description: `Memperbarui pesanan ${updated.order_number} (status: ${updated.status}).`,
+        description: rejectedFromPending
+          ? `Membatalkan & menolak pembayaran pesanan ${updated.order_number} oleh ${user.full_name} (Alasan: ${updated.payment_reject_reason || "-"}).`
+          : `Memperbarui pesanan ${updated.order_number} (status: ${updated.status}).`,
       });
     }
 
     return NextResponse.json({ order: updated });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal memperbarui status pesanan.";
-    return NextResponse.json({ error: msg }, { status: 400 });
+    const status = msg.startsWith("FORBIDDEN:") ? 403 : 400;
+    return NextResponse.json({ error: msg.replace(/^FORBIDDEN:\s*/, "") }, { status });
   }
 }
 

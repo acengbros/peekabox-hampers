@@ -524,12 +524,13 @@ export default function OrdersClient({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal memverifikasi pembayaran.");
 
+      const finalReasonText = reason?.trim() || "Dibatalkan / Ditolak oleh Owner";
       setProofLightboxOrder(null);
       setRejectTarget(null);
       setInfoMsg(
         decision === "APPROVE"
           ? `Pembayaran ${order.order_number} disetujui (Lunas) & pesanan masuk antrean Siap Packing!`
-          : `Pembayaran ${order.order_number} ditolak (${reason}).`
+          : `Pesanan ${order.order_number} dibatalkan / ditolak (${finalReasonText}).`
       );
       await refreshOrders();
     } catch (err: unknown) {
@@ -1066,11 +1067,16 @@ export default function OrdersClient({
                             disabled={busyId === order.id}
                             onClick={() => {
                               setRejectTarget(order);
-                              setRejectReason("Dana belum masuk mutasi / bukti tidak jelas");
+                              setRejectReason(
+                                order.payment_proof_url
+                                  ? ""
+                                  : "Tidak ada bukti transfer"
+                              );
                             }}
                             className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold disabled:opacity-50"
                           >
-                            Tolak Pembayaran
+                            <XCircle className="w-3.5 h-3.5" />
+                            Batalkan / Tolak
                           </button>
                         )}
                       </>
@@ -1119,17 +1125,19 @@ export default function OrdersClient({
                     </button>
                   )}
 
-                  {order.status !== "CANCELLED" && order.status !== "RETURNED" && (
-                    <button
-                      disabled={busyId === order.id}
-                      onClick={() => openReturnModal(order)}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-[#FAD1DE] text-red-600 hover:bg-red-50 text-xs font-bold"
-                      title="Batalkan atau Retur Pesanan"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Batal/Retur
-                    </button>
-                  )}
+                  {order.status !== "CANCELLED" &&
+                    order.status !== "RETURNED" &&
+                    order.payment_status !== "PENDING_VERIFICATION" && (
+                      <button
+                        disabled={busyId === order.id}
+                        onClick={() => openReturnModal(order)}
+                        className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-[#FAD1DE] text-red-600 hover:bg-red-50 text-xs font-bold"
+                        title="Batalkan atau Retur Pesanan"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Batal/Retur
+                      </button>
+                    )}
                 </div>
               </div>
             );
@@ -1803,11 +1811,12 @@ export default function OrdersClient({
                       const target = proofLightboxOrder;
                       setProofLightboxOrder(null);
                       setRejectTarget(target);
-                      setRejectReason("Dana belum masuk mutasi / bukti tidak jelas");
+                      setRejectReason("");
                     }}
-                    className="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100"
+                    className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100"
                   >
-                    Tolak Pembayaran
+                    <XCircle className="w-3.5 h-3.5" />
+                    Batalkan / Tolak
                   </button>
                 )}
                 <button
@@ -1825,7 +1834,7 @@ export default function OrdersClient({
         </div>
       )}
 
-      {/* Modal Tolak Pembayaran */}
+      {/* Modal Batalkan / Tolak Pesanan */}
       {rejectTarget && (
         <div
           onClick={() => setRejectTarget(null)}
@@ -1837,26 +1846,29 @@ export default function OrdersClient({
           >
             <div>
               <h3 className="font-extrabold text-base text-[#18181B]">
-                Tolak Pembayaran • {rejectTarget.order_number}
+                Batalkan / Tolak Pesanan • {rejectTarget.order_number}
               </h3>
               <p className="text-xs text-zinc-500 mt-1">
-                Masukkan alasan penolakan (pesanan tidak akan masuk ke antrean Tim Packer).
+                Pesanan akan langsung berstatus <strong>Dibatalkan (CANCELLED)</strong> &{" "}
+                <strong>REJECTED</strong> tanpa masuk antrean Tim Packer atau hitungan omzet.
+                Alasan bersifat opsional:
               </p>
             </div>
 
             <input
-              required
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Misal: Dana belum masuk mutasi / bukti tidak jelas"
+              placeholder="Opsional: Batal order / Tidak ada bukti transfer / Indikasi penipuan"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#FAD1DE] text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40"
             />
 
             <div className="flex flex-wrap gap-1.5">
               {[
+                "Batal order / tidak jadi beli",
+                "Tidak ada bukti transfer",
+                "Indikasi penipuan",
                 "Dana belum masuk mutasi / bukti tidak jelas",
                 "Nominal transfer tidak sesuai tagihan",
-                "Bukti transfer terpotong / buram",
               ].map((preset) => (
                 <button
                   key={preset}
@@ -1875,15 +1887,21 @@ export default function OrdersClient({
                 onClick={() => setRejectTarget(null)}
                 className="px-4 py-2 rounded-xl border border-[#FAD1DE] text-xs font-semibold text-zinc-600"
               >
-                Batal
+                Tutup
               </button>
               <button
                 type="button"
-                disabled={busyId === rejectTarget.id || !rejectReason.trim()}
-                onClick={() => handleReviewPayment(rejectTarget, "REJECT", rejectReason.trim())}
+                disabled={busyId === rejectTarget.id}
+                onClick={() =>
+                  handleReviewPayment(
+                    rejectTarget,
+                    "REJECT",
+                    rejectReason.trim() || "Dibatalkan / Ditolak oleh Owner"
+                  )
+                }
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-50"
               >
-                {busyId === rejectTarget.id ? "Memproses..." : "Tolak Pembayaran"}
+                {busyId === rejectTarget.id ? "Memproses..." : "Konfirmasi Batalkan / Tolak"}
               </button>
             </div>
           </div>
