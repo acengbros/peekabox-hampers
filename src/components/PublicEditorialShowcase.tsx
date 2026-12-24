@@ -61,6 +61,20 @@ const STICKER_CONFIG = [
 
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
 
+function getRestingSlot(depth: number) {
+  const d = Math.max(0, Math.min(depth, 3));
+  return {
+    xPct: Math.sin(d * 2.1) * 1.4, // ±1.4% horizontal natural stack offset
+    yPx: d * 14,
+    scale: 1 - d * 0.045,
+    tiltDeg: Math.sin(d * 2.1) * 2.1,
+    opacity:
+      depth <= 2.4
+        ? 1 - Math.min(depth, 2.4) * 0.08
+        : Math.max(0, 1 - (depth - 2.4) * 1.3) * 0.81,
+  };
+}
+
 export default function PublicEditorialShowcase({
   storeName,
   editions,
@@ -68,13 +82,6 @@ export default function PublicEditorialShowcase({
   whatsappBulkUrl,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeIndexRef = useRef(0);
-  const [swapState, setSwapState] = useState<{
-    idx: number;
-    dir: 1 | -1;
-    phase: "out" | "tuck";
-  } | null>(null);
-
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState(false);
@@ -91,20 +98,22 @@ export default function PublicEditorialShowcase({
   const hideIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
-  const lastStepAt = useRef(0);
+
+  // Continuous 60fps card-deck physics refs (ala John Choc HomeShowcase, zero per-frame React re-render)
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const targetFloatRef = useRef(0);
+  const currentFloatRef = useRef(0);
+  const activeIndexRef = useRef(0);
+  const arcDirRef = useRef<1 | -1>(1);
   const wheelAccumRef = useRef(0);
   const wheelLastAtRef = useRef(0);
-  const wheelLockUntilRef = useRef(0);
-  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
-  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelCooldownUntilRef = useRef(0);
+  const touchStartPos = useRef<{ x: number; y: number; handled: boolean } | null>(null);
 
   const total = editions.length;
 
   useEffect(() => {
     return () => {
-      if (animTimerRef.current) clearTimeout(animTimerRef.current);
-      if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
       if (hideIntroTimerRef.current) clearTimeout(hideIntroTimerRef.current);
     };
   }, []);
@@ -123,69 +132,136 @@ export default function PublicEditorialShowcase({
     }, 520);
   }, []);
 
-  const clearDeckTimers = useCallback(() => {
-    if (animTimerRef.current) {
-      clearTimeout(animTimerRef.current);
-      animTimerRef.current = null;
-    }
-    if (snapTimerRef.current) {
-      clearTimeout(snapTimerRef.current);
-      snapTimerRef.current = null;
-    }
-  }, []);
+  const applyDeckTransforms = useCallback(
+    (c: number) => {
+      if (total === 0) return;
+
+      if (total === 1) {
+        const el = cardRefs.current[0];
+        if (el) {
+          el.style.transform = "translate3d(0%, 0px, 0) scale(1) rotate(0deg)";
+          el.style.opacity = "1";
+          el.style.zIndex = "10";
+          el.style.pointerEvents = "auto";
+        }
+        return;
+      }
+
+      const backDepth = Math.min(total - 1, 3);
+      const backSlot = getRestingSlot(backDepth);
+      const swingSign = arcDirRef.current;
+
+      for (let idx = 0; idx < total; idx++) {
+        const el = cardRefs.current[idx];
+        if (!el) continue;
+
+        // Wrapped offset dalam rentang (-1, total - 1]
+        let rel = (((idx - c) % total) + total) % total;
+        if (rel > total - 1) rel -= total;
+
+        let xPct = 0;
+        let yPx = 0;
+        let scale = 1;
+        let rotDeg = 0;
+        let opacity = 1;
+        let zIndex = 1;
+
+        if (rel >= 0) {
+          const slot = getRestingSlot(rel);
+          xPct = slot.xPct;
+          yPx = slot.yPx;
+          scale = slot.scale;
+          rotDeg = slot.tiltDeg;
+          opacity = slot.opacity;
+          zIndex = Math.round((total - rel) * 10);
+        } else {
+          // Kartu meluncur melengkung mulus (1 kurva parabola kontinu tanpa berhenti di tengah)
+          const u = -rel; // 0 (depan) -> 1 (belakang tumpukan)
+          const arc = Math.sin(u * Math.PI); // 0 -> 1 -> 0
+          const blend = 0.5 - 0.5 * Math.cos(u * Math.PI); // smooth S-curve 0 -> 1
+
+          xPct = blend * backSlot.xPct + swingSign * arc * 44;
+          yPx = blend * backSlot.yPx - arc * 10;
+          scale = 1 - blend * (1 - backSlot.scale) - arc * 0.04;
+          rotDeg = blend * backSlot.tiltDeg + swingSign * arc * 6.5;
+          opacity = 1 - blend * (1 - backSlot.opacity);
+          zIndex = u < 0.5 ? total * 10 + 20 : 1;
+        }
+
+        el.style.transform = `translate3d(${xPct.toFixed(3)}%, ${yPx.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotDeg.toFixed(3)}deg)`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = String(zIndex);
+        el.style.pointerEvents = Math.abs(rel) < 0.35 ? "auto" : "none";
+      }
+    },
+    [total]
+  );
+
+  // Continuous 60-120fps requestAnimationFrame loop untuk efek "swipe swipe swipe swoosh"
+  useEffect(() => {
+    if (total === 0) return;
+
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(48, Math.max(4, now - lastTime));
+      lastTime = now;
+
+      const target = targetFloatRef.current;
+      const diff = target - currentFloatRef.current;
+
+      if (reduceMotion || Math.abs(diff) < 0.0012) {
+        currentFloatRef.current = target;
+      } else {
+        // Frame-rate independent exponential smoothing
+        const alpha = 1 - Math.pow(1 - 0.16, dt / 16.667);
+        currentFloatRef.current += diff * alpha;
+      }
+
+      applyDeckTransforms(currentFloatRef.current);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    applyDeckTransforms(currentFloatRef.current);
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [applyDeckTransforms, total]);
+
+  const stepBy = useCallback(
+    (delta: number) => {
+      if (total <= 1) return;
+      if (Math.abs(targetFloatRef.current - currentFloatRef.current) < 0.08) {
+        arcDirRef.current = delta > 0 ? 1 : -1;
+      }
+      targetFloatRef.current += delta;
+      const nextActive = ((Math.round(targetFloatRef.current) % total) + total) % total;
+      if (nextActive !== activeIndexRef.current) {
+        activeIndexRef.current = nextActive;
+        setActiveIndex(nextActive);
+      }
+    },
+    [total]
+  );
+
+  const goNext = useCallback(() => stepBy(1), [stepBy]);
+  const goPrev = useCallback(() => stepBy(-1), [stepBy]);
 
   const jumpToIndex = useCallback(
     (targetIdx: number) => {
-      clearDeckTimers();
-      setSwapState(null);
-      activeIndexRef.current = targetIdx;
-      setActiveIndex(targetIdx);
+      if (total <= 1) return;
+      const currMod = ((Math.round(targetFloatRef.current) % total) + total) % total;
+      let delta = targetIdx - currMod;
+      if (delta > total / 2) delta -= total;
+      if (delta < -total / 2) delta += total;
+      if (delta !== 0) stepBy(delta);
     },
-    [clearDeckTimers]
+    [stepBy, total]
   );
-
-  const goNext = useCallback(() => {
-    if (total <= 1) return;
-    const now = Date.now();
-    if (now - lastStepAt.current < 380) return;
-    lastStepAt.current = now;
-
-    clearDeckTimers();
-
-    const leaving = activeIndexRef.current;
-    const nextIdx = (leaving + 1) % total;
-    activeIndexRef.current = nextIdx;
-    setActiveIndex(nextIdx);
-    setSwapState({ idx: leaving, dir: 1, phase: "out" });
-
-    animTimerRef.current = setTimeout(() => {
-      setSwapState({ idx: leaving, dir: 1, phase: "tuck" });
-      snapTimerRef.current = setTimeout(() => {
-        setSwapState(null);
-      }, 300);
-    }, 220);
-  }, [clearDeckTimers, total]);
-
-  const goPrev = useCallback(() => {
-    if (total <= 1) return;
-    const now = Date.now();
-    if (now - lastStepAt.current < 380) return;
-    lastStepAt.current = now;
-
-    clearDeckTimers();
-
-    const prevIdx = (activeIndexRef.current - 1 + total) % total;
-    activeIndexRef.current = prevIdx;
-    setActiveIndex(prevIdx);
-    setSwapState({ idx: prevIdx, dir: -1, phase: "out" });
-
-    animTimerRef.current = setTimeout(() => {
-      setSwapState({ idx: prevIdx, dir: -1, phase: "tuck" });
-      snapTimerRef.current = setTimeout(() => {
-        setSwapState(null);
-      }, 300);
-    }, 220);
-  }, [clearDeckTimers, total]);
 
   // Preloader 1x per sesi
   useEffect(() => {
@@ -230,10 +306,10 @@ export default function PublicEditorialShowcase({
         }
         return;
       }
-      if (e.key === "ArrowDown" || e.key === "PageDown") {
+      if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ArrowRight") {
         e.preventDefault();
         goNext();
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+      } else if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "ArrowLeft") {
         e.preventDefault();
         goPrev();
       }
@@ -246,24 +322,26 @@ export default function PublicEditorialShowcase({
     if (!preloaderDone || anyModalOpen || total <= 1) return;
 
     const now = Date.now();
-    // Reset akumulasi jika jeda antar gesture > 140ms atau arah scroll berbalik
+    const gap = now - wheelLastAtRef.current;
+    wheelLastAtRef.current = now;
+
     if (
-      now - wheelLastAtRef.current > 140 ||
+      gap > 140 ||
       (wheelAccumRef.current !== 0 && Math.sign(e.deltaY) !== Math.sign(wheelAccumRef.current))
     ) {
       wheelAccumRef.current = 0;
     }
-    wheelLastAtRef.current = now;
 
-    // Abaikan sisa momentum trackpad ketika masih terkunci dalam 1 gesture (520ms)
-    if (now < wheelLockUntilRef.current) return;
+    // Abaikan sisa inersia trackpad yang melambat setelah step baru saja dipicu
+    if (now < wheelCooldownUntilRef.current && Math.abs(e.deltaY) < 52) return;
+    if (now < wheelCooldownUntilRef.current - 130) return;
 
     wheelAccumRef.current += e.deltaY;
     if (Math.abs(wheelAccumRef.current) < 28) return;
 
     const dir = wheelAccumRef.current > 0 ? 1 : -1;
     wheelAccumRef.current = 0;
-    wheelLockUntilRef.current = now + 520;
+    wheelCooldownUntilRef.current = now + 280;
 
     if (dir > 0) goNext();
     else goPrev();
@@ -271,30 +349,52 @@ export default function PublicEditorialShowcase({
 
   function handleTouchStart(e: React.TouchEvent) {
     const t = e.touches[0];
-    touchStartPos.current = t ? { x: t.clientX, y: t.clientY } : null;
+    touchStartPos.current = t ? { x: t.clientX, y: t.clientY, handled: false } : null;
+  }
+
+  function handleTouchMove(e: React.TouchEvent) {
+    if (!preloaderDone || anyModalOpen || !touchStartPos.current || touchStartPos.current.handled || total <= 1) {
+      return;
+    }
+    const t = e.touches[0];
+    if (!t) return;
+
+    const dx = touchStartPos.current.x - t.clientX;
+    const dy = touchStartPos.current.y - t.clientY;
+
+    // Picu swoosh seketika begitu swipe horizontal atau swipe atas melewati ambang (responsif seperti native story cards)
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 36) {
+      touchStartPos.current.handled = true;
+      if (dx > 0) goNext();
+      else goPrev();
+    } else if (dy > 42 && Math.abs(dy) > Math.abs(dx)) {
+      touchStartPos.current.handled = true;
+      goNext();
+    }
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
     if (!preloaderDone || anyModalOpen || !touchStartPos.current || total <= 1) {
+      touchStartPos.current = null;
       return;
     }
-    const t = e.changedTouches[0];
     const start = touchStartPos.current;
     touchStartPos.current = null;
+    if (start.handled) return;
+
+    const t = e.changedTouches[0];
     if (!t) return;
 
     const dx = start.x - t.clientX;
     const dy = start.y - t.clientY;
 
-    // Swipe horizontal (kiri -> berikutnya, kanan -> sebelumnya) tanpa mengganggu pull-to-refresh
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 32) {
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
       if (dx > 0) goNext();
       else goPrev();
       return;
     }
 
-    // Swipe vertikal ke atas -> berikutnya (swipe ke bawah dibiarkan alami untuk pull-to-refresh)
-    if (dy > 34) goNext();
+    if (dy > 32) goNext();
   }
 
   function handleMouseMove(e: React.MouseEvent) {
@@ -323,6 +423,7 @@ export default function PublicEditorialShowcase({
     <div
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       className="pb-home-lock bg-kawaii-blush h-dvh w-full overflow-x-clip overflow-y-hidden flex flex-col justify-between text-[#5E2338] selection:bg-[#FF85A2]/35 relative"
     >
@@ -504,7 +605,7 @@ export default function PublicEditorialShowcase({
           </h1>
         </section>
 
-        {/* 3. Stacked Polaroid Card Deck + 6 Stiker Kucing Mengintip */}
+        {/* 3. Continuous 60fps Stacked Polaroid Card Deck + 6 Stiker Kucing Mengintip */}
         <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative overflow-visible">
           {editions.length === 0 ? (
             <div className="w-full max-w-2xl bg-white rounded-3xl border-[4px] border-white ring-2 ring-[#FFC2D4] p-10 text-center shadow-soft-pink">
@@ -514,100 +615,55 @@ export default function PublicEditorialShowcase({
               </p>
             </div>
           ) : (
-            <div className="relative isolate mt-10 sm:mt-12 md:mt-14 w-full max-w-[360px] sm:max-w-[490px] md:max-w-[540px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,455px)] overflow-visible">
+            <div
+              onMouseEnter={() => setHoveredCard(true)}
+              onMouseLeave={() => setHoveredCard(false)}
+              onMouseMove={handleMouseMove}
+              className="group/deck relative isolate mt-10 sm:mt-12 md:mt-14 w-full max-w-[360px] sm:max-w-[490px] md:max-w-[540px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,455px)] overflow-visible"
+            >
+              {/* Barisan 6 Stiker Kucing Mengintip tepat di belakang kartu terdepan */}
+              <div
+                aria-hidden="true"
+                style={{ zIndex: total * 10 - 5 }}
+                className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible transition-transform duration-300 ease-silky group-hover/deck:-translate-y-1"
+              >
+                {STICKER_CONFIG.map((sticker, sIdx) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={sticker.src}
+                    src={sticker.src}
+                    alt=""
+                    loading="eager"
+                    className={`w-11 sm:w-14 md:w-20 lg:w-24 h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] ${sticker.className} ${
+                      sIdx % 2 === 0 ? "opacity-95" : "opacity-100"
+                    }`}
+                  />
+                ))}
+              </div>
+
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
-                const circularOffset = (idx - activeIndex + total) % total;
-                const isCurrent = circularOffset === 0;
-                const isSwapping = swapState?.idx === idx;
-                const isPeelingOut = isSwapping && swapState?.phase === "out";
-                const showStickers = isCurrent && !isPeelingOut;
-
-                const depth = Math.min(circularOffset, 3);
-                const tiltDeg = depth === 0 ? 0 : depth % 2 === 1 ? 2.2 : -1.9;
-                const shiftX = depth === 0 ? 0 : depth % 2 === 1 ? 7 : -7;
-
-                let transformStyle = `translate3d(${shiftX}px, ${depth * 14}px, 0) scale(${1 - depth * 0.045}) rotate(${tiltDeg}deg)`;
-                let opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
-                let zIndexValue = total - circularOffset;
-                let transitionStyle =
-                  "transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)";
-
-                if (isSwapping && swapState) {
-                  if (swapState.dir === 1) {
-                    // Kartu depan mengayun keluar ke kanan, lalu menyelip masuk ke belakang tumpukan
-                    if (swapState.phase === "out") {
-                      transformStyle = "translate3d(38%, -12px, 0) rotate(6deg) scale(0.93)";
-                      opacityValue = 1;
-                      zIndexValue = total + 8;
-                      transitionStyle =
-                        "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease";
-                    } else {
-                      transformStyle = `translate3d(${shiftX}px, ${depth * 14}px, 0) scale(${1 - depth * 0.045}) rotate(${tiltDeg}deg)`;
-                      opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
-                      zIndexValue = Math.max(0, total - circularOffset);
-                      transitionStyle =
-                        "transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease";
-                    }
-                  } else {
-                    // Kartu belakang mengayun keluar ke kiri dari belakang, lalu mendarat mulus ke depan
-                    if (swapState.phase === "out") {
-                      transformStyle = "translate3d(-38%, -8px, 0) rotate(-6deg) scale(0.93)";
-                      opacityValue = 1;
-                      zIndexValue = 0;
-                      transitionStyle =
-                        "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease";
-                    } else {
-                      transformStyle = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
-                      opacityValue = 1;
-                      zIndexValue = total + 10;
-                      transitionStyle =
-                        "transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease";
-                    }
-                  }
-                }
+                const initialSlot = getRestingSlot(idx);
 
                 return (
                   <div
                     key={ed.id}
-                    style={{
-                      transform: transformStyle,
-                      opacity: opacityValue,
-                      zIndex: zIndexValue,
-                      pointerEvents: isCurrent && !isPeelingOut ? "auto" : "none",
-                      transition: transitionStyle,
+                    ref={(el) => {
+                      cardRefs.current[idx] = el;
                     }}
-                    className="pb-motion-reduce-safe group/card absolute inset-0 will-change-transform overflow-visible"
+                    style={{
+                      transform: `translate3d(${initialSlot.xPct}%, ${initialSlot.yPx}px, 0) scale(${initialSlot.scale}) rotate(${initialSlot.tiltDeg}deg)`,
+                      opacity: initialSlot.opacity,
+                      zIndex: Math.round((total - idx) * 10),
+                      pointerEvents: idx === 0 ? "auto" : "none",
+                    }}
+                    className="absolute inset-0 will-change-transform overflow-visible"
                   >
-                    {/* Barisan 6 Stiker Die-Cut Mengintip di Tepi Atas Kartu (Layer Belakang z-0) */}
-                    {showStickers && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 z-0 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible transition-transform duration-300 ease-silky group-hover/card:-translate-y-1"
-                      >
-                        {STICKER_CONFIG.map((sticker, sIdx) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            key={sticker.src}
-                            src={sticker.src}
-                            alt=""
-                            loading="eager"
-                            className={`w-11 sm:w-14 md:w-20 lg:w-24 h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] ${sticker.className} ${
-                              (idx + sIdx) % 2 === 0 ? "opacity-95" : "opacity-100"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Kartu Opsi 1: Puffy Cushion Card + Foto Inset Membulat (Tanpa Garis Lurus Pemisah) */}
+                    {/* Kartu Opsi 1: Puffy Cushion Card + Foto Inset Membulat */}
                     <Link
                       href={`/order/${ed.slug}`}
-                      onMouseEnter={() => isCurrent && setHoveredCard(true)}
-                      onMouseLeave={() => setHoveredCard(false)}
-                      onMouseMove={handleMouseMove}
-                      className={`relative z-10 group h-full block lg:cursor-none rounded-[34px] border-[4px] sm:border-[5px] border-white ring-2 ${theme.ringClass} ${theme.cardBgClass} p-2.5 sm:p-3.5 shadow-[0_22px_50px_-14px_rgba(255,117,159,0.44)] overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-2 hover:shadow-[0_26px_54px_-12px_rgba(255,117,159,0.55)]`}
+                      className={`relative group h-full block lg:cursor-none rounded-[34px] border-[4px] sm:border-[5px] border-white ring-2 ${theme.ringClass} ${theme.cardBgClass} p-2.5 sm:p-3.5 shadow-[0_22px_50px_-14px_rgba(255,117,159,0.44)] overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-[box-shadow] duration-300 hover:shadow-[0_26px_54px_-12px_rgba(255,117,159,0.58)]`}
                     >
                       <div className="h-full flex flex-col">
                         {/* Area Foto Inset Membulat Empuk */}
@@ -618,7 +674,7 @@ export default function PublicEditorialShowcase({
                               src={ed.image_url}
                               alt={ed.name}
                               loading="eager"
-                              className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-[1.05]"
+                              className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-[1.04]"
                             />
                           ) : (
                             <div className="w-full h-full bg-gradient-to-br from-[#FFEBF2] via-[#FFF9F4] to-[#FFD6E5] flex flex-col items-center justify-center gap-2 p-6 text-center">
@@ -709,7 +765,7 @@ export default function PublicEditorialShowcase({
                     className="cursor-pointer min-w-[28px] min-h-[28px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2]"
                   >
                     <span
-                      className={`h-2 rounded-full transition-all duration-500 ease-silky ${
+                      className={`h-2 rounded-full transition-all duration-300 ease-silky ${
                         idx === activeIndex
                           ? "w-6 bg-[#8E2949]"
                           : "w-2 bg-[#FFB3C7] hover:bg-[#FF85A2]"
@@ -881,6 +937,7 @@ export default function PublicEditorialShowcase({
           onClick={() => setAllEditionsOpen(false)}
           onWheel={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
           className="fixed inset-0 z-50 bg-[#3B1726]/45 backdrop-blur-sm flex items-center justify-center p-4 animate-peekaboox-backdrop"
         >
