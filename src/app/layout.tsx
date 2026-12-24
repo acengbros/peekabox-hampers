@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { BRAND_TITLE } from "@/lib/brand";
 
-const fraunces = Fraunces({
+const fredoka = Fredoka({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  style: ["normal", "italic"],
+  variable: "--font-fredoka",
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
@@ -32,11 +31,11 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${fraunces.variable} ${jakarta.variable} h-full antialiased`}
+      className={`${fredoka.variable} ${jakarta.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body
-        className="min-h-full bg-[#FFF5F8] text-[#18181B] selection:bg-[#FF85A2]/40"
+        className="min-h-full bg-[#FFF6F9] text-[#3D1C2A] selection:bg-[#FF85A2]/35"
         suppressHydrationWarning
       >
         {children}

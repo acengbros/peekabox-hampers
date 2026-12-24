@@ -94,39 +94,37 @@ export default function PublicTrackOrderClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#FDF8F6] text-[#18181B] py-8 sm:py-12 px-4">
+    <div className="min-h-screen bg-[#FFF6F9] text-[#3D1C2A] py-8 sm:py-10 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="flex items-center justify-between pb-3 border-b border-[#18181B]/12">
+        <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#18181B]/75 hover:text-[#18181B] transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#FAD1DE] text-xs font-bold text-[#3D1C2A] hover:bg-[#FFEBF2] transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Katalog
+            <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" /> Kembali ke Katalog
           </Link>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#18181B]/75">
-            {storeName}
-          </span>
+          <span className="font-display text-sm font-semibold text-[#8C3D58]">{storeName}</span>
         </div>
 
-        {/* Header Editorial */}
-        <div className="bg-[#18181B] text-[#FFF5F8] rounded-2xl p-6 sm:p-8 border border-[#18181B] shadow-soft-elevated">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.22em] px-3 py-1 rounded-full bg-[#FF85A2]/15 text-[#FFB6C1] border border-[#FF85A2]/30 mb-3">
-            <Sparkles className="w-3 h-3" /> Lacak Pesanan • {storeName}
+        {/* Header Soft Berry */}
+        <div className="bg-gradient-to-br from-[#3D1C2A] to-[#26131C] text-[#FFF6F9] rounded-3xl p-6 sm:p-8 border border-[#FF85A2]/20 shadow-soft-elevated">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#FF85A2]/20 text-[#FFD6E4] border border-[#FF85A2]/35 mb-3">
+            <Sparkles aria-hidden="true" className="w-3.5 h-3.5" /> Lacak Pesanan • {storeName}
           </span>
-          <h1 className="font-serif italic text-3xl sm:text-4xl font-semibold tracking-tight">
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">
             Cek Status Pesanan
           </h1>
-          <p className="text-xs sm:text-sm text-[#FFF5F8]/75 mt-2 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#FFF6F9]/80 mt-2 leading-relaxed">
             {BRAND_SLOGAN} — Masukkan{" "}
-            <strong className="text-[#FFF5F8]">Nomor Order</strong> (misal: SHP-261211-001) atau{" "}
-            <strong className="text-[#FFF5F8]">Nomor WhatsApp</strong> penerima.
+            <strong className="text-white">Nomor Order</strong> (misal: SHP-261211-001) atau{" "}
+            <strong className="text-white">Nomor WhatsApp</strong> penerima.
           </p>
         </div>
 
         {/* Search Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white/90 rounded-2xl border border-[#18181B]/12 p-4 flex flex-col sm:flex-row gap-3 shadow-xs"
+          className="bg-white/95 rounded-3xl border border-[#FAD1DE] p-4 flex flex-col sm:flex-row gap-3 shadow-soft-pink"
         >
           <div className="relative flex-1">
             <label htmlFor="track-order-query" className="sr-only">
@@ -134,7 +132,7 @@ export default function PublicTrackOrderClient({
             </label>
             <Search
               aria-hidden="true"
-              className="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[#8C3D58] absolute left-4 top-1/2 -translate-y-1/2"
             />
             <input
               id="track-order-query"
@@ -142,13 +140,13 @@ export default function PublicTrackOrderClient({
               placeholder="Contoh: SHP-261211-001 atau 0812..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#FDF8F6] border border-[#18181B]/15 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#FFF6F9] border border-[#FAD1DE] text-sm text-[#3D1C2A] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/45 focus:border-[#FF85A2] transition-all duration-200"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="cursor-pointer px-6 py-3 rounded-full bg-[#18181B] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#18181B] font-mono text-xs uppercase tracking-[0.16em] active:scale-[0.98] transition-all duration-300 ease-silky disabled:opacity-50"
+            className="cursor-pointer min-h-[44px] px-6 py-3 rounded-full bg-[#3D1C2A] text-[#FFF6F9] hover:bg-[#FF85A2] hover:text-[#3D1C2A] font-bold text-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-300 ease-silky disabled:opacity-50"
           >
             {loading ? "Mencari..." : "Cek Status"}
           </button>
@@ -174,25 +172,25 @@ export default function PublicTrackOrderClient({
             return (
               <div
                 key={order.id}
-                className="bg-white/90 rounded-2xl border border-[#18181B]/12 p-5 sm:p-6 space-y-5 shadow-xs animate-peekaboox-fade-in"
+                className="bg-white/95 rounded-3xl border border-[#FAD1DE] p-5 sm:p-6 space-y-5 shadow-soft-pink animate-peekaboox-fade-in"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#18181B]/12">
+                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#FAD1DE]/70">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#18181B]/75">
+                    <p className="text-xs font-bold text-[#8C3D58]">
                       Order:{" "}
-                      <span className="text-[#18181B] font-semibold">{order.order_number}</span>
+                      <span className="text-[#3D1C2A] font-extrabold">{order.order_number}</span>
                     </p>
-                    <h2 className="font-serif italic text-2xl font-semibold text-[#18181B] mt-0.5">
+                    <h2 className="font-display text-2xl font-semibold text-[#3D1C2A] mt-0.5">
                       {order.edition_name_snapshot} × {order.quantity}
                     </h2>
-                    <p className="text-xs text-zinc-600 mt-1">
+                    <p className="text-xs text-[#5D3746] mt-1">
                       <strong>From:</strong> {order.sender_name} → <strong>To:</strong>{" "}
                       {order.recipient_name}
                     </p>
                   </div>
 
                   {order.deadline_at && (
-                    <span className="px-3 py-1 rounded-full bg-[#FFEBF0] border border-[#FF85A2]/40 font-mono text-[10.5px] tracking-[0.1em] font-semibold text-[#18181B]">
+                    <span className="px-3 py-1 rounded-full bg-[#FFEBF0] border border-[#FF85A2]/45 text-xs font-bold text-[#3D1C2A]">
                       Target: {new Date(order.deadline_at).toLocaleDateString("id-ID")}
                     </span>
                   )}

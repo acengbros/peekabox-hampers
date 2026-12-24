@@ -1,27 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fff5f8;
-  --foreground: #18181b;
+  --background: #fff6f9;
+  --foreground: #3d1c2a;
+  --berry: #3d1c2a;
+  --berry-soft: #6e354c;
   --surface: #ffffff;
   --surface-soft: #ffebf0;
-  --cream: #faf3e0;
-  --cream-blush: #fdf8f6;
+  --cream: #fff9f4;
   --border-pink: #fad1de;
   --accent-pink: #ff85a2;
   --accent-pink-deep: #f48fb1;
   --onyx: #18181b;
-  --onyx-deep: #141414;
-  --shadow-soft-pink: 0 18px 45px -16px rgba(255, 133, 162, 0.28), 0 8px 20px -10px rgba(24, 24, 27, 0.08);
-  --shadow-soft-dark: 0 24px 60px -18px rgba(20, 20, 20, 0.22), 0 10px 24px -12px rgba(255, 133, 162, 0.22);
+  --shadow-soft-pink: 0 18px 44px -16px rgba(255, 133, 162, 0.34), 0 8px 22px -10px rgba(61, 28, 42, 0.08);
+  --shadow-soft-dark: 0 24px 56px -18px rgba(61, 28, 42, 0.18), 0 12px 28px -12px rgba(255, 133, 162, 0.28);
   --ease-silky: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-fredoka), var(--font-jakarta), ui-rounded, system-ui, sans-serif;
   --font-sans: var(--font-jakarta), "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 html {
@@ -29,7 +33,7 @@ html {
   overflow-y: auto;
 }
 
-/* Kunci tinggi beranda tepat 100dvh agar panel editorial split-screen terkunci rapi */
+/* Kunci tinggi beranda tepat 100dvh */
 html:has(.pb-home-lock),
 body:has(.pb-home-lock) {
   height: 100dvh;
@@ -48,24 +52,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Hairline editorial dividers */
-.pb-rule {
-  height: 1px;
-  background-color: rgba(24, 24, 27, 0.14);
-}
-
-.pb-rule-light {
-  height: 1px;
-  background-color: rgba(255, 245, 248, 0.22);
-}
-
 /* Custom soft pink scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #fff5f8;
+  background: #fff6f9;
 }
 ::-webkit-scrollbar-thumb {
   background: #fad1de;
@@ -163,17 +156,17 @@ body {
 }
 
 .glass-surface {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(250, 209, 222, 0.65);
 }
 
 .glass-dark {
-  background: rgba(20, 20, 20, 0.8);
+  background: rgba(61, 28, 42, 0.86);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .ease-silky {

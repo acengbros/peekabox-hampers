@@ -210,38 +210,38 @@ export default function PublicOrderForm({
         }));
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-2 bg-[#FDF8F6] text-[#18181B]">
+    <div className="min-h-screen lg:grid lg:grid-cols-2 bg-[#FFF8FA] text-[#3D1C2A]">
       {/* ================================================================ */}
       {/* PANEL KANAN (50% Desktop / Atas di HP): VIDEO UNBOXING / PREVIEW */}
       {/* ================================================================ */}
-      <aside className="order-1 lg:order-2 relative lg:sticky lg:top-0 lg:h-screen bg-[#F5E6EC] border-b lg:border-b-0 lg:border-l border-[#18181B]/12 flex flex-col items-center justify-center p-6 sm:p-10 overflow-hidden">
+      <aside className="order-1 lg:order-2 relative lg:sticky lg:top-0 lg:h-screen bg-gradient-to-br from-[#FFDCE8] via-[#FFEFF5] to-[#FFF6EE] border-b lg:border-b-0 lg:border-l border-[#FAD1DE]/70 flex flex-col items-center justify-center p-6 sm:p-10 overflow-hidden">
         {/* Tombol Bulat Kembali di Pojok Kanan Atas */}
         <Link
           href="/"
           title="Kembali ke Katalog"
           aria-label="Kembali ke Katalog"
-          className="cursor-pointer absolute top-5 right-5 z-20 w-11 h-11 rounded-full border border-[#18181B]/20 bg-[#FDF8F6]/90 backdrop-blur-sm text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] hover:scale-105 active:scale-95 flex items-center justify-center transition-all duration-300 ease-silky"
+          className="cursor-pointer absolute top-5 right-5 z-20 w-11 h-11 rounded-full glass-surface text-[#3D1C2A] hover:bg-[#3D1C2A] hover:text-[#FFF6F9] hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] shadow-soft-pink flex items-center justify-center transition-all duration-300 ease-silky"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft aria-hidden="true" className="w-5 h-5" />
         </Link>
 
-        {/* Dekorasi label editorial */}
+        {/* Dekorasi label */}
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#18181B] text-[#FFF5F8] font-mono text-[10px] uppercase tracking-[0.18em]">
+          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#3D1C2A] text-[#FFF6F9] text-xs font-bold shadow-sm">
             {selectedEdition?.video_url ? (
               <>
-                <Play className="w-3 h-3 fill-[#FF85A2] text-[#FF85A2]" /> Video Unboxing
+                <Play aria-hidden="true" className="w-3 h-3 fill-[#FF85A2] text-[#FF85A2]" /> Video Unboxing
               </>
             ) : (
               <>
-                <Sparkles className="w-3 h-3 text-[#FF85A2]" /> Curated Gift Showcase
+                <Sparkles aria-hidden="true" className="w-3 h-3 text-[#FF85A2]" /> Curated Gift Preview
               </>
             )}
           </span>
         </div>
 
-        {/* Bingkai Vertikal Editorial (Aspect-[4/5] Ala John Choc) */}
-        <div className="w-full max-w-[340px] sm:max-w-[380px] aspect-[4/5] rounded-[10px] border border-[#18181B]/15 bg-[#FAF3E0] shadow-soft-elevated overflow-hidden relative">
+        {/* Bingkai Vertikal Lembut */}
+        <div className="w-full max-w-[330px] sm:max-w-[370px] aspect-[9/13] rounded-3xl border-[3px] border-white bg-[#FFF8FA] shadow-soft-elevated overflow-hidden relative">
           {selectedEdition?.video_url ? (
             <video
               key={selectedEdition.video_url}
@@ -261,68 +261,64 @@ export default function PublicOrderForm({
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-b from-[#FFF5F8] to-[#FAF3E0] flex flex-col items-center justify-center p-6 text-center gap-3">
-              <div className="w-16 h-16 rounded-full border border-[#18181B]/20 bg-[#18181B] text-[#FF85A2] flex items-center justify-center">
-                <Gift className="w-7 h-7" />
+            <div className="w-full h-full bg-gradient-to-b from-[#FFF6F9] to-[#FFEBF2] flex flex-col items-center justify-center p-6 text-center gap-3">
+              <div className="w-16 h-16 rounded-2xl bg-[#3D1C2A] text-[#FF85A2] flex items-center justify-center shadow-soft-pink">
+                <Gift aria-hidden="true" className="w-8 h-8" />
               </div>
-              <p className="font-serif italic text-2xl font-medium text-[#18181B]">
+              <p className="font-display text-2xl font-semibold text-[#3D1C2A]">
                 {selectedEdition?.name}
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#18181B]/60">
-                {BRAND_SLOGAN}
-              </p>
+              <p className="font-display text-xs font-medium text-[#8C3D58]">{BRAND_SLOGAN}</p>
             </div>
           )}
 
           {/* Overlay caption bawah di bingkai */}
-          <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-[8px] bg-[#FDF8F6]/92 backdrop-blur-md border border-[#18181B]/12 flex items-center justify-between gap-2">
+          <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-2xl glass-surface shadow-sm flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#18181B]/55">
-                {storeName}
-              </p>
-              <p className="font-serif italic text-sm font-medium truncate text-[#18181B]">
+              <p className="text-[11px] font-bold text-[#8C3D58]">{storeName}</p>
+              <p className="font-display text-sm font-semibold truncate text-[#3D1C2A]">
                 {selectedEdition?.name}
               </p>
             </div>
-            <span className="font-mono tabular-nums px-2.5 py-1 rounded-full bg-[#18181B] text-[#FFB6C1] text-[11px] font-semibold shrink-0">
+            <span className="tabular-nums px-3 py-1 rounded-full bg-[#3D1C2A] text-[#FFE4EE] text-xs font-bold shrink-0">
               {formatRupiah(selectedEdition?.selling_price || 0)}
             </span>
           </div>
         </div>
 
-        <p className="mt-4 text-xs font-serif italic text-[#18181B]/75 text-center">
-          &ldquo;{BRAND_SLOGAN}&rdquo;
+        <p className="mt-4 font-display text-sm font-medium text-[#7A304A] text-center">
+          {BRAND_SLOGAN}
         </p>
       </aside>
 
       {/* ================================================================ */}
       {/* PANEL KIRI (50% Desktop / Bawah di HP): DETAIL + FORM PEMESANAN  */}
       {/* ================================================================ */}
-      <section className="order-2 lg:order-1 bg-[#FDF8F6] px-5 py-7 sm:px-10 sm:py-10">
+      <section className="order-2 lg:order-1 bg-[#FFF8FA] px-5 py-7 sm:px-10 sm:py-10">
         <div className="max-w-xl mx-auto space-y-6">
-          {/* Header PeekaBoox (Clean Hairline Style) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#18181B]/14">
+          {/* Header PeekaBoox */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
             <Link href="/" className="flex items-center group" aria-label={storeName}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/logo-text-only.png"
                 alt={storeName}
-                className="h-10 sm:h-12 w-auto object-contain group-hover:opacity-85 transition-opacity duration-300"
+                className="h-11 sm:h-12 w-auto object-contain group-hover:scale-105 transition-transform duration-300 ease-silky"
               />
             </Link>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
               <Link
                 href="/"
-                className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#18181B]/70 hover:text-[#18181B] transition-colors"
+                className="min-h-[40px] inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#FAD1DE] text-xs font-semibold text-[#5D3746] hover:bg-[#FFEBF2] hover:text-[#3D1C2A] transition-colors"
               >
                 Katalog
               </Link>
               <Link
                 href="/cek-pesanan"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#18181B]/20 bg-white/80 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] transition-all duration-300 ease-silky"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#FAD1DE] text-xs font-bold text-[#3D1C2A] hover:bg-[#FFEBF2] shadow-2xs transition-colors"
               >
-                <Search className="w-3 h-3 text-[#FF85A2]" /> Cek Pesanan
+                <Search aria-hidden="true" className="w-3.5 h-3.5 text-[#D81B60]" /> Cek Pesanan
               </Link>
             </div>
           </div>
@@ -337,10 +333,10 @@ export default function PublicOrderForm({
                     key={ed.id}
                     type="button"
                     onClick={() => setSelectedSlug(ed.slug)}
-                    className={`cursor-pointer px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 ease-silky ${
+                    className={`cursor-pointer px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ease-silky ${
                       active
-                        ? "bg-[#18181B] text-[#FFF5F8] border-[#18181B]"
-                        : "bg-white/70 text-[#18181B] border-[#18181B]/15 hover:border-[#FF85A2] hover:bg-[#FFF5F8]"
+                        ? "bg-[#3D1C2A] text-[#FFF6F9] border-[#3D1C2A] shadow-xs"
+                        : "bg-white text-[#5D3746] border-[#FAD1DE] hover:border-[#FF85A2] hover:bg-[#FFF5F8]"
                     }`}
                   >
                     {ed.name}
@@ -350,55 +346,53 @@ export default function PublicOrderForm({
             </div>
           )}
 
-          {/* Judul Edisi Serif Editorial, Harga Monospace & Rincian Isi */}
+          {/* Judul Edisi, Harga & Rincian Isi Hampers */}
           {selectedEdition && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#18181B]/14">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="space-y-1.5">
                   <span
-                    className={`inline-block px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] font-semibold ${
+                    className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold ${
                       selectedEdition.max_stock > 0
-                        ? "bg-[#FF85A2] text-[#18181B]"
-                        : "bg-[#18181B] text-[#FFB6C1]"
+                        ? "bg-[#FF85A2] text-[#3D1C2A]"
+                        : "bg-[#3D1C2A] text-[#FFE4EE]"
                     }`}
                   >
                     {selectedEdition.max_stock > 0
-                      ? `Tersedia • ${selectedEdition.max_stock} Paket`
+                      ? `Ready Stock • ${selectedEdition.max_stock} paket`
                       : "Pre-Order"}
                   </span>
-                  <h1 className="font-serif italic text-3xl sm:text-4xl font-semibold tracking-tight text-[#18181B]">
+                  <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3D1C2A]">
                     {selectedEdition.name}
                   </h1>
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/55">
-                    Harga Paket
-                  </p>
-                  <p className="font-mono tabular-nums text-xl sm:text-2xl font-semibold text-[#D81B60]">
+                  <p className="text-xs font-bold text-[#8C3D58]">Harga Paket</p>
+                  <p className="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#3D1C2A]">
                     {formatRupiah(selectedEdition.selling_price)}
                   </p>
                 </div>
               </div>
 
-              <p className="text-sm text-[#18181B]/75 leading-relaxed">
+              <p className="text-sm text-[#5D3746] leading-relaxed">
                 {selectedEdition.description ||
                   `Paket hampers spesial kurasi ${storeName} lengkap dengan packaging manis dan kartu ucapan personal untuk orang tersayang.`}
               </p>
 
-              {/* Rincian Isi Hampers dengan Hairline Dividers */}
-              <div className="bg-white/80 rounded-2xl p-5 border border-[#18181B]/12 space-y-3">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#18181B]/65 flex items-center gap-1.5">
-                  <PackageCheck className="w-3.5 h-3.5 text-[#FF85A2]" />
-                  Komposisi Dalam Paket
+              {/* Rincian Isi Hampers */}
+              <div className="bg-white rounded-3xl p-5 shadow-2xs border border-[#FAD1DE]/70 space-y-3">
+                <p className="text-xs font-extrabold text-[#3D1C2A] flex items-center gap-1.5">
+                  <PackageCheck aria-hidden="true" className="w-4 h-4 text-[#FF85A2]" />
+                  Di Dalam Paket Spesial Ini Kamu Mendapatkan:
                 </p>
-                <div className="divide-y divide-[#18181B]/10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {displayItems.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="py-2 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#FFF6F9] border border-[#FAD1DE]/65 text-xs"
                     >
-                      <span className="font-medium text-[#18181B]">{item.name}</span>
-                      <span className="font-mono tabular-nums text-[11px] font-semibold text-[#18181B]/65 shrink-0">
+                      <span className="font-semibold text-[#3D1C2A] truncate">{item.name}</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#FAD1DE]/80 text-[11px] font-bold tabular-nums text-[#8C3D58] shrink-0">
                         {item.qty_label}
                       </span>
                     </div>
@@ -809,21 +803,19 @@ export default function PublicOrderForm({
               </div>
 
               {/* Total & Submit CTA */}
-              <div className="bg-white/90 rounded-2xl p-5 border border-[#18181B]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-white rounded-3xl p-5 border border-[#FAD1DE] shadow-soft-pink flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/75">
-                    Estimasi Total Tagihan
-                  </p>
-                  <p className="font-mono tabular-nums text-2xl font-semibold text-[#18181B]">
+                  <p className="text-xs font-bold text-[#8C3D58]">Estimasi Total Tagihan</p>
+                  <p className="tabular-nums text-2xl font-extrabold text-[#3D1C2A]">
                     {formatRupiah(totalPrice)}
                   </p>
                 </div>
                 <button
                   type="submit"
                   disabled={submitting || uploadingProof || !selectedEdition}
-                  className="cursor-pointer inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#18181B] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#18181B] font-semibold text-xs sm:text-sm uppercase tracking-[0.12em] active:scale-[0.98] transition-all duration-300 ease-silky disabled:opacity-50"
+                  className="cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#3D1C2A] text-[#FFF6F9] hover:bg-[#FF85A2] hover:text-[#3D1C2A] font-bold text-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] shadow-sm transition-all duration-300 ease-silky disabled:opacity-50"
                 >
-                  <MessageCircle className="w-4 h-4" />
+                  <MessageCircle aria-hidden="true" className="w-4 h-4" />
                   {submitting ? "Memproses Pesanan..." : "Pesan & Lanjut WhatsApp"}
                 </button>
               </div>
