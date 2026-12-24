@@ -52,6 +52,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Latar polka-blush super lembut selaras stiker kawaii PeekaBoox */
+.bg-kawaii-blush {
+  background-color: #fff4f8;
+  background-image:
+    radial-gradient(rgba(255, 133, 162, 0.16) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(255, 194, 212, 0.22) 1.5px, #fff4f8 1.5px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
 /* Custom soft pink scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

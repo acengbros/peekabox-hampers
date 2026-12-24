@@ -210,38 +210,38 @@ export default function PublicOrderForm({
         }));
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-2 bg-[#FFF8FA] text-[#3D1C2A]">
+    <div className="min-h-screen lg:grid lg:grid-cols-2 bg-kawaii-blush text-[#5E2338]">
       {/* ================================================================ */}
       {/* PANEL KANAN (50% Desktop / Atas di HP): VIDEO UNBOXING / PREVIEW */}
       {/* ================================================================ */}
-      <aside className="order-1 lg:order-2 relative lg:sticky lg:top-0 lg:h-screen bg-gradient-to-br from-[#FFDCE8] via-[#FFEFF5] to-[#FFF6EE] border-b lg:border-b-0 lg:border-l border-[#FAD1DE]/70 flex flex-col items-center justify-center p-6 sm:p-10 overflow-hidden">
+      <aside className="order-1 lg:order-2 relative lg:sticky lg:top-0 lg:h-screen bg-gradient-to-br from-[#FFD6E6] via-[#FFEBF3] to-[#FFF5EA] border-b lg:border-b-0 lg:border-l border-[#FFD1E3] flex flex-col items-center justify-center p-6 sm:p-10 overflow-hidden">
         {/* Tombol Bulat Kembali di Pojok Kanan Atas */}
         <Link
           href="/"
           title="Kembali ke Katalog"
           aria-label="Kembali ke Katalog"
-          className="cursor-pointer absolute top-5 right-5 z-20 w-11 h-11 rounded-full glass-surface text-[#3D1C2A] hover:bg-[#3D1C2A] hover:text-[#FFF6F9] hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] shadow-soft-pink flex items-center justify-center transition-all duration-300 ease-silky"
+          className="cursor-pointer absolute top-5 right-5 z-20 w-11 h-11 rounded-full bg-white border-2 border-[#FFD1E3] text-[#8E2949] hover:bg-[#8E2949] hover:text-white hover:border-[#8E2949] hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] shadow-soft-pink flex items-center justify-center transition-all duration-300 ease-silky"
         >
           <ArrowLeft aria-hidden="true" className="w-5 h-5" />
         </Link>
 
         {/* Dekorasi label */}
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#3D1C2A] text-[#FFF6F9] text-xs font-bold shadow-sm">
+          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#8E2949] text-white border-2 border-white/80 text-xs font-bold shadow-sm">
             {selectedEdition?.video_url ? (
               <>
-                <Play aria-hidden="true" className="w-3 h-3 fill-[#FF85A2] text-[#FF85A2]" /> Video Unboxing
+                <Play aria-hidden="true" className="w-3 h-3 fill-[#FF9BB7] text-[#FF9BB7]" /> Video Unboxing
               </>
             ) : (
               <>
-                <Sparkles aria-hidden="true" className="w-3 h-3 text-[#FF85A2]" /> Curated Gift Preview
+                <Sparkles aria-hidden="true" className="w-3 h-3 text-[#FF9BB7]" /> Curated Gift Preview
               </>
             )}
           </span>
         </div>
 
-        {/* Bingkai Vertikal Lembut */}
-        <div className="w-full max-w-[330px] sm:max-w-[370px] aspect-[9/13] rounded-3xl border-[3px] border-white bg-[#FFF8FA] shadow-soft-elevated overflow-hidden relative">
+        {/* Bingkai Polaroid Kawaii */}
+        <div className="w-full max-w-[330px] sm:max-w-[370px] aspect-[9/13] rounded-[28px] border-[5px] border-white ring-2 ring-[#FFC2D4] bg-[#FFF8FA] shadow-[0_22px_50px_-14px_rgba(255,117,159,0.45)] overflow-hidden relative">
           {selectedEdition?.video_url ? (
             <video
               key={selectedEdition.video_url}
@@ -262,31 +262,31 @@ export default function PublicOrderForm({
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-b from-[#FFF6F9] to-[#FFEBF2] flex flex-col items-center justify-center p-6 text-center gap-3">
-              <div className="w-16 h-16 rounded-2xl bg-[#3D1C2A] text-[#FF85A2] flex items-center justify-center shadow-soft-pink">
+              <div className="w-16 h-16 rounded-2xl bg-[#8E2949] text-[#FF9BB7] flex items-center justify-center shadow-soft-pink">
                 <Gift aria-hidden="true" className="w-8 h-8" />
               </div>
-              <p className="font-display text-2xl font-semibold text-[#3D1C2A]">
+              <p className="font-display text-2xl font-semibold text-[#6D213C]">
                 {selectedEdition?.name}
               </p>
-              <p className="font-display text-xs font-medium text-[#8C3D58]">{BRAND_SLOGAN}</p>
+              <p className="font-display text-xs font-medium text-[#8E2949]">{BRAND_SLOGAN}</p>
             </div>
           )}
 
           {/* Overlay caption bawah di bingkai */}
-          <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-2xl glass-surface shadow-sm flex items-center justify-between gap-2">
+          <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-2xl bg-white/92 backdrop-blur-md border border-[#FFD1E3] shadow-sm flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-[#8C3D58]">{storeName}</p>
-              <p className="font-display text-sm font-semibold truncate text-[#3D1C2A]">
+              <p className="text-[11px] font-bold text-[#8E2949]">{storeName}</p>
+              <p className="font-display text-sm font-semibold truncate text-[#6D213C]">
                 {selectedEdition?.name}
               </p>
             </div>
-            <span className="tabular-nums px-3 py-1 rounded-full bg-[#3D1C2A] text-[#FFE4EE] text-xs font-bold shrink-0">
+            <span className="tabular-nums px-3 py-1 rounded-full bg-[#8E2949] text-white text-xs font-bold shrink-0">
               {formatRupiah(selectedEdition?.selling_price || 0)}
             </span>
           </div>
         </div>
 
-        <p className="mt-4 font-display text-sm font-medium text-[#7A304A] text-center">
+        <p className="mt-4 font-display text-sm font-medium text-[#8E2949] text-center">
           {BRAND_SLOGAN}
         </p>
       </aside>
@@ -310,15 +310,15 @@ export default function PublicOrderForm({
             <div className="flex items-center gap-2">
               <Link
                 href="/"
-                className="min-h-[40px] inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#FAD1DE] text-xs font-semibold text-[#5D3746] hover:bg-[#FFEBF2] hover:text-[#3D1C2A] transition-colors"
+                className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-full bg-white border-2 border-[#FFD1E3] text-xs font-bold text-[#7D4459] hover:bg-[#FFEBF2] hover:text-[#8E2949] transition-colors"
               >
                 Katalog
               </Link>
               <Link
                 href="/cek-pesanan"
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#FAD1DE] text-xs font-bold text-[#3D1C2A] hover:bg-[#FFEBF2] shadow-2xs transition-colors"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white border-2 border-[#FFD1E3] text-xs font-bold text-[#8E2949] hover:bg-[#FFEBF2] shadow-2xs transition-colors"
               >
-                <Search aria-hidden="true" className="w-3.5 h-3.5 text-[#D81B60]" /> Cek Pesanan
+                <Search aria-hidden="true" className="w-3.5 h-3.5 text-[#FF759F]" /> Cek Pesanan
               </Link>
             </div>
           </div>
@@ -333,10 +333,10 @@ export default function PublicOrderForm({
                     key={ed.id}
                     type="button"
                     onClick={() => setSelectedSlug(ed.slug)}
-                    className={`cursor-pointer px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ease-silky ${
+                    className={`cursor-pointer px-4 py-1.5 rounded-full text-xs font-bold border-2 transition-all duration-200 ease-silky ${
                       active
-                        ? "bg-[#3D1C2A] text-[#FFF6F9] border-[#3D1C2A] shadow-xs"
-                        : "bg-white text-[#5D3746] border-[#FAD1DE] hover:border-[#FF85A2] hover:bg-[#FFF5F8]"
+                        ? "bg-[#8E2949] text-white border-[#8E2949] shadow-xs"
+                        : "bg-white text-[#7D4459] border-[#FFD1E3] hover:border-[#FF85A2] hover:bg-[#FFF5F8]"
                     }`}
                   >
                     {ed.name}
@@ -354,34 +354,34 @@ export default function PublicOrderForm({
                   <span
                     className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold ${
                       selectedEdition.max_stock > 0
-                        ? "bg-[#FF85A2] text-[#3D1C2A]"
-                        : "bg-[#3D1C2A] text-[#FFE4EE]"
+                        ? "bg-[#FF9BB7] text-[#4A1527]"
+                        : "bg-[#8E2949] text-white"
                     }`}
                   >
                     {selectedEdition.max_stock > 0
                       ? `Ready Stock • ${selectedEdition.max_stock} paket`
                       : "Pre-Order"}
                   </span>
-                  <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#3D1C2A]">
+                  <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#6D213C]">
                     {selectedEdition.name}
                   </h1>
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-xs font-bold text-[#8C3D58]">Harga Paket</p>
-                  <p className="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#3D1C2A]">
+                  <p className="text-xs font-bold text-[#8E2949]">Harga Paket</p>
+                  <p className="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#8E2949]">
                     {formatRupiah(selectedEdition.selling_price)}
                   </p>
                 </div>
               </div>
 
-              <p className="text-sm text-[#5D3746] leading-relaxed">
+              <p className="text-sm text-[#7D4459] leading-relaxed">
                 {selectedEdition.description ||
                   `Paket hampers spesial kurasi ${storeName} lengkap dengan packaging manis dan kartu ucapan personal untuk orang tersayang.`}
               </p>
 
               {/* Rincian Isi Hampers */}
-              <div className="bg-white rounded-3xl p-5 shadow-2xs border border-[#FAD1DE]/70 space-y-3">
-                <p className="text-xs font-extrabold text-[#3D1C2A] flex items-center gap-1.5">
+              <div className="bg-white rounded-3xl p-5 shadow-2xs border-2 border-[#FFD6E5] space-y-3">
+                <p className="text-xs font-extrabold text-[#8E2949] flex items-center gap-1.5">
                   <PackageCheck aria-hidden="true" className="w-4 h-4 text-[#FF85A2]" />
                   Di Dalam Paket Spesial Ini Kamu Mendapatkan:
                 </p>
@@ -389,10 +389,10 @@ export default function PublicOrderForm({
                   {displayItems.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#FFF6F9] border border-[#FAD1DE]/65 text-xs"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#FFF6F9] border border-[#FFD6E5] text-xs"
                     >
-                      <span className="font-semibold text-[#3D1C2A] truncate">{item.name}</span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#FAD1DE]/80 text-[11px] font-bold tabular-nums text-[#8C3D58] shrink-0">
+                      <span className="font-semibold text-[#6D213C] truncate">{item.name}</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#FFD1E3] text-[11px] font-bold tabular-nums text-[#8E2949] shrink-0">
                         {item.qty_label}
                       </span>
                     </div>
@@ -803,17 +803,17 @@ export default function PublicOrderForm({
               </div>
 
               {/* Total & Submit CTA */}
-              <div className="bg-white rounded-3xl p-5 border border-[#FAD1DE] shadow-soft-pink flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-white rounded-3xl p-5 border-2 border-[#FFD6E5] shadow-soft-pink flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold text-[#8C3D58]">Estimasi Total Tagihan</p>
-                  <p className="tabular-nums text-2xl font-extrabold text-[#3D1C2A]">
+                  <p className="text-xs font-bold text-[#8E2949]">Estimasi Total Tagihan</p>
+                  <p className="tabular-nums text-2xl font-extrabold text-[#6D213C]">
                     {formatRupiah(totalPrice)}
                   </p>
                 </div>
                 <button
                   type="submit"
                   disabled={submitting || uploadingProof || !selectedEdition}
-                  className="cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#3D1C2A] text-[#FFF6F9] hover:bg-[#FF85A2] hover:text-[#3D1C2A] font-bold text-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] shadow-sm transition-all duration-300 ease-silky disabled:opacity-50"
+                  className="cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#8E2949] text-white border-2 border-[#8E2949] shadow-[0_3px_0_#FFD1E3] hover:bg-[#FF85A2] hover:text-[#4A1527] hover:border-[#FF85A2] font-bold text-sm active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky disabled:opacity-50"
                 >
                   <MessageCircle aria-hidden="true" className="w-4 h-4" />
                   {submitting ? "Memproses Pesanan..." : "Pesan & Lanjut WhatsApp"}
