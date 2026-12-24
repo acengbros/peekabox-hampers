@@ -67,6 +67,7 @@ export default function PublicEditorialShowcase({
   whatsappBulkUrl,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
   const [droppingIdx, setDroppingIdx] = useState<number | null>(null);
   const [risingState, setRisingState] = useState<{
     idx: number;
@@ -119,61 +120,81 @@ export default function PublicEditorialShowcase({
     }, 520);
   }, []);
 
+  const clearDeckTimers = useCallback(() => {
+    if (animTimerRef.current) {
+      clearTimeout(animTimerRef.current);
+      animTimerRef.current = null;
+    }
+    if (snapTimerRef.current) {
+      clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+  }, []);
+
+  const jumpToIndex = useCallback(
+    (targetIdx: number) => {
+      clearDeckTimers();
+      setDroppingIdx(null);
+      setRisingState(null);
+      setSnapIdx(null);
+      activeIndexRef.current = targetIdx;
+      setActiveIndex(targetIdx);
+    },
+    [clearDeckTimers]
+  );
+
   const goNext = useCallback(() => {
     if (total <= 1) return;
     const now = Date.now();
-    if (now - lastStepAt.current < 480) return;
+    if (now - lastStepAt.current < 360) return;
     lastStepAt.current = now;
 
-    if (animTimerRef.current) clearTimeout(animTimerRef.current);
-    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
-
+    clearDeckTimers();
     setRisingState(null);
-    setActiveIndex((prev) => {
-      const leaving = prev;
-      setDroppingIdx(leaving);
+    setSnapIdx(null);
 
-      animTimerRef.current = setTimeout(() => {
-        setSnapIdx(leaving);
-        setDroppingIdx(null);
-        snapTimerRef.current = setTimeout(() => {
-          setSnapIdx(null);
-        }, 40);
-      }, 540);
+    const leaving = activeIndexRef.current;
+    const nextIdx = (leaving + 1) % total;
+    activeIndexRef.current = nextIdx;
+    setActiveIndex(nextIdx);
+    setDroppingIdx(leaving);
 
-      return (prev + 1) % total;
-    });
-  }, [total]);
+    animTimerRef.current = setTimeout(() => {
+      setSnapIdx(leaving);
+      setDroppingIdx(null);
+      snapTimerRef.current = setTimeout(() => {
+        setSnapIdx(null);
+      }, 40);
+    }, 420);
+  }, [clearDeckTimers, total]);
 
   const goPrev = useCallback(() => {
     if (total <= 1) return;
     const now = Date.now();
-    if (now - lastStepAt.current < 480) return;
+    if (now - lastStepAt.current < 360) return;
     lastStepAt.current = now;
 
-    if (animTimerRef.current) clearTimeout(animTimerRef.current);
-    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
-
+    clearDeckTimers();
     setDroppingIdx(null);
     setSnapIdx(null);
 
-    setActiveIndex((prev) => {
-      const prevIdx = (prev - 1 + total) % total;
-      setRisingState({ idx: prevIdx, phase: "start" });
+    const prevIdx = (activeIndexRef.current - 1 + total) % total;
+    activeIndexRef.current = prevIdx;
+    setActiveIndex(prevIdx);
+    setRisingState({ idx: prevIdx, phase: "start" });
 
+    requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+        if (activeIndexRef.current === prevIdx) {
           setRisingState({ idx: prevIdx, phase: "in" });
-        });
+        }
       });
-
-      animTimerRef.current = setTimeout(() => {
-        setRisingState(null);
-      }, 650);
-
-      return prevIdx;
     });
-  }, [total]);
+
+    animTimerRef.current = setTimeout(() => {
+      setRisingState(null);
+    }, 480);
+  }, [clearDeckTimers, total]);
 
   // Preloader 1x per sesi
   useEffect(() => {
@@ -403,7 +424,7 @@ export default function PublicEditorialShowcase({
                   type="button"
                   onClick={() => {
                     setCaraOrderOpen(false);
-                    setActiveIndex(0);
+                    jumpToIndex(0);
                   }}
                   className="cursor-pointer px-3.5 py-1.5 rounded-full bg-[#FFEBF2] text-[#3D1C2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-colors duration-200"
                 >
@@ -462,10 +483,10 @@ export default function PublicEditorialShowcase({
                 const isReady = ed.max_stock > 0;
                 const circularOffset = (idx - activeIndex + total) % total;
                 const isCurrent = circularOffset === 0;
-                const isDropping = droppingIdx === idx;
-                const isRisingStart = risingState?.idx === idx && risingState.phase === "start";
-                const isRisingIn = risingState?.idx === idx && risingState.phase === "in";
-                const isSnapping = snapIdx === idx;
+                const isDropping = !isCurrent && droppingIdx === idx;
+                const isRisingStart = isCurrent && risingState?.idx === idx && risingState.phase === "start";
+                const isRisingIn = isCurrent && risingState?.idx === idx && risingState.phase === "in";
+                const isSnapping = !isCurrent && snapIdx === idx;
                 const showStickers = isCurrent || isDropping || isRisingStart || isRisingIn;
 
                 const depth = Math.min(circularOffset, 3);
@@ -475,14 +496,14 @@ export default function PublicEditorialShowcase({
                 let opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
                 let zIndexValue = total - circularOffset;
                 let transitionStyle =
-                  "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1)";
+                  "transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
 
                 if (isDropping) {
-                  transformStyle = "translate3d(0, 128%, 0) rotate(-3deg) scale(0.95)";
+                  transformStyle = "translate3d(0, 124%, 0) rotate(-3deg) scale(0.95)";
                   opacityValue = 0;
                   zIndexValue = total + 20;
                 } else if (isRisingStart) {
-                  transformStyle = "translate3d(0, 128%, 0) rotate(-3deg) scale(0.95)";
+                  transformStyle = "translate3d(0, 124%, 0) rotate(-3deg) scale(0.95)";
                   opacityValue = 0;
                   zIndexValue = total + 25;
                   transitionStyle = "none";
@@ -632,7 +653,7 @@ export default function PublicEditorialShowcase({
                   <button
                     key={ed.id}
                     type="button"
-                    onClick={() => setActiveIndex(idx)}
+                    onClick={() => jumpToIndex(idx)}
                     aria-label={`Pilih ${ed.name}`}
                     aria-current={idx === activeIndex ? "true" : undefined}
                     className="cursor-pointer min-w-[28px] min-h-[28px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2]"
