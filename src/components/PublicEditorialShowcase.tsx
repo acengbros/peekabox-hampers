@@ -93,7 +93,10 @@ export default function PublicEditorialShowcase({
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
   const lastStepAt = useRef(0);
-  const touchStartY = useRef<number | null>(null);
+  const wheelAccumRef = useRef(0);
+  const wheelLastAtRef = useRef(0);
+  const wheelLockUntilRef = useRef(0);
+  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -254,23 +257,57 @@ export default function PublicEditorialShowcase({
 
   function handleWheel(e: React.WheelEvent) {
     if (!preloaderDone || anyModalOpen || total <= 1) return;
-    if (Math.abs(e.deltaY) < 12) return;
-    if (e.deltaY > 0) goNext();
+
+    const now = Date.now();
+    // Reset akumulasi jika jeda antar gesture > 140ms atau arah scroll berbalik
+    if (
+      now - wheelLastAtRef.current > 140 ||
+      (wheelAccumRef.current !== 0 && Math.sign(e.deltaY) !== Math.sign(wheelAccumRef.current))
+    ) {
+      wheelAccumRef.current = 0;
+    }
+    wheelLastAtRef.current = now;
+
+    // Abaikan sisa momentum trackpad ketika masih terkunci dalam 1 gesture (520ms)
+    if (now < wheelLockUntilRef.current) return;
+
+    wheelAccumRef.current += e.deltaY;
+    if (Math.abs(wheelAccumRef.current) < 28) return;
+
+    const dir = wheelAccumRef.current > 0 ? 1 : -1;
+    wheelAccumRef.current = 0;
+    wheelLockUntilRef.current = now + 520;
+
+    if (dir > 0) goNext();
     else goPrev();
   }
 
   function handleTouchStart(e: React.TouchEvent) {
-    touchStartY.current = e.touches[0]?.clientY ?? null;
+    const t = e.touches[0];
+    touchStartPos.current = t ? { x: t.clientX, y: t.clientY } : null;
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
-    if (!preloaderDone || anyModalOpen || touchStartY.current === null || total <= 1) {
+    if (!preloaderDone || anyModalOpen || !touchStartPos.current || total <= 1) {
       return;
     }
-    const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
-    const diff = touchStartY.current - endY;
-    touchStartY.current = null;
-    if (diff > 30) goNext();
+    const t = e.changedTouches[0];
+    const start = touchStartPos.current;
+    touchStartPos.current = null;
+    if (!t) return;
+
+    const dx = start.x - t.clientX;
+    const dy = start.y - t.clientY;
+
+    // Swipe horizontal (kiri -> berikutnya, kanan -> sebelumnya) tanpa mengganggu pull-to-refresh
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 32) {
+      if (dx > 0) goNext();
+      else goPrev();
+      return;
+    }
+
+    // Swipe vertikal ke atas -> berikutnya (swipe ke bawah dibiarkan alami untuk pull-to-refresh)
+    if (dy > 34) goNext();
   }
 
   function handleMouseMove(e: React.MouseEvent) {
@@ -490,7 +527,7 @@ export default function PublicEditorialShowcase({
               </p>
             </div>
           ) : (
-            <div className="relative isolate mt-10 sm:mt-12 md:mt-14 w-full max-w-2xl h-[min(40dvh,315px)] sm:h-[min(43dvh,355px)] md:h-[min(47dvh,435px)] overflow-visible">
+            <div className="relative isolate mt-10 sm:mt-12 md:mt-14 w-full max-w-[360px] sm:max-w-[490px] md:max-w-[540px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,455px)] overflow-visible">
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
@@ -505,13 +542,14 @@ export default function PublicEditorialShowcase({
                 const showStickers = isCurrent || isDropping || isRisingStart || isRisingIn;
 
                 const depth = Math.min(circularOffset, 3);
-                const tiltDeg = depth === 0 ? 0 : (depth % 2 === 1 ? 0.65 : -0.55) * depth;
+                const tiltDeg = depth === 0 ? 0 : depth % 2 === 1 ? 2.2 : -1.9;
+                const shiftX = depth === 0 ? 0 : depth % 2 === 1 ? 7 : -7;
 
-                let transformStyle = `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.04}) rotate(${tiltDeg}deg)`;
+                let transformStyle = `translate3d(${shiftX}px, ${depth * 14}px, 0) scale(${1 - depth * 0.045}) rotate(${tiltDeg}deg)`;
                 let opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
                 let zIndexValue = total - circularOffset;
                 let transitionStyle =
-                  "transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+                  "transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
 
                 if (isDropping) {
                   transformStyle = "translate3d(0, 124%, 0) rotate(-3deg) scale(0.95)";
@@ -541,13 +579,13 @@ export default function PublicEditorialShowcase({
                       pointerEvents: isCurrent && !isDropping ? "auto" : "none",
                       transition: transitionStyle,
                     }}
-                    className="pb-motion-reduce-safe absolute inset-0 will-change-transform overflow-visible"
+                    className="pb-motion-reduce-safe group/card absolute inset-0 will-change-transform overflow-visible"
                   >
                     {/* Barisan 6 Stiker Die-Cut Mengintip di Tepi Atas Kartu (Layer Belakang z-0) */}
                     {showStickers && (
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 z-0 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible"
+                        className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 z-0 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible transition-transform duration-300 ease-silky group-hover/card:-translate-y-1"
                       >
                         {STICKER_CONFIG.map((sticker, sIdx) => (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -564,24 +602,24 @@ export default function PublicEditorialShowcase({
                       </div>
                     )}
 
-                    {/* Kartu Kawaii Polaroid Putih + Ring Pink Lembut (Menyatu dengan Outline Stiker) */}
+                    {/* Kartu Opsi 1: Puffy Cushion Card + Foto Inset Membulat (Tanpa Garis Lurus Pemisah) */}
                     <Link
                       href={`/order/${ed.slug}`}
                       onMouseEnter={() => isCurrent && setHoveredCard(true)}
                       onMouseLeave={() => setHoveredCard(false)}
                       onMouseMove={handleMouseMove}
-                      className={`relative z-10 group h-full block lg:cursor-none rounded-[28px] border-[4px] sm:border-[5px] border-white ring-2 ${theme.ringClass} shadow-[0_20px_48px_-14px_rgba(255,117,159,0.42)] overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-all duration-500 ease-silky hover:-translate-y-1.5`}
+                      className={`relative z-10 group h-full block lg:cursor-none rounded-[34px] border-[4px] sm:border-[5px] border-white ring-2 ${theme.ringClass} ${theme.cardBgClass} p-2.5 sm:p-3.5 shadow-[0_22px_50px_-14px_rgba(255,117,159,0.44)] overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-2 hover:shadow-[0_26px_54px_-12px_rgba(255,117,159,0.55)]`}
                     >
-                      <div className={`h-full flex flex-col rounded-[22px] ${theme.cardBgClass} overflow-hidden`}>
-                        {/* Area Foto */}
-                        <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b border-[#FFE0EB] bg-[#FFF4EB]">
+                      <div className="h-full flex flex-col">
+                        {/* Area Foto Inset Membulat Empuk */}
+                        <div className="relative flex-1 min-h-0 w-full overflow-hidden rounded-[22px] sm:rounded-[24px] ring-1 ring-[#FFD6E5]/80 bg-[#FFF4EB]">
                           {ed.image_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={ed.image_url}
                               alt={ed.name}
                               loading="eager"
-                              className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-[1.04]"
+                              className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-[1.05]"
                             />
                           ) : (
                             <div className="w-full h-full bg-gradient-to-br from-[#FFEBF2] via-[#FFF9F4] to-[#FFD6E5] flex flex-col items-center justify-center gap-2 p-6 text-center">
@@ -593,8 +631,8 @@ export default function PublicEditorialShowcase({
                           )}
 
                           {/* Top Candy Pills */}
-                          <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2">
-                            <span className="px-3.5 py-1.5 sm:px-4 rounded-full bg-[#8E2949] text-white border-2 border-white/90 text-xs sm:text-sm font-bold tabular-nums shadow-sm">
+                          <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                            <span className="px-3.5 py-1 rounded-full bg-[#8E2949] text-white border-2 border-white/90 text-xs sm:text-sm font-bold tabular-nums shadow-sm">
                               {formatRupiah(ed.selling_price)}
                             </span>
 
@@ -617,15 +655,15 @@ export default function PublicEditorialShowcase({
                           </div>
 
                           {/* Counter Pill Lembut */}
-                          <div className="absolute bottom-2.5 left-3 sm:left-4">
+                          <div className="absolute bottom-2.5 left-3">
                             <span className="px-2.5 py-0.5 rounded-full bg-white/92 border border-[#FFD1E3] text-[11px] font-bold tabular-nums text-[#8E2949] shadow-2xs">
                               {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                             </span>
                           </div>
                         </div>
 
-                        {/* Footer Kartu */}
-                        <div className="shrink-0 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3">
+                        {/* Info Menyatu di Bawah Foto (Tanpa Garis Lurus Pemisah) */}
+                        <div className="shrink-0 px-1.5 pt-2.5 pb-0.5 sm:px-2 sm:pt-3 sm:pb-1 flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <h2 className="font-display text-lg sm:text-2xl font-semibold tracking-tight leading-tight text-[#6D213C] line-clamp-1">
                               {ed.name}
