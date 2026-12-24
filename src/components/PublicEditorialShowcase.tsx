@@ -69,12 +69,11 @@ export default function PublicEditorialShowcase({
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
-  const [droppingIdx, setDroppingIdx] = useState<number | null>(null);
-  const [risingState, setRisingState] = useState<{
+  const [swapState, setSwapState] = useState<{
     idx: number;
-    phase: "start" | "in";
+    dir: 1 | -1;
+    phase: "out" | "tuck";
   } | null>(null);
-  const [snapIdx, setSnapIdx] = useState<number | null>(null);
 
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
@@ -138,9 +137,7 @@ export default function PublicEditorialShowcase({
   const jumpToIndex = useCallback(
     (targetIdx: number) => {
       clearDeckTimers();
-      setDroppingIdx(null);
-      setRisingState(null);
-      setSnapIdx(null);
+      setSwapState(null);
       activeIndexRef.current = targetIdx;
       setActiveIndex(targetIdx);
     },
@@ -150,54 +147,44 @@ export default function PublicEditorialShowcase({
   const goNext = useCallback(() => {
     if (total <= 1) return;
     const now = Date.now();
-    if (now - lastStepAt.current < 360) return;
+    if (now - lastStepAt.current < 380) return;
     lastStepAt.current = now;
 
     clearDeckTimers();
-    setRisingState(null);
-    setSnapIdx(null);
 
     const leaving = activeIndexRef.current;
     const nextIdx = (leaving + 1) % total;
     activeIndexRef.current = nextIdx;
     setActiveIndex(nextIdx);
-    setDroppingIdx(leaving);
+    setSwapState({ idx: leaving, dir: 1, phase: "out" });
 
     animTimerRef.current = setTimeout(() => {
-      setSnapIdx(leaving);
-      setDroppingIdx(null);
+      setSwapState({ idx: leaving, dir: 1, phase: "tuck" });
       snapTimerRef.current = setTimeout(() => {
-        setSnapIdx(null);
-      }, 40);
-    }, 420);
+        setSwapState(null);
+      }, 300);
+    }, 220);
   }, [clearDeckTimers, total]);
 
   const goPrev = useCallback(() => {
     if (total <= 1) return;
     const now = Date.now();
-    if (now - lastStepAt.current < 360) return;
+    if (now - lastStepAt.current < 380) return;
     lastStepAt.current = now;
 
     clearDeckTimers();
-    setDroppingIdx(null);
-    setSnapIdx(null);
 
     const prevIdx = (activeIndexRef.current - 1 + total) % total;
     activeIndexRef.current = prevIdx;
     setActiveIndex(prevIdx);
-    setRisingState({ idx: prevIdx, phase: "start" });
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (activeIndexRef.current === prevIdx) {
-          setRisingState({ idx: prevIdx, phase: "in" });
-        }
-      });
-    });
+    setSwapState({ idx: prevIdx, dir: -1, phase: "out" });
 
     animTimerRef.current = setTimeout(() => {
-      setRisingState(null);
-    }, 480);
+      setSwapState({ idx: prevIdx, dir: -1, phase: "tuck" });
+      snapTimerRef.current = setTimeout(() => {
+        setSwapState(null);
+      }, 300);
+    }, 220);
   }, [clearDeckTimers, total]);
 
   // Preloader 1x per sesi
@@ -533,13 +520,9 @@ export default function PublicEditorialShowcase({
                 const isReady = ed.max_stock > 0;
                 const circularOffset = (idx - activeIndex + total) % total;
                 const isCurrent = circularOffset === 0;
-                const isDropping = !isCurrent && droppingIdx === idx;
-                const isRisingStart =
-                  isCurrent && risingState?.idx === idx && risingState.phase === "start";
-                const isRisingIn =
-                  isCurrent && risingState?.idx === idx && risingState.phase === "in";
-                const isSnapping = !isCurrent && snapIdx === idx;
-                const showStickers = isCurrent || isDropping || isRisingStart || isRisingIn;
+                const isSwapping = swapState?.idx === idx;
+                const isPeelingOut = isSwapping && swapState?.phase === "out";
+                const showStickers = isCurrent && !isPeelingOut;
 
                 const depth = Math.min(circularOffset, 3);
                 const tiltDeg = depth === 0 ? 0 : depth % 2 === 1 ? 2.2 : -1.9;
@@ -549,24 +532,40 @@ export default function PublicEditorialShowcase({
                 let opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
                 let zIndexValue = total - circularOffset;
                 let transitionStyle =
-                  "transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+                  "transform 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)";
 
-                if (isDropping) {
-                  transformStyle = "translate3d(0, 124%, 0) rotate(-3deg) scale(0.95)";
-                  opacityValue = 0;
-                  zIndexValue = total + 20;
-                } else if (isRisingStart) {
-                  transformStyle = "translate3d(0, 124%, 0) rotate(-3deg) scale(0.95)";
-                  opacityValue = 0;
-                  zIndexValue = total + 25;
-                  transitionStyle = "none";
-                } else if (isRisingIn) {
-                  transformStyle = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
-                  opacityValue = 1;
-                  zIndexValue = total + 25;
-                } else if (isSnapping) {
-                  transitionStyle = "none";
-                  opacityValue = 0;
+                if (isSwapping && swapState) {
+                  if (swapState.dir === 1) {
+                    // Kartu depan mengayun keluar ke kanan, lalu menyelip masuk ke belakang tumpukan
+                    if (swapState.phase === "out") {
+                      transformStyle = "translate3d(38%, -12px, 0) rotate(6deg) scale(0.93)";
+                      opacityValue = 1;
+                      zIndexValue = total + 8;
+                      transitionStyle =
+                        "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease";
+                    } else {
+                      transformStyle = `translate3d(${shiftX}px, ${depth * 14}px, 0) scale(${1 - depth * 0.045}) rotate(${tiltDeg}deg)`;
+                      opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
+                      zIndexValue = Math.max(0, total - circularOffset);
+                      transitionStyle =
+                        "transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease";
+                    }
+                  } else {
+                    // Kartu belakang mengayun keluar ke kiri dari belakang, lalu mendarat mulus ke depan
+                    if (swapState.phase === "out") {
+                      transformStyle = "translate3d(-38%, -8px, 0) rotate(-6deg) scale(0.93)";
+                      opacityValue = 1;
+                      zIndexValue = 0;
+                      transitionStyle =
+                        "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease";
+                    } else {
+                      transformStyle = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
+                      opacityValue = 1;
+                      zIndexValue = total + 10;
+                      transitionStyle =
+                        "transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease";
+                    }
+                  }
                 }
 
                 return (
@@ -576,7 +575,7 @@ export default function PublicEditorialShowcase({
                       transform: transformStyle,
                       opacity: opacityValue,
                       zIndex: zIndexValue,
-                      pointerEvents: isCurrent && !isDropping ? "auto" : "none",
+                      pointerEvents: isCurrent && !isPeelingOut ? "auto" : "none",
                       transition: transitionStyle,
                     }}
                     className="pb-motion-reduce-safe group/card absolute inset-0 will-change-transform overflow-visible"
