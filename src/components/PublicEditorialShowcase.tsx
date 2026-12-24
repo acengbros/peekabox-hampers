@@ -2,13 +2,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Gift,
   Play,
   Sparkles,
-  ArrowUp,
-  ArrowDown,
+  ChevronUp,
+  ChevronDown,
   X,
   Volume2,
   VolumeX,
@@ -35,141 +34,31 @@ interface Props {
   whatsappBulkUrl: string;
 }
 
+const FRAME_THEMES = [
+  {
+    surfaceClass: "bg-[#FDF8F6]",
+    ringClass: "border-[#18181B]/12",
+  },
+  {
+    surfaceClass: "bg-[#FAF3E0]/95",
+    ringClass: "border-[#18181B]/14",
+  },
+  {
+    surfaceClass: "bg-[#FFF5F8]",
+    ringClass: "border-[#FF85A2]/35",
+  },
+];
+
+const STICKER_CONFIG = [
+  { src: "/brand/sticker/1.png", className: "-rotate-6 translate-y-0.5" },
+  { src: "/brand/sticker/2.png", className: "rotate-3 -translate-y-0.5" },
+  { src: "/brand/sticker/3.png", className: "-rotate-2 translate-y-0" },
+  { src: "/brand/sticker/4.png", className: "rotate-4 translate-y-1" },
+  { src: "/brand/sticker/5.png", className: "-rotate-3 -translate-y-0.5" },
+  { src: "/brand/sticker/6.png", className: "rotate-6 translate-y-0.5" },
+] as const;
+
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
-
-const STUDIO_CLOCK_TICKS = Array.from({ length: 60 }, (_, idx) => {
-  const angle = (idx * 6 * Math.PI) / 180;
-  const isMajor = idx % 5 === 0;
-  const rOuter = 44;
-  const rInner = isMajor ? 38.5 : 41.5;
-  return {
-    idx,
-    isMajor,
-    x1: 50 + rInner * Math.sin(angle),
-    y1: 50 - rInner * Math.cos(angle),
-    x2: 50 + rOuter * Math.sin(angle),
-    y2: 50 - rOuter * Math.cos(angle),
-  };
-});
-
-function StudioClock({ compact = false }: { compact?: boolean }) {
-  const [wibClock, setWibClock] = useState<{
-    hours: number;
-    minutes: number;
-    seconds: number;
-    label: string;
-  } | null>(null);
-
-  useEffect(() => {
-    const updateClock = () => {
-      const now = new Date();
-      const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Jakarta",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }).formatToParts(now);
-
-      const h = Number(parts.find((p) => p.type === "hour")?.value ?? 12);
-      const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-      const s = Number(parts.find((p) => p.type === "second")?.value ?? 0);
-      setWibClock({
-        hours: h,
-        minutes: m,
-        seconds: s,
-        label: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} WIB`,
-      });
-    };
-
-    const raf = requestAnimationFrame(updateClock);
-    const timer = setInterval(updateClock, 1000);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearInterval(timer);
-    };
-  }, []);
-
-  const hourDeg = wibClock ? (wibClock.hours % 12) * 30 + wibClock.minutes * 0.5 : 300;
-  const minuteDeg = wibClock ? wibClock.minutes * 6 + wibClock.seconds * 0.1 : 60;
-  const secondDeg = wibClock ? wibClock.seconds * 6 : 0;
-
-  return (
-    <div className={`flex flex-col items-center ${compact ? "gap-1" : "gap-2.5"}`}>
-      <div
-        className={`relative rounded-full border border-[#18181B]/15 bg-white/70 shadow-xs flex items-center justify-center ${
-          compact ? "w-14 h-14" : "w-28 h-28 lg:w-32 lg:h-32"
-        }`}
-      >
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          {STUDIO_CLOCK_TICKS.map((t) => (
-            <line
-              key={t.idx}
-              x1={t.x1}
-              y1={t.y1}
-              x2={t.x2}
-              y2={t.y2}
-              stroke="#18181B"
-              strokeOpacity={t.isMajor ? 0.55 : 0.2}
-              strokeWidth={t.isMajor ? 1.4 : 0.8}
-              strokeLinecap="round"
-            />
-          ))}
-
-          {/* Jarum Jam */}
-          <line
-            x1="50"
-            y1="50"
-            x2="50"
-            y2="29"
-            stroke="#18181B"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            transform={`rotate(${hourDeg} 50 50)`}
-          />
-
-          {/* Jarum Menit */}
-          <line
-            x1="50"
-            y1="50"
-            x2="50"
-            y2="20"
-            stroke="#18181B"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            transform={`rotate(${minuteDeg} 50 50)`}
-          />
-
-          {/* Jarum Detik (Pastel Pink Accent) */}
-          <line
-            x1="50"
-            y1="56"
-            x2="50"
-            y2="16"
-            stroke="#FF85A2"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            transform={`rotate(${secondDeg} 50 50)`}
-          />
-
-          <circle cx="50" cy="50" r="5" fill="#FFF5F8" stroke="#18181B" strokeWidth="1.5" />
-          <circle cx="50" cy="50" r="2.1" fill="#FF85A2" />
-        </svg>
-      </div>
-
-      {!compact && (
-        <div className="text-center space-y-0.5">
-          <p className="font-mono tabular-nums text-[11px] tracking-[0.22em] text-[#18181B]/80">
-            {wibClock ? wibClock.label : "--:-- WIB"}
-          </p>
-          <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#18181B]/50">
-            Handcrafted Daily
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function PublicEditorialShowcase({
   storeName,
@@ -177,10 +66,13 @@ export default function PublicEditorialShowcase({
   whatsappContactUrl,
   whatsappBulkUrl,
 }: Props) {
-  const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [transitionDir, setTransitionDir] = useState<1 | -1>(1);
-  const [leavingIndex, setLeavingIndex] = useState<number | null>(null);
+  const [droppingIdx, setDroppingIdx] = useState<number | null>(null);
+  const [risingState, setRisingState] = useState<{
+    idx: number;
+    phase: "start" | "in";
+  } | null>(null);
+  const [snapIdx, setSnapIdx] = useState<number | null>(null);
 
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
@@ -200,14 +92,15 @@ export default function PublicEditorialShowcase({
   const currentPos = useRef({ x: -200, y: -200 });
   const lastStepAt = useRef(0);
   const touchStartY = useRef<number | null>(null);
-  const slideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const total = editions.length;
-  const activeEdition = total > 0 ? editions[activeIndex % total] : null;
 
   useEffect(() => {
     return () => {
-      if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
       if (hideIntroTimerRef.current) clearTimeout(hideIntroTimerRef.current);
     };
   }, []);
@@ -226,38 +119,61 @@ export default function PublicEditorialShowcase({
     }, 560);
   }, []);
 
-  const stepToIndex = useCallback(
-    (nextIdx: number, dir: 1 | -1) => {
-      if (total <= 1) return;
-      const now = Date.now();
-      if (now - lastStepAt.current < 480) return;
-      lastStepAt.current = now;
-
-      if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
-      setTransitionDir(dir);
-      setActiveIndex((prev) => {
-        if (prev === nextIdx) return prev;
-        setLeavingIndex(prev);
-        slideTimerRef.current = setTimeout(() => {
-          setLeavingIndex(null);
-        }, 720);
-        return nextIdx;
-      });
-    },
-    [total]
-  );
-
   const goNext = useCallback(() => {
     if (total <= 1) return;
-    const nextIdx = (activeIndex + 1) % total;
-    stepToIndex(nextIdx, 1);
-  }, [activeIndex, stepToIndex, total]);
+    const now = Date.now();
+    if (now - lastStepAt.current < 480) return;
+    lastStepAt.current = now;
+
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+
+    setRisingState(null);
+    setActiveIndex((prev) => {
+      const leaving = prev;
+      setDroppingIdx(leaving);
+
+      animTimerRef.current = setTimeout(() => {
+        setSnapIdx(leaving);
+        setDroppingIdx(null);
+        snapTimerRef.current = setTimeout(() => {
+          setSnapIdx(null);
+        }, 40);
+      }, 540);
+
+      return (prev + 1) % total;
+    });
+  }, [total]);
 
   const goPrev = useCallback(() => {
     if (total <= 1) return;
-    const prevIdx = (activeIndex - 1 + total) % total;
-    stepToIndex(prevIdx, -1);
-  }, [activeIndex, stepToIndex, total]);
+    const now = Date.now();
+    if (now - lastStepAt.current < 480) return;
+    lastStepAt.current = now;
+
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+
+    setDroppingIdx(null);
+    setSnapIdx(null);
+
+    setActiveIndex((prev) => {
+      const prevIdx = (prev - 1 + total) % total;
+      setRisingState({ idx: prevIdx, phase: "start" });
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setRisingState({ idx: prevIdx, phase: "in" });
+        });
+      });
+
+      animTimerRef.current = setTimeout(() => {
+        setRisingState(null);
+      }, 650);
+
+      return prevIdx;
+    });
+  }, [total]);
 
   // Preloader 1x per sesi
   useEffect(() => {
@@ -275,7 +191,7 @@ export default function PublicEditorialShowcase({
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  // Custom editorial circle cursor (Desktop only)
+  // Custom circular editorial cursor (Desktop only)
   useEffect(() => {
     let rafId = 0;
     const animate = () => {
@@ -316,7 +232,7 @@ export default function PublicEditorialShowcase({
 
   function handleWheel(e: React.WheelEvent) {
     if (!preloaderDone || anyModalOpen || total <= 1) return;
-    if (Math.abs(e.deltaY) < 14) return;
+    if (Math.abs(e.deltaY) < 12) return;
     if (e.deltaY > 0) goNext();
     else goPrev();
   }
@@ -326,11 +242,13 @@ export default function PublicEditorialShowcase({
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
-    if (!preloaderDone || anyModalOpen || touchStartY.current === null || total <= 1) return;
+    if (!preloaderDone || anyModalOpen || touchStartY.current === null || total <= 1) {
+      return;
+    }
     const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
     const diff = touchStartY.current - endY;
     touchStartY.current = null;
-    // Swipe jari ke atas untuk lanjut produk berikutnya; swipe ke bawah dibiarkan alami untuk pull-to-refresh
+    // Hanya swipe jari ke atas untuk putar kartu berikutnya; swipe ke bawah tetap pull-to-refresh
     if (diff > 30) goNext();
   }
 
@@ -361,9 +279,9 @@ export default function PublicEditorialShowcase({
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="pb-home-lock flex h-[100dvh] w-full flex-col gap-2 bg-[#EADCE2] p-2 md:flex-row text-[#18181B] selection:bg-[#FF85A2]/40 relative overflow-hidden"
+      className="pb-home-lock h-dvh w-full overflow-x-clip overflow-y-hidden flex flex-col justify-between bg-[#FDF8F6] text-[#18181B] selection:bg-[#FF85A2]/40 relative"
     >
-      {/* HYBRID VIDEO TRAILER PRELOADER (John Choc Curtain Wipe Exit) */}
+      {/* HYBRID VIDEO TRAILER PRELOADER (Curtain Wipe Exit Ala John Choc) */}
       {!preloaderHidden && (
         <div
           aria-hidden={preloaderDone}
@@ -375,7 +293,6 @@ export default function PublicEditorialShowcase({
             preloaderDone ? "pointer-events-none" : ""
           }`}
         >
-          {/* Ambient blurred background di HP */}
           <video
             src="/brand/trailer.mp4"
             autoPlay
@@ -435,10 +352,7 @@ export default function PublicEditorialShowcase({
             Lewati Intro ↗
           </button>
 
-          <div
-            aria-hidden="true"
-            className="absolute bottom-0 inset-x-0 h-[3px] bg-white/15 z-30"
-          >
+          <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[3px] bg-white/15 z-30">
             <div
               className="h-full bg-[#FF85A2] transition-[width] duration-150 ease-linear"
               style={{ width: `${videoProgress}%` }}
@@ -447,361 +361,374 @@ export default function PublicEditorialShowcase({
         </div>
       )}
 
-      {/* Custom Editorial Circle Cursor (Desktop) */}
+      {/* Custom Editorial Circle Cursor (Desktop Hover) */}
       <div
         ref={cursorRef}
         aria-hidden="true"
         className={`hidden lg:flex fixed top-0 left-0 z-50 pointer-events-none h-[76px] w-[76px] rounded-full bg-[#18181B] text-[#FFB6C1] items-center justify-center font-mono text-[10px] uppercase tracking-[0.18em] shadow-soft-elevated transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-          cursorLabel && preloaderDone ? "opacity-100 scale-100" : "opacity-0 scale-0"
+          cursorLabel && !anyModalOpen && preloaderDone
+            ? "opacity-100 scale-100"
+            : cursorLabel && allEditionsOpen
+              ? "opacity-100 scale-100"
+              : "opacity-0 scale-0"
         }`}
       >
         {cursorLabel || "Lihat"}
       </div>
 
-      {/* ================================================================= */}
-      {/* PANEL KIRI (42% Desktop / 30% Mobile): BRAND, CLOCK & CTA STUDIO */}
-      {/* ================================================================= */}
-      <aside className="relative flex h-[30%] md:h-full md:w-[42%] flex-col justify-between rounded-[8px] bg-[#FDF8F6] px-4 py-3 sm:px-6 sm:py-5 md:p-7 lg:p-9 overflow-hidden">
-        {/* Top Row: Lokasi & Quick Track */}
-        <div className="flex items-center justify-between gap-2 shrink-0">
-          <span className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.22em] text-[#18181B]/65">
-            INDONESIA • CURATED HAMPERS
-          </span>
-
-          <Link
-            href="/cek-pesanan"
-            className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em] text-[#18181B]/80 hover:text-[#18181B] underline underline-offset-4 decoration-[#FF85A2] transition-colors"
-          >
-            Lacak Paket
-          </Link>
-        </div>
-
-        {/* Center Desktop: Studio Analog Clock */}
-        <div className="hidden md:flex flex-1 items-center justify-center">
-          <StudioClock />
-        </div>
-
-        {/* Mobile Middle Compact Clock + Edition Title Preview */}
-        <div className="flex md:hidden items-center justify-between gap-3 my-auto">
-          <div className="min-w-0">
-            <Link href="/" className="inline-block" aria-label={storeName}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/logo-text-only.png"
-                alt={storeName}
-                className="h-8 sm:h-9 w-auto object-contain"
-              />
-            </Link>
-            <p className="font-serif italic text-[11px] text-[#18181B]/70 truncate mt-0.5">
-              {BRAND_SLOGAN}
-            </p>
-          </div>
-          <StudioClock compact />
-        </div>
-
-        {/* Bottom Anchor */}
-        <div className="shrink-0 space-y-2.5 md:space-y-4">
-          <div className="hidden md:block space-y-1.5">
-            <Link href="/" className="inline-block group" aria-label={storeName}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/logo-text-only.png"
-                alt={storeName}
-                className="h-11 lg:h-12 w-auto object-contain group-hover:opacity-85 transition-opacity duration-300"
-              />
-            </Link>
-            <p className="font-serif italic text-sm lg:text-base text-[#18181B]/75">
-              &ldquo;{BRAND_SLOGAN}&rdquo;
-            </p>
-          </div>
-
-          <div className="pb-rule" />
-
-          {/* 1 Baris Nowrap Action Buttons (Ala John Choc) */}
-          <div className="flex items-center justify-between gap-2.5 whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => setAllEditionsOpen(true)}
-              disabled={editions.length === 0}
-              className="cursor-pointer inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border border-[#18181B]/25 bg-transparent hover:bg-[#FFEBF0] hover:border-[#FF85A2] text-[11px] sm:text-xs font-medium tracking-wide text-[#18181B] transition-all duration-300 ease-silky disabled:opacity-40"
+      {/* Wrapper Konten Utama */}
+      <div
+        className={`h-full w-full flex flex-col justify-between transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+        }`}
+      >
+        {/* 1. Navbar Editorial Minimalis Ala John Choc (Hairline + Animated Underline) */}
+        <header className="shrink-0 z-30 border-b border-[#18181B]/12 bg-[#FDF8F6]/90 backdrop-blur-md">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 md:py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <Link
+              href="/"
+              className="order-1 flex items-center gap-2.5 group shrink-0"
+              aria-label={storeName}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF85A2]" />
-              <span>Semua Edisi ({editions.length})</span>
-            </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-text-only.png"
+                alt={storeName}
+                className="h-10 sm:h-11 md:h-12 w-auto object-contain group-hover:opacity-85 transition-opacity duration-300 ease-silky"
+              />
+            </Link>
 
-            {activeEdition ? (
-              <Link
-                href={`/order/${activeEdition.slug}`}
-                className="inline-flex items-center justify-center px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#18181B] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#18181B] active:scale-[0.98] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] transition-all duration-300 ease-silky"
+            <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center pt-1 sm:pt-0 border-t sm:border-t-0 border-[#18181B]/8">
+              <div className="flex items-center gap-6 sm:gap-8 text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.18em] text-[#18181B]/80">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCaraOrderOpen(false);
+                    setActiveIndex(0);
+                  }}
+                  className="cursor-pointer group relative py-1 text-[#18181B] transition-colors"
+                >
+                  <span>Katalog</span>
+                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-[#FF85A2] scale-x-100 transition-transform duration-300 ease-silky" />
+                </button>
+                <Link
+                  href="/cek-pesanan"
+                  className="group relative py-1 hover:text-[#18181B] transition-colors"
+                >
+                  <span>Cek Pesanan</span>
+                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-[#FF85A2] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-silky origin-left" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setCaraOrderOpen(true)}
+                  className="cursor-pointer group relative py-1 hover:text-[#18181B] transition-colors"
+                >
+                  <span>Cara Order</span>
+                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-[#FF85A2] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-silky origin-left" />
+                </button>
+              </div>
+            </nav>
+
+            <a
+              href={whatsappContactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="order-2 sm:order-3 inline-flex items-center justify-center px-5 py-2 sm:py-2.5 rounded-full bg-[#18181B] text-[#FDF8F6] hover:bg-[#FF85A2] hover:text-[#18181B] active:scale-[0.98] text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] transition-all duration-300 ease-silky"
+            >
+              HUBUNGI KAMI
+            </a>
+          </div>
+        </header>
+
+        {/* 2. Hero Editorial Tipografi (Fraunces Serif + Monospace Subtitle) */}
+        <section className="shrink-0 text-center px-4 pt-2.5 md:pt-4 pb-0.5 md:pb-1">
+          <p className="font-serif italic text-xs sm:text-sm md:text-base text-[#18181B]/75">
+            &ldquo;{BRAND_SLOGAN}&rdquo;
+          </p>
+          <h1 className="font-serif text-[1.9rem] sm:text-4xl md:text-5xl font-semibold tracking-tight leading-[0.98] text-[#18181B] mt-0.5">
+            Koleksi Hampers
+          </h1>
+        </section>
+
+        {/* 3. Stacked Card Deck (Konsep Asli PeekaBoox + 6 Stiker Mengintip + Frame Editorial) */}
+        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative overflow-visible">
+          {editions.length === 0 ? (
+            <div className="w-full max-w-2xl bg-white/90 rounded-2xl border border-[#18181B]/12 p-10 text-center shadow-soft-elevated">
+              <Gift className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
+              <p className="font-serif italic text-lg">
+                Belum ada edisi hampers yang aktif saat ini.
+              </p>
+            </div>
+          ) : (
+            <div className="relative isolate mt-10 sm:mt-12 md:mt-14 w-full max-w-2xl h-[min(41dvh,325px)] sm:h-[min(44dvh,365px)] md:h-[min(48dvh,445px)] overflow-visible">
+              {editions.map((ed, idx) => {
+                const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
+                const isReady = ed.max_stock > 0;
+                const circularOffset = (idx - activeIndex + total) % total;
+                const isCurrent = circularOffset === 0;
+                const isDropping = droppingIdx === idx;
+                const isRisingStart = risingState?.idx === idx && risingState.phase === "start";
+                const isRisingIn = risingState?.idx === idx && risingState.phase === "in";
+                const isSnapping = snapIdx === idx;
+                const showStickers = isCurrent || isDropping || isRisingStart || isRisingIn;
+
+                const depth = Math.min(circularOffset, 3);
+                const tiltDeg = depth === 0 ? 0 : (depth % 2 === 1 ? 0.55 : -0.5) * depth;
+
+                let transformStyle = `translate3d(0, ${depth * 14}px, 0) scale(${1 - depth * 0.04}) rotate(${tiltDeg}deg)`;
+                let opacityValue = circularOffset > 3 ? 0 : 1 - depth * 0.08;
+                let zIndexValue = total - circularOffset;
+                let transitionStyle =
+                  "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1)";
+
+                if (isDropping) {
+                  transformStyle = "translate3d(0, 128%, 0) rotate(-2.5deg) scale(0.95)";
+                  opacityValue = 0;
+                  zIndexValue = total + 20;
+                } else if (isRisingStart) {
+                  transformStyle = "translate3d(0, 128%, 0) rotate(-2.5deg) scale(0.95)";
+                  opacityValue = 0;
+                  zIndexValue = total + 25;
+                  transitionStyle = "none";
+                } else if (isRisingIn) {
+                  transformStyle = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
+                  opacityValue = 1;
+                  zIndexValue = total + 25;
+                } else if (isSnapping) {
+                  transitionStyle = "none";
+                  opacityValue = 0;
+                }
+
+                return (
+                  <div
+                    key={ed.id}
+                    style={{
+                      transform: transformStyle,
+                      opacity: opacityValue,
+                      zIndex: zIndexValue,
+                      pointerEvents: isCurrent && !isDropping ? "auto" : "none",
+                      transition: transitionStyle,
+                    }}
+                    className="absolute inset-0 will-change-transform overflow-visible"
+                  >
+                    {/* Barisan 6 Stiker Die-Cut Mengintip di Tepi Atas Kartu (Layer Belakang z-0) */}
+                    {showStickers && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 z-0 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible"
+                      >
+                        {STICKER_CONFIG.map((sticker, sIdx) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={sticker.src}
+                            src={sticker.src}
+                            alt=""
+                            loading="eager"
+                            className={`w-11 sm:w-14 md:w-20 lg:w-24 h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_8px_rgba(24,24,27,0.12)] ${sticker.className} ${
+                              (idx + sIdx) % 2 === 0 ? "opacity-95" : "opacity-100"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Kartu Utama dengan Frame & Hairline Polish Ala John Choc */}
+                    <Link
+                      href={`/order/${ed.slug}`}
+                      onMouseEnter={() => isCurrent && setCursorLabel("Lihat")}
+                      onMouseLeave={() => setCursorLabel(null)}
+                      onMouseMove={handleMouseMove}
+                      className={`relative z-10 group h-full flex flex-col lg:cursor-none rounded-2xl border ${theme.ringClass} ${theme.surfaceClass} shadow-soft-elevated overflow-hidden transition-all duration-500 ease-silky hover:-translate-y-1 hover:shadow-soft-pink`}
+                    >
+                      {/* Area Foto */}
+                      <div className="relative flex-1 min-h-0 w-full overflow-hidden border-b border-[#18181B]/10 bg-[#FAF3E0]">
+                        {ed.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={ed.image_url}
+                            alt={ed.name}
+                            loading="eager"
+                            className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-[#FFEBF0] via-[#FAF3E0] to-[#FDF8F6] flex flex-col items-center justify-center gap-2 p-6 text-center">
+                            <Gift className="w-9 h-9 text-[#18181B]/70" />
+                            <span className="font-serif italic text-base text-[#18181B]/80">
+                              {storeName} Curated Edition
+                            </span>
+                          </div>
+                        )}
+
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141414]/30 via-transparent to-[#141414]/15"
+                        />
+
+                        {/* Baris Badge Atas: Kode + Status (Ala ProductCard John Choc) */}
+                        <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#FDF8F6]/92 border border-[#18181B]/15 backdrop-blur-sm font-mono tabular-nums text-[10px] tracking-[0.14em] text-[#18181B]">
+                              #{String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] font-semibold shadow-2xs ${
+                                isReady
+                                  ? "bg-[#FF85A2] text-[#18181B]"
+                                  : "bg-[#18181B] text-[#FFB6C1]"
+                              }`}
+                            >
+                              {isReady ? `Tersedia (${ed.max_stock})` : "Pre-Order"}
+                            </span>
+                          </div>
+
+                          {ed.video_url && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF8F6]/92 border border-[#18181B]/15 backdrop-blur-sm font-mono text-[10px] uppercase tracking-[0.12em] text-[#18181B]">
+                              <Play className="w-2.5 h-2.5 fill-[#18181B]" /> Video
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Indikator Urutan Bawah Kiri */}
+                        <div className="absolute bottom-2.5 left-3 sm:left-4">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#18181B]/70 backdrop-blur-sm font-mono tabular-nums text-[10px] tracking-[0.18em] text-[#FFF5F8]">
+                            {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Footer Kartu Editorial */}
+                      <div className="shrink-0 px-4 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-baseline gap-2.5 flex-wrap">
+                            <h2 className="font-serif italic text-lg sm:text-2xl font-semibold tracking-tight leading-tight text-[#18181B] transition-transform duration-500 ease-silky group-hover:translate-x-1">
+                              {ed.name}
+                            </h2>
+                            <span className="font-mono tabular-nums text-xs sm:text-sm font-semibold text-[#D81B60]">
+                              {formatRupiah(ed.selling_price)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-[#18181B]/65 line-clamp-1 mt-0.5">
+                            {ed.description || ed.item_names.join(" • ")}
+                          </p>
+                        </div>
+
+                        <span className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#18181B] text-[#FDF8F6] group-hover:bg-[#FF85A2] group-hover:text-[#18181B] font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.16em] shrink-0 transition-colors duration-300 ease-silky">
+                          PESAN
+                        </span>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </main>
+
+        {/* 4. Kontrol Deck + Tombol Aksi Bawah (Bersih & Minimalis) */}
+        <footer className="shrink-0 mt-4 md:mt-5 px-4 sm:px-6 pb-4 sm:pb-5 pt-1 flex flex-col items-center gap-2.5 z-20">
+          {total > 1 && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Produk sebelumnya"
+                className="cursor-pointer w-8 h-8 rounded-full border border-[#18181B]/15 bg-white/80 backdrop-blur-sm flex items-center justify-center text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] active:scale-95 transition-all duration-300 ease-silky"
               >
-                PESAN
-              </Link>
-            ) : (
-              <a
-                href={whatsappContactUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#18181B] text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#18181B] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] transition-all duration-300 ease-silky"
+                <ChevronUp className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#18181B]/12 bg-white/80 backdrop-blur-sm">
+                {editions.map((ed, idx) => (
+                  <button
+                    key={ed.id}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={`Pilih ${ed.name}`}
+                    className={`cursor-pointer h-1.5 rounded-full transition-all duration-500 ease-silky ${
+                      idx === activeIndex
+                        ? "w-6 bg-[#18181B]"
+                        : "w-1.5 bg-[#FF85A2]/60 hover:bg-[#FF85A2]"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Produk berikutnya"
+                className="cursor-pointer w-8 h-8 rounded-full border border-[#18181B]/15 bg-white/80 backdrop-blur-sm flex items-center justify-center text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] active:scale-95 transition-all duration-300 ease-silky"
               >
-                HUBUNGI KAMI
-              </a>
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {editions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setAllEditionsOpen(true)}
+                className="cursor-pointer inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full border border-[#18181B]/20 bg-white/80 hover:bg-[#FFEBF0] hover:border-[#FF85A2] text-[#18181B] text-[11px] font-mono uppercase tracking-[0.14em] active:scale-[0.98] transition-all duration-300 ease-silky"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF85A2]" />
+                <span>Lihat Semua Edisi ({editions.length})</span>
+              </button>
             )}
-          </div>
 
-          <div className="hidden md:flex items-center justify-between pt-0.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[#18181B]/55">
-            <button
-              type="button"
-              onClick={() => setCaraOrderOpen(true)}
-              className="cursor-pointer hover:text-[#18181B] transition-colors"
-            >
-              Cara Order
-            </button>
             <a
               href={whatsappBulkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#18181B] transition-colors"
+              className="inline-flex items-center justify-center px-4 sm:px-5 py-2 rounded-full border border-[#18181B]/12 bg-[#FAF3E0]/85 text-[#18181B]/80 hover:bg-[#18181B] hover:text-[#FFF5F8] text-[11px] font-mono uppercase tracking-[0.12em] active:scale-[0.98] transition-all duration-300 ease-silky"
             >
-              Kantor / Event (&gt;10 Box) ↗
+              Order Kantor / Event (&gt;10 Box)
             </a>
           </div>
-        </div>
-      </aside>
+        </footer>
+      </div>
 
-      {/* ================================================================= */}
-      {/* PANEL KANAN (58% Desktop / 70% Mobile): FULL-BLEED SLIDE SHOWCASE */}
-      {/* ================================================================= */}
-      <main
-        onMouseMove={handleMouseMove}
-        onMouseEnter={() => activeEdition && setCursorLabel("Lihat")}
-        onMouseLeave={() => setCursorLabel(null)}
-        className="relative h-[70%] md:h-full md:w-[58%] rounded-[8px] bg-[#362D31] overflow-hidden select-none"
+      {/* Rotating Circular SVG Badge di Pojok Kanan Bawah (Desktop md+) */}
+      <Link
+        href="/cek-pesanan"
+        aria-label="PeekaBoox — Gifts that keep on giving"
+        className={`hidden md:flex fixed bottom-5 right-6 z-30 w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-[#FDF8F6]/90 backdrop-blur-md border border-[#18181B]/15 shadow-soft-pink items-center justify-center hover:scale-105 transition-all duration-700 ease-silky ${
+          preloaderDone ? "opacity-100 scale-100" : "opacity-0 scale-90"
+        }`}
       >
-        {/* Top Overlay Editorial Navbar (Mix-Blend Style) */}
-        <header className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-3.5 sm:py-5 bg-gradient-to-b from-[#141414]/55 to-transparent">
-          <nav className="flex items-center gap-3.5 sm:gap-5 text-[9.5px] sm:text-[10.5px] md:text-[11px] font-semibold uppercase tracking-[0.15em] text-[#FFE8EF]">
-            <button
-              type="button"
-              onClick={() => stepToIndex(0, -1)}
-              className="cursor-pointer opacity-100 underline underline-offset-4 decoration-[#FF85A2] transition-opacity"
-            >
-              Katalog
-            </button>
-            <button
-              type="button"
-              onClick={() => setAllEditionsOpen(true)}
-              className="cursor-pointer opacity-75 hover:opacity-100 transition-opacity"
-            >
-              Edisi
-            </button>
-            <Link
-              href="/cek-pesanan"
-              className="opacity-75 hover:opacity-100 transition-opacity"
-            >
-              Cek Pesanan
-            </Link>
-            <button
-              type="button"
-              onClick={() => setCaraOrderOpen(true)}
-              className="cursor-pointer hidden sm:inline-block opacity-75 hover:opacity-100 transition-opacity"
-            >
-              Cara Order
-            </button>
-          </nav>
-
-          <a
-            href={whatsappContactUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onMouseEnter={() => setCursorLabel(null)}
-            onMouseLeave={() => activeEdition && setCursorLabel("Lihat")}
-            className="text-[9.5px] sm:text-[10.5px] md:text-[11px] font-semibold uppercase tracking-[0.15em] text-[#FFE8EF] opacity-85 hover:opacity-100 underline underline-offset-4 decoration-[#FF85A2]/70 transition-opacity shrink-0"
+        <svg
+          viewBox="0 0 120 120"
+          className="w-full h-full p-1"
+          style={{ animation: "spin 18s linear infinite" }}
+        >
+          <defs>
+            <path
+              id="peekabooxBadgePath"
+              d="M 60, 60 m -41, 0 a 41,41 0 1,1 82,0 a 41,41 0 1,1 -82,0"
+            />
+          </defs>
+          <text
+            fill="#18181B"
+            fontSize="8.4"
+            fontWeight="700"
+            letterSpacing="1.2"
+            textLength="250"
+            lengthAdjust="spacing"
+            className="uppercase font-mono"
           >
-            WhatsApp
-          </a>
-        </header>
+            <textPath href="#peekabooxBadgePath" startOffset="0%">
+              PEEKABOOX • GIFTS THAT KEEP ON GIVING •
+            </textPath>
+          </text>
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <span className="w-7 h-7 rounded-full bg-[#FF85A2] border border-[#18181B]/15 text-[#18181B] flex items-center justify-center">
+            <Gift className="w-3.5 h-3.5" />
+          </span>
+        </span>
+      </Link>
 
-        {editions.length === 0 ? (
-          <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center text-[#FFF5F8]">
-            <Gift className="w-10 h-10 text-[#FF85A2] mb-3" />
-            <p className="font-serif italic text-xl">Belum ada edisi hampers aktif</p>
-            <p className="text-xs text-[#FFF5F8]/70 mt-1">
-              Hubungi WhatsApp admin untuk pemesanan custom.
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Lapisan Slide Foto Full-Bleed */}
-            {editions.map((ed, idx) => {
-              const isCurrent = idx === activeIndex;
-              const isLeaving = idx === leavingIndex;
-              const visible = isCurrent || isLeaving;
-
-              let transform =
-                transitionDir > 0
-                  ? "translate3d(0, 100%, 0) scale(1.06)"
-                  : "translate3d(0, -100%, 0) scale(1.06)";
-              let zIndex = 1;
-              let opacity = 0;
-
-              if (isCurrent) {
-                transform = "translate3d(0, 0, 0) scale(1)";
-                zIndex = 10;
-                opacity = 1;
-              } else if (isLeaving) {
-                transform =
-                  transitionDir > 0
-                    ? "translate3d(0, -18%, 0) scale(0.96)"
-                    : "translate3d(0, 18%, 0) scale(0.96)";
-                zIndex = 5;
-                opacity = 1;
-              }
-
-              return (
-                <div
-                  key={ed.id}
-                  onClick={() => isCurrent && router.push(`/order/${ed.slug}`)}
-                  style={{
-                    transform,
-                    zIndex,
-                    opacity,
-                    transition: visible
-                      ? "transform 760ms cubic-bezier(0.22, 1, 0.36, 1)"
-                      : "none",
-                    pointerEvents: isCurrent ? "auto" : "none",
-                  }}
-                  className="absolute inset-0 will-change-transform lg:cursor-none cursor-pointer"
-                >
-                  {ed.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={ed.image_url}
-                      alt={ed.name}
-                      loading="eager"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#422833] via-[#2B1B22] to-[#18181B] flex items-center justify-center">
-                      <Gift className="w-16 h-16 text-[#FF85A2]/45" />
-                    </div>
-                  )}
-
-                  {/* Scrim Editorial Halus */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-b from-[#141414]/45 via-[#141414]/15 to-[#141414]/65"
-                  />
-                </div>
-              );
-            })}
-
-            {/* Overlay Synced Tipografi (Ala John Choc HomeShowcase Layer 2) */}
-            {activeEdition && (
-              <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between px-4 sm:px-7 py-14 sm:py-16 md:py-20">
-                <div />
-
-                {/* Baris Tengah: Kiri Nomor | Tengah Nama Edisi | Kanan Harga */}
-                <div className="flex items-center justify-between gap-3 sm:gap-6">
-                  {/* Kiri Tengah: Nomor Urut */}
-                  <div className="hidden sm:flex flex-col items-start gap-1 shrink-0 min-w-[54px]">
-                    <span className="font-mono tabular-nums text-xs sm:text-sm tracking-[0.24em] text-[#FFE8EF]/90">
-                      {String(activeIndex + 1).padStart(2, "0")}
-                    </span>
-                    <span className="w-5 h-[1px] bg-[#FF85A2]/80" />
-                  </div>
-
-                  {/* Tengah: Nama Edisi Serif Italic + Subjudul Singkat */}
-                  <div className="text-center max-w-md mx-auto px-2">
-                    <p className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.24em] text-[#FFB6C1] mb-1.5">
-                      {activeEdition.max_stock > 0
-                        ? `Tersedia • ${activeEdition.max_stock} Box`
-                        : "Pre-Order Edition"}
-                    </p>
-                    <h1 className="font-serif italic font-semibold text-2xl sm:text-4xl lg:text-[2.75rem] text-[#FFF5F8] leading-[1.2] tracking-tight drop-shadow-sm">
-                      {activeEdition.name}
-                    </h1>
-                    <p className="text-[11px] sm:text-xs text-[#FFF5F8]/80 mt-2 line-clamp-2 leading-relaxed">
-                      {activeEdition.description || activeEdition.item_names.join(" • ")}
-                    </p>
-                  </div>
-
-                  {/* Kanan Tengah: Harga Monospace + Badge Video */}
-                  <div className="hidden sm:flex flex-col items-end gap-1.5 shrink-0 min-w-[92px]">
-                    <span className="font-mono tabular-nums text-xs sm:text-sm font-medium tracking-[0.12em] text-[#FFE8EF]">
-                      {formatRupiah(activeEdition.selling_price)}
-                    </span>
-                    {activeEdition.video_url && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-xs text-[9.5px] font-mono uppercase tracking-[0.14em] text-[#FFB6C1]">
-                        <Play className="w-2.5 h-2.5 fill-[#FFB6C1]" /> Video
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Baris Bawah di dalam Panel Kanan */}
-                <div className="pointer-events-auto flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono tabular-nums text-[11px] tracking-[0.2em] text-[#FFF5F8]/90">
-                      {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                      {String(total).padStart(2, "0")}
-                    </span>
-
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-mono text-[9.5px] uppercase tracking-[0.14em] font-semibold ${
-                        activeEdition.max_stock > 0
-                          ? "bg-[#FF85A2] text-[#18181B]"
-                          : "bg-[#FAF3E0] text-[#18181B]"
-                      }`}
-                    >
-                      {activeEdition.max_stock > 0 ? "Tersedia" : "Pre-Order"}
-                    </span>
-
-                    <span className="sm:hidden font-mono tabular-nums text-[11px] text-[#FFE8EF] font-semibold">
-                      {formatRupiah(activeEdition.selling_price)}
-                    </span>
-                  </div>
-
-                  {/* Navigasi ↑ ↓ Ala John Choc */}
-                  {total > 1 && (
-                    <div
-                      className="flex items-center gap-2"
-                      onMouseEnter={() => setCursorLabel(null)}
-                      onMouseLeave={() => setCursorLabel("Lihat")}
-                    >
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          goPrev();
-                        }}
-                        aria-label="Edisi sebelumnya"
-                        className="cursor-pointer w-9 h-9 rounded-full border border-white/30 bg-[#141414]/40 backdrop-blur-sm text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#18181B] hover:border-[#FF85A2] flex items-center justify-center transition-all duration-300 ease-silky active:scale-95"
-                      >
-                        <ArrowUp className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          goNext();
-                        }}
-                        aria-label="Edisi berikutnya"
-                        className="cursor-pointer w-9 h-9 rounded-full border border-white/30 bg-[#141414]/40 backdrop-blur-sm text-[#FFF5F8] hover:bg-[#FF85A2] hover:text-[#18181B] hover:border-[#FF85A2] flex items-center justify-center transition-all duration-300 ease-silky active:scale-95"
-                      >
-                        <ArrowDown className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-
-      {/* ================================================================= */}
-      {/* MODAL CARA ORDER (Hairline Retro-Modern Editorial)                */}
-      {/* ================================================================= */}
+      {/* Modal Cara Order (Hairline Editorial) */}
       {caraOrderOpen && (
         <div
           onClick={() => setCaraOrderOpen(false)}
@@ -837,20 +764,20 @@ export default function PublicEditorialShowcase({
               <div className="py-3 flex gap-4">
                 <span className="font-mono text-xs text-[#FF85A2] font-bold pt-0.5">01</span>
                 <div>
-                  <p className="font-semibold text-[#18181B]">Pilih Edisi Koleksi</p>
+                  <p className="font-semibold text-[#18181B]">Pilih Edisi di Deck</p>
                   <p className="text-zinc-600 mt-0.5 leading-relaxed">
-                    Telusuri foto edisi dengan scroll atau panah, lalu klik foto atau tombol PESAN
-                    untuk membuka video unboxing &amp; rincian isi paket.
+                    Scroll atau swipe untuk menelusuri seluruh koleksi, lalu klik kartu untuk detail
+                    &amp; video unboxing.
                   </p>
                 </div>
               </div>
               <div className="py-3 flex gap-4">
                 <span className="font-mono text-xs text-[#FF85A2] font-bold pt-0.5">02</span>
                 <div>
-                  <p className="font-semibold text-[#18181B]">Personalisasi Wish Card</p>
+                  <p className="font-semibold text-[#18181B]">Isi Detail &amp; Wish Card</p>
                   <p className="text-zinc-600 mt-0.5 leading-relaxed">
-                    Isi pengirim, penerima, ucapan personal (tersedia asisten penulisan), serta opsi
-                    kardus pelapis luar bila kirim luar kota.
+                    Lengkapi pengirim, penerima, ucapan personal, serta opsi kardus pelapis luar
+                    jika kirim luar kota.
                   </p>
                 </div>
               </div>
@@ -859,8 +786,7 @@ export default function PublicEditorialShowcase({
                 <div>
                   <p className="font-semibold text-[#18181B]">Konfirmasi &amp; Lacak Real-Time</p>
                   <p className="text-zinc-600 mt-0.5 leading-relaxed">
-                    Lampirkan bukti transfer atau lanjut konfirmasi ke WhatsApp Admin, lalu pantau
-                    progres packing lewat menu Lacak Paket.
+                    Pesanan tersimpan &amp; siap dikonfirmasi ke WhatsApp Admin resmi {storeName}.
                   </p>
                 </div>
               </div>
@@ -868,7 +794,7 @@ export default function PublicEditorialShowcase({
 
             <div className="pt-3 border-t border-[#18181B]/12 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs text-zinc-600 font-serif italic">
-                Butuh hampers untuk kantor atau event?
+                Butuh hampers untuk acara atau perusahaan?
               </span>
               <a
                 href={whatsappBulkUrl}
@@ -883,9 +809,7 @@ export default function PublicEditorialShowcase({
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODAL GRID: SEMUA EDISI (ProductCard Ala John Choc aspect-[4/5])  */}
-      {/* ================================================================= */}
+      {/* Modal Quick Grid: Semua Edisi (ProductCard Ala John Choc aspect-[4/5]) */}
       {allEditionsOpen && (
         <div
           onClick={() => setAllEditionsOpen(false)}
@@ -929,7 +853,6 @@ export default function PublicEditorialShowcase({
                     onMouseLeave={() => setCursorLabel(null)}
                     className="group block lg:cursor-none"
                   >
-                    {/* Bingkai Foto Aspect-[4/5] Ala John Choc ProductCard */}
                     <div className="relative aspect-[4/5] border border-[#18181B]/15 bg-[#FFEBF0]/45 overflow-hidden rounded-[6px]">
                       {ed.image_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -947,7 +870,6 @@ export default function PublicEditorialShowcase({
                         </div>
                       )}
 
-                      {/* Sudut Kiri Atas: Badge Kode & Status */}
                       <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                         <span className="px-2 py-0.5 rounded-full bg-[#FDF8F6]/92 border border-[#18181B]/15 backdrop-blur-xs font-mono text-[10px] tracking-[0.14em] text-[#18181B]">
                           #{String(idx + 1).padStart(2, "0")}
@@ -964,7 +886,6 @@ export default function PublicEditorialShowcase({
                       </div>
                     </div>
 
-                    {/* Footer Kartu dengan Hairline Bawah */}
                     <div className="pt-3 pb-3.5 border-b border-[#18181B]/15 flex items-end justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/55">
