@@ -188,11 +188,25 @@ body {
   animation: peekaboox-modal-in 320ms var(--ease-silky) forwards;
 }
 
+.animate-peekaboox-spin {
+  animation: spin 18s linear infinite;
+}
+
+.group:hover .animate-peekaboox-spin,
+.group:focus-visible .animate-peekaboox-spin {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-peekaboox-fade-in,
   .animate-peekaboox-backdrop,
   .animate-peekaboox-modal,
-  .animate-peekaboox-indeterminate {
+  .animate-peekaboox-indeterminate,
+  .animate-peekaboox-spin {
     animation: none !important;
+  }
+
+  .pb-motion-reduce-safe {
+    transition: none !important;
   }
 }

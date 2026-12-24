@@ -489,8 +489,14 @@ export default function PublicOrderForm({
               <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
                   <div className="p-3.5 rounded-2xl bg-[#FFF5F8]/85 border border-[#FAD1DE]/70">
-                    <label className="block text-xs font-bold text-zinc-600 mb-1">Jumlah Paket</label>
+                    <label
+                      htmlFor="order-quantity"
+                      className="block text-xs font-bold text-zinc-700 mb-1"
+                    >
+                      Jumlah Paket
+                    </label>
                     <input
+                      id="order-quantity"
                       type="number"
                       min={1}
                       max={Math.max(1, selectedEdition?.max_stock || 10)}
@@ -528,10 +534,14 @@ export default function PublicOrderForm({
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                    <label
+                      htmlFor="order-sender-name"
+                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                    >
                       Nama Pengirim (From) *
                     </label>
                     <input
+                      id="order-sender-name"
                       required
                       placeholder="Contoh: Nadia"
                       value={senderName}
@@ -540,10 +550,14 @@ export default function PublicOrderForm({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                    <label
+                      htmlFor="order-recipient-name"
+                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                    >
                       Nama Penerima (To) *
                     </label>
                     <input
+                      id="order-recipient-name"
                       required
                       placeholder="Contoh: Clarissa"
                       value={recipientName}
@@ -555,10 +569,14 @@ export default function PublicOrderForm({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                    <label
+                      htmlFor="order-recipient-phone"
+                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                    >
                       No. HP Penerima / WA
                     </label>
                     <input
+                      id="order-recipient-phone"
                       placeholder="0812..."
                       value={recipientPhone}
                       onChange={(e) => setRecipientPhone(e.target.value)}
@@ -566,10 +584,14 @@ export default function PublicOrderForm({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                    <label
+                      htmlFor="order-shipping-address"
+                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                    >
                       Alamat Pengiriman
                     </label>
                     <input
+                      id="order-shipping-address"
                       placeholder="Alamat lengkap + kode pos"
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value)}
@@ -583,16 +605,19 @@ export default function PublicOrderForm({
               <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3.5">
                 <div className="text-sm space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block text-xs font-black uppercase tracking-wider text-zinc-600">
+                    <label
+                      htmlFor="order-wish-card"
+                      className="block text-xs font-black uppercase tracking-wider text-zinc-700"
+                    >
                       Isi Pesan Wish Card (Kartu Ucapan)
                     </label>
                     <button
                       type="button"
                       onClick={() => setAiOpen(!aiOpen)}
-                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFEBF0] hover:bg-[#FF85A2]/30 border border-[#FF85A2]/60 text-[11px] font-bold text-[#141414] transition-all duration-200 ease-silky"
+                      className="cursor-pointer inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FFEBF0] hover:bg-[#FF85A2]/30 border border-[#FF85A2]/60 text-[11px] font-bold text-[#141414] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky"
                     >
-                      <Sparkles className="w-3 h-3 text-[#D81B60]" />
-                      Bantu Tulis Ucapan ✨
+                      <Sparkles aria-hidden="true" className="w-3 h-3 text-[#D81B60]" />
+                      Bantu Tulis Ucapan
                     </button>
                   </div>
 
@@ -672,6 +697,7 @@ export default function PublicOrderForm({
                   )}
 
                   <textarea
+                    id="order-wish-card"
                     rows={3}
                     maxLength={180}
                     placeholder="Tulis ucapan spesial Anda di sini (maks 180 karakter)..."
@@ -679,16 +705,20 @@ export default function PublicOrderForm({
                     onChange={(e) => setWishCardText(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
                   />
-                  <p className="text-[11px] text-zinc-400 text-right">
+                  <p className="text-[11px] text-zinc-600 text-right">
                     {wishCardText.length}/180 karakter (muat rapi di stiker termal)
                   </p>
                 </div>
 
                 <div className="text-sm">
-                  <label className="block text-xs font-semibold mb-1 text-zinc-700">
+                  <label
+                    htmlFor="order-special-note"
+                    className="block text-xs font-semibold mb-1 text-zinc-700"
+                  >
                     Instruksi Khusus / Request Packing (Opsional)
                   </label>
                   <input
+                    id="order-special-note"
                     placeholder="Misal: Request warna pita / tes lampu LED sebelum kirim"
                     value={specialNote}
                     onChange={(e) => setSpecialNote(e.target.value)}
@@ -781,7 +811,7 @@ export default function PublicOrderForm({
               {/* Total & Submit CTA */}
               <div className="bg-white/90 rounded-2xl p-5 border border-[#18181B]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/55">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/75">
                     Estimasi Total Tagihan
                   </p>
                   <p className="font-mono tabular-nums text-2xl font-semibold text-[#18181B]">

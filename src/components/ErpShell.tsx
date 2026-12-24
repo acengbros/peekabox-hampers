@@ -39,7 +39,7 @@ const OWNER_NAV = [
   { href: "/users", label: "Kelola Tim Packer", icon: Users },
   { href: "/activity-logs", label: "Log Aktivitas", icon: Activity },
   { href: "/archive", label: "Storage & Arsip", icon: HardDrive },
-  { href: "/peekamin", label: "PeekaMin AI ✨", icon: Sparkles },
+  { href: "/peekamin", label: "PeekaMin AI", icon: Sparkles },
 ];
 
 const PACKER_NAV = [{ href: "/packing", label: "Antrean Packing", icon: PackageCheck }];
@@ -158,8 +158,9 @@ export default function ErpShell({
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="p-2 rounded-xl bg-white/[0.06] border border-white/[0.08] text-[#FFB6C1] hover:bg-white/[0.12] transition-all duration-200 ease-silky"
+              className="cursor-pointer w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.08] text-[#FFB6C1] hover:bg-white/[0.12] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky"
               aria-label="Toggle Menu"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -194,8 +195,10 @@ export default function ErpShell({
             </div>
             {mobileOpen && (
               <button
+                type="button"
                 onClick={() => setMobileOpen(false)}
-                className="lg:hidden p-1.5 rounded-xl bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] transition-colors"
+                aria-label="Tutup menu"
+                className="cursor-pointer lg:hidden w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.08] text-white hover:bg-white/[0.12] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>

@@ -346,7 +346,7 @@ export default function PackerTodoView({
                 key={item.raw_material_id}
                 type="button"
                 onClick={() => toggleItem(orderId, item.raw_material_id)}
-                className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition active:scale-[0.99] ${
+                className={`cursor-pointer w-full flex items-center justify-between p-3 min-h-[48px] rounded-xl border text-left transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] ${
                   checked
                     ? "bg-zinc-100 border-zinc-200 text-zinc-400 line-through"
                     : "bg-white border-[#FAD1DE] text-[#18181B] hover:bg-[#FFEBF0]/40"
@@ -407,10 +407,11 @@ export default function PackerTodoView({
             type="button"
             onClick={() => refreshOrders(false)}
             disabled={refreshing}
-            className="p-2.5 rounded-2xl bg-zinc-900 border border-zinc-700 text-[#FFB6C1] hover:bg-zinc-800 transition"
+            aria-label="Refresh Antrean"
+            className="cursor-pointer w-11 h-11 rounded-2xl bg-zinc-900 border border-zinc-700 text-[#FFB6C1] hover:bg-zinc-800 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition shrink-0"
             title="Refresh Antrean"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw aria-hidden="true" className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
@@ -420,7 +421,7 @@ export default function PackerTodoView({
         <button
           type="button"
           onClick={() => setTab("AVAILABLE")}
-          className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition ${
+          className={`cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition ${
             tab === "AVAILABLE"
               ? "bg-[#18181B] text-[#FFB6C1] shadow-xs"
               : "text-zinc-600 hover:bg-[#FFF5F8]"
@@ -432,7 +433,7 @@ export default function PackerTodoView({
         <button
           type="button"
           onClick={() => setTab("MINE")}
-          className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition ${
+          className={`cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition ${
             tab === "MINE"
               ? "bg-[#FF85A2] text-[#111111] shadow-xs"
               : "text-zinc-600 hover:bg-[#FFF5F8]"

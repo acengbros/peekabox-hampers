@@ -289,7 +289,7 @@ export default function PublicEditorialShowcase({
             clipPath: preloaderDone ? "inset(0% 0% 100% 0%)" : "inset(0% 0% 0% 0%)",
             transition: "clip-path 550ms cubic-bezier(0.76, 0, 0.24, 1)",
           }}
-          className={`fixed inset-0 z-50 bg-[#141414] overflow-hidden flex items-center justify-center ${
+          className={`pb-motion-reduce-safe fixed inset-0 z-50 bg-[#141414] overflow-hidden flex items-center justify-center ${
             preloaderDone ? "pointer-events-none" : ""
           }`}
         >
@@ -378,7 +378,7 @@ export default function PublicEditorialShowcase({
 
       {/* Wrapper Konten Utama */}
       <div
-        className={`h-full w-full flex flex-col justify-between transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`pb-motion-reduce-safe h-full w-full flex flex-col justify-between transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
         }`}
       >
@@ -406,25 +406,25 @@ export default function PublicEditorialShowcase({
                     setCaraOrderOpen(false);
                     setActiveIndex(0);
                   }}
-                  className="cursor-pointer group relative py-1 text-[#18181B] transition-colors"
+                  className="cursor-pointer group relative py-2 text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] rounded-sm transition-colors"
                 >
                   <span>Katalog</span>
-                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-[#FF85A2] scale-x-100 transition-transform duration-300 ease-silky" />
+                  <span className="absolute inset-x-0 bottom-1 h-[1px] bg-[#FF85A2] scale-x-100 transition-transform duration-300 ease-silky" />
                 </button>
                 <Link
                   href="/cek-pesanan"
-                  className="group relative py-1 hover:text-[#18181B] transition-colors"
+                  className="group relative py-2 hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] rounded-sm transition-colors"
                 >
                   <span>Cek Pesanan</span>
-                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-[#FF85A2] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-silky origin-left" />
+                  <span className="absolute inset-x-0 bottom-1 h-[1px] bg-[#FF85A2] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-silky origin-left" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => setCaraOrderOpen(true)}
-                  className="cursor-pointer group relative py-1 hover:text-[#18181B] transition-colors"
+                  className="cursor-pointer group relative py-2 hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] rounded-sm transition-colors"
                 >
                   <span>Cara Order</span>
-                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-[#FF85A2] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-silky origin-left" />
+                  <span className="absolute inset-x-0 bottom-1 h-[1px] bg-[#FF85A2] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-silky origin-left" />
                 </button>
               </div>
             </nav>
@@ -509,7 +509,7 @@ export default function PublicEditorialShowcase({
                       pointerEvents: isCurrent && !isDropping ? "auto" : "none",
                       transition: transitionStyle,
                     }}
-                    className="absolute inset-0 will-change-transform overflow-visible"
+                    className="pb-motion-reduce-safe absolute inset-0 will-change-transform overflow-visible"
                   >
                     {/* Barisan 6 Stiker Die-Cut Mengintip di Tepi Atas Kartu (Layer Belakang z-0) */}
                     {showStickers && (
@@ -607,7 +607,7 @@ export default function PublicEditorialShowcase({
                               {formatRupiah(ed.selling_price)}
                             </span>
                           </div>
-                          <p className="text-[11px] sm:text-xs text-[#18181B]/65 line-clamp-1 mt-0.5">
+                          <p className="text-[11px] sm:text-xs text-[#18181B]/75 line-clamp-1 mt-0.5">
                             {ed.description || ed.item_names.join(" • ")}
                           </p>
                         </div>
@@ -632,24 +632,29 @@ export default function PublicEditorialShowcase({
                 type="button"
                 onClick={goPrev}
                 aria-label="Produk sebelumnya"
-                className="cursor-pointer w-8 h-8 rounded-full border border-[#18181B]/15 bg-white/80 backdrop-blur-sm flex items-center justify-center text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] active:scale-95 transition-all duration-300 ease-silky"
+                className="cursor-pointer w-11 h-11 rounded-full border border-[#18181B]/15 bg-white/85 backdrop-blur-sm flex items-center justify-center text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-300 ease-silky"
               >
-                <ChevronUp className="w-4 h-4" />
+                <ChevronUp aria-hidden="true" className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#18181B]/12 bg-white/80 backdrop-blur-sm">
+              <div className="flex items-center gap-0.5 px-2 py-0.5 rounded-full border border-[#18181B]/12 bg-white/85 backdrop-blur-sm">
                 {editions.map((ed, idx) => (
                   <button
                     key={ed.id}
                     type="button"
                     onClick={() => setActiveIndex(idx)}
                     aria-label={`Pilih ${ed.name}`}
-                    className={`cursor-pointer h-1.5 rounded-full transition-all duration-500 ease-silky ${
-                      idx === activeIndex
-                        ? "w-6 bg-[#18181B]"
-                        : "w-1.5 bg-[#FF85A2]/60 hover:bg-[#FF85A2]"
-                    }`}
-                  />
+                    aria-current={idx === activeIndex ? "true" : undefined}
+                    className="cursor-pointer min-w-[28px] min-h-[28px] flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2]"
+                  >
+                    <span
+                      className={`h-1.5 rounded-full transition-all duration-500 ease-silky ${
+                        idx === activeIndex
+                          ? "w-6 bg-[#18181B]"
+                          : "w-1.5 bg-[#FF85A2]/75 hover:bg-[#FF85A2]"
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
 
@@ -657,9 +662,9 @@ export default function PublicEditorialShowcase({
                 type="button"
                 onClick={goNext}
                 aria-label="Produk berikutnya"
-                className="cursor-pointer w-8 h-8 rounded-full border border-[#18181B]/15 bg-white/80 backdrop-blur-sm flex items-center justify-center text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] active:scale-95 transition-all duration-300 ease-silky"
+                className="cursor-pointer w-11 h-11 rounded-full border border-[#18181B]/15 bg-white/85 backdrop-blur-sm flex items-center justify-center text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-300 ease-silky"
               >
-                <ChevronDown className="w-4 h-4" />
+                <ChevronDown aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
           )}
@@ -669,9 +674,9 @@ export default function PublicEditorialShowcase({
               <button
                 type="button"
                 onClick={() => setAllEditionsOpen(true)}
-                className="cursor-pointer inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full border border-[#18181B]/20 bg-white/80 hover:bg-[#FFEBF0] hover:border-[#FF85A2] text-[#18181B] text-[11px] font-mono uppercase tracking-[0.14em] active:scale-[0.98] transition-all duration-300 ease-silky"
+                className="cursor-pointer min-h-[44px] inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full border border-[#18181B]/20 bg-white/85 hover:bg-[#FFEBF0] hover:border-[#FF85A2] text-[#18181B] text-[11px] font-mono uppercase tracking-[0.14em] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-300 ease-silky"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FF85A2]" />
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#FF85A2]" />
                 <span>Lihat Semua Edisi ({editions.length})</span>
               </button>
             )}
@@ -680,7 +685,7 @@ export default function PublicEditorialShowcase({
               href={whatsappBulkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-4 sm:px-5 py-2 rounded-full border border-[#18181B]/12 bg-[#FAF3E0]/85 text-[#18181B]/80 hover:bg-[#18181B] hover:text-[#FFF5F8] text-[11px] font-mono uppercase tracking-[0.12em] active:scale-[0.98] transition-all duration-300 ease-silky"
+              className="min-h-[44px] inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-full border border-[#18181B]/15 bg-[#FAF3E0]/90 text-[#18181B] hover:bg-[#18181B] hover:text-[#FFF5F8] text-[11px] font-mono uppercase tracking-[0.12em] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-300 ease-silky"
             >
               Order Kantor / Event (&gt;10 Box)
             </a>
@@ -692,14 +697,14 @@ export default function PublicEditorialShowcase({
       <Link
         href="/cek-pesanan"
         aria-label="PeekaBoox — Gifts that keep on giving"
-        className={`hidden md:flex fixed bottom-5 right-6 z-30 w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-[#FDF8F6]/90 backdrop-blur-md border border-[#18181B]/15 shadow-soft-pink items-center justify-center hover:scale-105 transition-all duration-700 ease-silky ${
+        className={`group hidden md:flex fixed bottom-5 right-6 z-30 w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-[#FDF8F6]/90 backdrop-blur-md border border-[#18181B]/15 shadow-soft-pink items-center justify-center hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-700 ease-silky ${
           preloaderDone ? "opacity-100 scale-100" : "opacity-0 scale-90"
         }`}
       >
         <svg
           viewBox="0 0 120 120"
-          className="w-full h-full p-1"
-          style={{ animation: "spin 18s linear infinite" }}
+          aria-hidden="true"
+          className="animate-peekaboox-spin w-full h-full p-1"
         >
           <defs>
             <path
@@ -740,8 +745,8 @@ export default function PublicEditorialShowcase({
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#18181B]/60 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#FF85A2]" />
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#18181B]/75 flex items-center gap-1.5">
+                  <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-[#FF85A2]" />
                   Panduan Pemesanan
                 </p>
                 <h2 className="font-serif italic text-2xl font-semibold text-[#18181B] mt-0.5">
@@ -752,9 +757,9 @@ export default function PublicEditorialShowcase({
                 type="button"
                 onClick={() => setCaraOrderOpen(false)}
                 aria-label="Tutup panduan"
-                className="cursor-pointer w-9 h-9 rounded-full border border-[#18181B]/20 flex items-center justify-center hover:bg-[#18181B] hover:text-[#FFF5F8] transition-colors"
+                className="cursor-pointer w-11 h-11 rounded-full border border-[#18181B]/20 flex items-center justify-center hover:bg-[#18181B] hover:text-[#FFF5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
@@ -824,7 +829,7 @@ export default function PublicEditorialShowcase({
           >
             <div className="flex items-center justify-between gap-3 sticky top-0 bg-[#FDF8F6]/95 backdrop-blur-md pb-4 border-b border-[#18181B]/12 z-10">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#18181B]/60">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#18181B]/75">
                   Katalog Lengkap • {storeName}
                 </p>
                 <h2 className="font-serif italic text-2xl sm:text-3xl font-semibold text-[#18181B] mt-0.5">
@@ -835,9 +840,9 @@ export default function PublicEditorialShowcase({
                 type="button"
                 onClick={() => setAllEditionsOpen(false)}
                 aria-label="Tutup daftar edisi"
-                className="cursor-pointer w-9 h-9 rounded-full border border-[#18181B]/20 flex items-center justify-center hover:bg-[#18181B] hover:text-[#FFF5F8] transition-colors shrink-0"
+                className="cursor-pointer w-11 h-11 rounded-full border border-[#18181B]/20 flex items-center justify-center hover:bg-[#18181B] hover:text-[#FFF5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-colors shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
@@ -859,6 +864,7 @@ export default function PublicEditorialShowcase({
                         <img
                           src={ed.image_url}
                           alt={ed.name}
+                          loading="lazy"
                           className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-105"
                         />
                       ) : (
@@ -888,7 +894,7 @@ export default function PublicEditorialShowcase({
 
                     <div className="pt-3 pb-3.5 border-b border-[#18181B]/15 flex items-end justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/55">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#18181B]/75">
                           {isReady ? `Ready ${ed.max_stock} Box` : "Made to Order"}
                         </p>
                         <h3 className="font-serif italic text-xl font-medium text-[#18181B] truncate mt-0.5 transition-transform duration-500 ease-silky group-hover:translate-x-1.5">

@@ -103,7 +103,7 @@ export default function PublicTrackOrderClient({
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Katalog
           </Link>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#18181B]/50">
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#18181B]/75">
             {storeName}
           </span>
         </div>
@@ -129,13 +129,20 @@ export default function PublicTrackOrderClient({
           className="bg-white/90 rounded-2xl border border-[#18181B]/12 p-4 flex flex-col sm:flex-row gap-3 shadow-xs"
         >
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <label htmlFor="track-order-query" className="sr-only">
+              Nomor Order atau Nomor WhatsApp
+            </label>
+            <Search
+              aria-hidden="true"
+              className="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2"
+            />
             <input
+              id="track-order-query"
               required
               placeholder="Contoh: SHP-261211-001 atau 0812..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#FDF8F6] border border-[#18181B]/12 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+              className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#FDF8F6] border border-[#18181B]/15 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
             />
           </div>
           <button
@@ -171,7 +178,7 @@ export default function PublicTrackOrderClient({
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#18181B]/12">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#18181B]/55">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#18181B]/75">
                       Order:{" "}
                       <span className="text-[#18181B] font-semibold">{order.order_number}</span>
                     </p>
