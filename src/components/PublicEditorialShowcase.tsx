@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Gift,
@@ -61,25 +61,29 @@ const STICKER_CONFIG = [
 
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
 
+function getCircularRel(idx: number, cursor: number, vTotal: number) {
+  let rel = (((idx - cursor) % vTotal) + vTotal) % vTotal;
+  if (rel > vTotal / 2) rel -= vTotal;
+  return rel;
+}
+
 function computeCoverflowSlot(rel: number) {
   const absRel = Math.abs(rel);
   const sign = rel === 0 ? 0 : rel > 0 ? 1 : -1;
 
-  // Jarak horizontal cukup lega agar kartu kiri-tengah-kanan terlihat jelas seperti carousel nyata
+  // Jarak 92% memisahkan kartu kiri, tengah, dan kanan agar terlihat sebagai 3 kartu terpisah
   const xPct =
-    absRel <= 1 ? rel * 88 : sign * (88 + (absRel - 1) * 58);
+    absRel <= 1 ? rel * 92 : sign * (92 + (absRel - 1) * 66);
 
-  // Kartu kiri-kanan mengecil dan sedikit turun agar posisi tengah menonjol
-  const scale = Math.max(0.6, 1 - Math.min(absRel, 2.2) * 0.2);
-  const yPx = Math.min(absRel, 2) * 12;
-  const rotZ = Math.max(-5, Math.min(5, rel * 3));
-  const rotY = Math.max(-16, Math.min(16, -rel * 12));
+  // Tengah 1.0, samping mengecil 0.78, lapisan jauh 0.58
+  const scale = Math.max(0.58, 1 - Math.min(absRel, 2) * 0.22);
+  const yPx = Math.min(absRel, 2) * 10;
+  const rotZ = Math.max(-4.5, Math.min(4.5, rel * 2.5));
+  const rotY = Math.max(-14, Math.min(14, -rel * 12));
 
-  // Opacity: tengah 1.0, kiri/kanan 0.56, lapisan ±2 memudar mulus ke 0 sebelum wrap-around
+  // Opacity: tengah 1.0, kiri/kanan 0.58, lapisan >= ±2 menjadi 0 agar wrap terjadi tak terlihat
   const opacity =
-    absRel <= 1
-      ? 1 - absRel * 0.44
-      : Math.max(0, 0.56 - (absRel - 1) * 0.56);
+    absRel <= 1 ? 1 - absRel * 0.42 : 0;
 
   const zIndex = Math.max(1, Math.round(40 - absRel * 15));
 
@@ -92,7 +96,10 @@ export default function PublicEditorialShowcase({
   whatsappContactUrl,
   whatsappBulkUrl,
 }: Props) {
-  const [activeVirtualIdx, setActiveVirtualIdx] = useState(0);
+  const [{ cursor, prevCursor }, setCursorState] = useState({
+    cursor: 0,
+    prevCursor: 0,
+  });
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCenter, setHoveredCenter] = useState(false);
@@ -104,34 +111,19 @@ export default function PublicEditorialShowcase({
   const [preloaderHidden, setPreloaderHidden] = useState(false);
 
   const cursorRef = useRef<HTMLDivElement>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
   const trailerVideoRef = useRef<HTMLVideoElement>(null);
   const introClosedRef = useRef(false);
   const hideIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
 
-  // Continuous 60fps Ease-In-Out Coverflow Carousel Refs
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const targetFloatRef = useRef(0);
-  const currentFloatRef = useRef(0);
-  const velocityRef = useRef(0);
-  const tweenRef = useRef<{
-    from: number;
-    to: number;
-    m0: number;
-    usePureCubicInOut: boolean;
-    startTime: number | null;
-    durationSec: number;
-  } | null>(null);
-  const activeVirtualRef = useRef(0);
-  const isDraggingRef = useRef(false);
   const wheelAccumRef = useRef(0);
   const wheelLastAtRef = useRef(0);
   const wheelCooldownUntilRef = useRef(0);
   const touchGestureRef = useRef<{
     startX: number;
     startY: number;
-    startFloat: number;
     mode: "undecided" | "horizontal" | "vertical";
     verticalHandled: boolean;
   } | null>(null);
@@ -156,7 +148,8 @@ export default function PublicEditorialShowcase({
   }, [editions, total]);
 
   const vTotal = virtualSlots.length;
-  const activeIndex = total > 0 ? activeVirtualIdx % total : 0;
+  const activeVirtualIdx = vTotal > 0 ? ((cursor % vTotal) + vTotal) % vTotal : 0;
+  const activeIndex = total > 0 ? ((cursor % total) + total) % total : 0;
 
   useEffect(() => {
     return () => {
@@ -178,172 +171,15 @@ export default function PublicEditorialShowcase({
     }, 520);
   }, []);
 
-  const applyCoverflowTransforms = useCallback(
-    (c: number) => {
-      if (vTotal === 0) return;
-
-      if (vTotal === 1) {
-        const el = cardRefs.current[0];
-        if (el) {
-          el.style.transform =
-            "perspective(1200px) translate3d(0%, 0px, 0) scale(1) rotateY(0deg) rotateZ(0deg)";
-          el.style.opacity = "1";
-          el.style.zIndex = "40";
-          el.style.pointerEvents = "auto";
-        }
-        return;
-      }
-
-      for (let idx = 0; idx < vTotal; idx++) {
-        const el = cardRefs.current[idx];
-        if (!el) continue;
-
-        let rel = (((idx - c) % vTotal) + vTotal) % vTotal;
-        if (rel > vTotal / 2) {
-          rel -= vTotal;
-        }
-
-        const slot = computeCoverflowSlot(rel);
-        el.style.transform = `perspective(1200px) translate3d(${slot.xPct.toFixed(3)}%, ${slot.yPx.toFixed(2)}px, 0) scale(${slot.scale.toFixed(4)}) rotateY(${slot.rotY.toFixed(2)}deg) rotateZ(${slot.rotZ.toFixed(3)}deg)`;
-        el.style.opacity = slot.opacity.toFixed(3);
-        el.style.zIndex = String(slot.zIndex);
-        el.style.pointerEvents = slot.opacity > 0.12 ? "auto" : "none";
-      }
-    },
-    [vTotal]
-  );
-
-  // Terapkan posisi awal sebelum paint pertama agar tidak ada flash maupun bentrok style React
-  useLayoutEffect(() => {
-    cardRefs.current.length = vTotal;
-    applyCoverflowTransforms(currentFloatRef.current);
-  }, [applyCoverflowTransforms, vTotal]);
-
-  // Continuous 60-120fps Ease-In-Out tween + touch-drag loop
-  useEffect(() => {
-    if (vTotal === 0) return;
-
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let rafId = 0;
-    let lastTime: number | null = null;
-
-    const tick = (now: number) => {
-      const dt = lastTime === null ? 16 : Math.min(48, Math.max(4, now - lastTime));
-      const dtSec = dt / 1000;
-      lastTime = now;
-
-      if (reduceMotion) {
-        currentFloatRef.current = targetFloatRef.current;
-        velocityRef.current = 0;
-        tweenRef.current = null;
-      } else if (isDraggingRef.current) {
-        const prev = currentFloatRef.current;
-        const next = prev + (targetFloatRef.current - prev) * 0.45;
-        velocityRef.current = (next - prev) / dtSec;
-        currentFloatRef.current = next;
-      } else if (tweenRef.current) {
-        const tw = tweenRef.current;
-        if (tw.startTime === null) tw.startTime = now;
-        const t = Math.min(1, Math.max(0, (now - tw.startTime) / (tw.durationSec * 1000)));
-
-        if (tw.usePureCubicInOut) {
-          // Kurva EaseInOutCubic murni: mulai pelan, meluncur lembut di tengah, mendarat pelan
-          const ease =
-            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-          const dEase =
-            t < 0.5 ? 12 * t * t : 6 * Math.pow(-2 * t + 2, 2);
-          currentFloatRef.current = tw.from + (tw.to - tw.from) * ease;
-          velocityRef.current = ((tw.to - tw.from) * dEase) / tw.durationSec;
-        } else {
-          // Cubic Hermite Spline menjaga kecepatan saat scroll beruntun (swipe-swipe-swipe)
-          const t2 = t * t;
-          const t3 = t2 * t;
-          const h00 = 2 * t3 - 3 * t2 + 1;
-          const h10 = t3 - 2 * t2 + t;
-          const h01 = -2 * t3 + 3 * t2;
-          const dh00 = 6 * t2 - 6 * t;
-          const dh10 = 3 * t2 - 4 * t + 1;
-          const dh01 = -6 * t2 + 6 * t;
-
-          currentFloatRef.current = h00 * tw.from + h10 * tw.m0 + h01 * tw.to;
-          velocityRef.current =
-            (dh00 * tw.from + dh10 * tw.m0 + dh01 * tw.to) / tw.durationSec;
-        }
-
-        if (t >= 1) {
-          currentFloatRef.current = tw.to;
-          velocityRef.current = 0;
-          tweenRef.current = null;
-        }
-      }
-
-      applyCoverflowTransforms(currentFloatRef.current);
-      rafId = requestAnimationFrame(tick);
-    };
-
-    applyCoverflowTransforms(currentFloatRef.current);
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [applyCoverflowTransforms, vTotal]);
-
-  const syncActiveFromTarget = useCallback(
-    (nextTarget: number) => {
-      if (vTotal === 0) return;
-      const nextVirtual = ((Math.round(nextTarget) % vTotal) + vTotal) % vTotal;
-      if (nextVirtual !== activeVirtualRef.current) {
-        activeVirtualRef.current = nextVirtual;
-        setActiveVirtualIdx(nextVirtual);
-      }
-    },
-    [vTotal]
-  );
-
-  const animateToTarget = useCallback(
-    (nextTarget: number) => {
-      targetFloatRef.current = nextTarget;
-      syncActiveFromTarget(nextTarget);
-
-      const from = currentFloatRef.current;
-      const diff = nextTarget - from;
-      if (Math.abs(diff) < 0.001) {
-        tweenRef.current = null;
-        currentFloatRef.current = nextTarget;
-        velocityRef.current = 0;
-        return;
-      }
-
-      const dist = Math.abs(diff);
-      const durationSec = Math.min(0.84, Math.max(0.65, 0.65 + (dist - 1) * 0.08));
-      const v0 = velocityRef.current;
-      const sameDir =
-        tweenRef.current !== null && v0 !== 0 && Math.sign(v0) === Math.sign(diff);
-      const usePureCubicInOut = !sameDir || Math.abs(v0) < 0.25;
-
-      const rawM0 = sameDir ? v0 * durationSec : 0;
-      const maxM0 = dist * 1.35;
-      const m0 = Math.max(-maxM0, Math.min(maxM0, rawM0));
-
-      tweenRef.current = {
-        from,
-        to: nextTarget,
-        m0,
-        usePureCubicInOut,
-        startTime: null,
-        durationSec,
-      };
-    },
-    [syncActiveFromTarget]
-  );
-
   const stepBy = useCallback(
     (delta: number) => {
-      if (total <= 1) return;
-      animateToTarget(Math.round(targetFloatRef.current) + delta);
+      if (total <= 1 || delta === 0) return;
+      setCursorState((s) => ({
+        prevCursor: s.cursor,
+        cursor: s.cursor + delta,
+      }));
     },
-    [animateToTarget, total]
+    [total]
   );
 
   const goNext = useCallback(() => stepBy(1), [stepBy]);
@@ -352,13 +188,16 @@ export default function PublicEditorialShowcase({
   const jumpToIndex = useCallback(
     (targetIdx: number) => {
       if (total <= 1) return;
-      const currMod = ((Math.round(targetFloatRef.current) % total) + total) % total;
-      let delta = targetIdx - currMod;
-      if (delta > total / 2) delta -= total;
-      if (delta < -total / 2) delta += total;
-      if (delta !== 0) stepBy(delta);
+      setCursorState((s) => {
+        const currMod = ((s.cursor % total) + total) % total;
+        let delta = targetIdx - currMod;
+        if (delta > total / 2) delta -= total;
+        if (delta < -total / 2) delta += total;
+        if (delta === 0) return s;
+        return { prevCursor: s.cursor, cursor: s.cursor + delta };
+      });
     },
-    [stepBy, total]
+    [total]
   );
 
   // Preloader 1x per sesi
@@ -453,7 +292,6 @@ export default function PublicEditorialShowcase({
     touchGestureRef.current = {
       startX: t.clientX,
       startY: t.clientY,
-      startFloat: Math.round(targetFloatRef.current),
       mode: "undecided",
       verticalHandled: false,
     };
@@ -465,24 +303,22 @@ export default function PublicEditorialShowcase({
     const t = e.touches[0];
     if (!t) return;
 
-    const dx = t.clientX - g.startX; // > 0 saat jari menggeser ke kanan
-    const dy = g.startY - t.clientY; // > 0 saat jari menggeser ke atas
+    const dx = t.clientX - g.startX;
+    const dy = g.startY - t.clientY;
 
     if (g.mode === "undecided") {
       if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
         g.mode = "horizontal";
-        isDraggingRef.current = true;
-        tweenRef.current = null;
       } else if (Math.abs(dy) > 12) {
         g.mode = "vertical";
       }
     }
 
-    if (g.mode === "horizontal") {
-      // Geser ke kanan (dx > 0): kiri -> tengah & tengah -> kanan (targetFloat berkurang)
-      // Geser ke kiri (dx < 0): kanan -> tengah & tengah -> kiri (targetFloat bertambah)
-      targetFloatRef.current = g.startFloat - dx / 220;
-    } else if (g.mode === "vertical" && !g.verticalHandled && dy > 40) {
+    if (g.mode === "horizontal" && deckRef.current) {
+      deckRef.current.style.transition = "none";
+      const clampedDx = Math.max(-72, Math.min(72, dx * 0.35));
+      deckRef.current.style.transform = `translate3d(${clampedDx.toFixed(1)}px, 0, 0)`;
+    } else if (g.mode === "vertical" && !g.verticalHandled && dy > 36) {
       g.verticalHandled = true;
       goNext();
     }
@@ -491,7 +327,11 @@ export default function PublicEditorialShowcase({
   function handleTouchEnd(e: React.TouchEvent) {
     const g = touchGestureRef.current;
     touchGestureRef.current = null;
-    isDraggingRef.current = false;
+
+    if (deckRef.current) {
+      deckRef.current.style.transition = "transform 480ms cubic-bezier(0.65, 0, 0.35, 1)";
+      deckRef.current.style.transform = "translate3d(0px, 0, 0)";
+    }
 
     if (!preloaderDone || anyModalOpen || !g || total <= 1) return;
     const t = e.changedTouches[0];
@@ -499,19 +339,14 @@ export default function PublicEditorialShowcase({
 
     if (g.mode === "horizontal") {
       const dx = t.clientX - g.startX;
-      let stepDelta = 0;
-      if (dx > 36) stepDelta = -1; // swipe ke kanan: kiri masuk tengah, tengah geser ke kanan
-      else if (dx < -36) stepDelta = 1; // swipe ke kiri: kanan masuk tengah, tengah geser ke kiri
-      else stepDelta = Math.round(targetFloatRef.current) - g.startFloat;
-
-      targetFloatRef.current = g.startFloat + stepDelta;
-      animateToTarget(targetFloatRef.current);
+      if (dx > 34) goPrev();
+      else if (dx < -34) goNext();
       return;
     }
 
     if (!g.verticalHandled) {
       const dy = g.startY - t.clientY;
-      if (dy > 34) goNext();
+      if (dy > 32) goNext();
     }
   }
 
@@ -734,9 +569,10 @@ export default function PublicEditorialShowcase({
             </div>
           ) : (
             <div
+              ref={deckRef}
               onMouseMove={handleMouseMove}
               onMouseLeave={() => setHoveredCenter(false)}
-              className="group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[72vw] max-w-[290px] sm:w-full sm:max-w-[380px] md:max-w-[430px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,445px)] overflow-visible"
+              className="group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible"
             >
               {/* Barisan 6 Stiker Kucing Mengintip di belakang kartu tengah */}
               <div
@@ -763,19 +599,28 @@ export default function PublicEditorialShowcase({
                 const isReady = ed.max_stock > 0;
                 const isCenter = vIdx === activeVirtualIdx;
 
-                let slotRel = (((vIdx - activeVirtualIdx) % vTotal) + vTotal) % vTotal;
-                if (vTotal > 1 && slotRel > vTotal / 2) slotRel -= vTotal;
-                const isVisibleInDeck = Math.abs(slotRel) <= 1;
+                const rel = vTotal === 1 ? 0 : getCircularRel(vIdx, cursor, vTotal);
+                const prevRel =
+                  vTotal === 1 ? 0 : getCircularRel(vIdx, prevCursor, vTotal);
+                const slot = computeCoverflowSlot(rel);
+                const isVisibleInDeck = vTotal === 1 || Math.abs(rel) <= 1;
+                const isWrapping = vTotal > 1 && Math.abs(rel - prevRel) > 2.2;
 
                 return (
                   <div
                     key={`${ed.id}__v${vIdx}`}
-                    ref={(el) => {
-                      cardRefs.current[vIdx] = el;
-                    }}
                     aria-hidden={!isVisibleInDeck}
-                    style={{ willChange: "transform, opacity" }}
-                    className="absolute inset-0 will-change-transform overflow-visible"
+                    style={{
+                      transform: `perspective(1200px) translate3d(${slot.xPct.toFixed(2)}%, ${slot.yPx.toFixed(1)}px, 0) scale(${slot.scale.toFixed(3)}) rotateY(${slot.rotY.toFixed(1)}deg) rotateZ(${slot.rotZ.toFixed(2)}deg)`,
+                      opacity: slot.opacity,
+                      zIndex: slot.zIndex,
+                      pointerEvents: isVisibleInDeck ? "auto" : "none",
+                      transition: isWrapping
+                        ? "none"
+                        : "transform 650ms cubic-bezier(0.65, 0, 0.35, 1), opacity 650ms cubic-bezier(0.65, 0, 0.35, 1)",
+                      willChange: "transform, opacity",
+                    }}
+                    className="absolute inset-0 origin-center overflow-visible"
                   >
                     <Link
                       href={`/order/${ed.slug}`}
@@ -783,10 +628,7 @@ export default function PublicEditorialShowcase({
                       onClick={(e) => {
                         if (!isCenter && vTotal > 1) {
                           e.preventDefault();
-                          let delta =
-                            (((vIdx - Math.round(targetFloatRef.current)) % vTotal) + vTotal) %
-                            vTotal;
-                          if (delta > vTotal / 2) delta -= vTotal;
+                          const delta = getCircularRel(vIdx, cursor, vTotal);
                           if (delta !== 0) stepBy(delta);
                         }
                       }}
