@@ -90,11 +90,11 @@ export default function WaBotConnectionPanel() {
     };
   }, [applyResponse]);
 
-  // Auto-refresh setiap 12 detik saat QR tampil (atau 8 detik saat masih waiting)
+  // Auto-refresh setiap 60 detik saat QR tampil (atau 8 detik saat masih waiting)
   useEffect(() => {
     const status = data?.status;
     if (status !== "qr" && status !== "waiting") return;
-    const intervalMs = status === "qr" ? 12_000 : 8_000;
+    const intervalMs = status === "qr" ? 60_000 : 8_000;
     const timer = setInterval(() => {
       void fetchQrStatus(false);
     }, intervalMs);
@@ -209,7 +209,7 @@ export default function WaBotConnectionPanel() {
                 Refresh QR
               </button>
               <span className="text-[11px] font-semibold text-zinc-500">
-                Auto-refresh tiap 12 detik
+                Auto-refresh tiap 60 detik
               </span>
             </div>
           </div>
