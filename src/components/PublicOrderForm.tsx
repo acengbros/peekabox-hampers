@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Gift,
@@ -65,6 +65,23 @@ const QUICK_WISH_TEMPLATES: { label: string; buildText: (to: string, from: strin
   },
 ];
 
+const CONFETTI_PIECES = [
+  { left: "10%", cx: "-18px", cy: "140px", cr: "180deg", delay: "0ms", color: "#FF85A2" },
+  { left: "16%", cx: "16px", cy: "165px", cr: "-190deg", delay: "70ms", color: "#FFB3C7" },
+  { left: "22%", cx: "-24px", cy: "130px", cr: "220deg", delay: "40ms", color: "#F7CEAC" },
+  { left: "28%", cx: "20px", cy: "175px", cr: "-150deg", delay: "110ms", color: "#8E2949" },
+  { left: "34%", cx: "-14px", cy: "150px", cr: "240deg", delay: "20ms", color: "#FF85A2" },
+  { left: "40%", cx: "26px", cy: "160px", cr: "-210deg", delay: "90ms", color: "#FFD1E3" },
+  { left: "46%", cx: "-20px", cy: "170px", cr: "170deg", delay: "50ms", color: "#F7CEAC" },
+  { left: "52%", cx: "18px", cy: "145px", cr: "-230deg", delay: "130ms", color: "#FF759F" },
+  { left: "58%", cx: "-28px", cy: "165px", cr: "200deg", delay: "30ms", color: "#8E2949" },
+  { left: "64%", cx: "22px", cy: "135px", cr: "-170deg", delay: "80ms", color: "#FFB3C7" },
+  { left: "70%", cx: "-16px", cy: "170px", cr: "215deg", delay: "60ms", color: "#FF85A2" },
+  { left: "76%", cx: "24px", cy: "155px", cr: "-200deg", delay: "120ms", color: "#F7CEAC" },
+  { left: "82%", cx: "-22px", cy: "140px", cr: "190deg", delay: "15ms", color: "#FFD1E3" },
+  { left: "88%", cx: "14px", cy: "168px", cr: "-180deg", delay: "95ms", color: "#FF759F" },
+] as const;
+
 export default function PublicOrderForm({
   storeName,
   editions,
@@ -89,6 +106,13 @@ export default function PublicOrderForm({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiOptions, setAiOptions] = useState<string[]>([]);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  useEffect(() => {
+    if (!showConfetti) return;
+    const t = setTimeout(() => setShowConfetti(false), 1700);
+    return () => clearTimeout(t);
+  }, [showConfetti]);
 
   async function generateWishOptions() {
     setAiLoading(true);
@@ -193,6 +217,7 @@ export default function PublicOrderForm({
         whatsappUrl: data.whatsappUrl,
         hasProof: Boolean(paymentProofUrl),
       });
+      setShowConfetti(true);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Terjadi kesalahan.");
     } finally {
@@ -404,8 +429,35 @@ export default function PublicOrderForm({
 
           {/* Form Pemesanan Lengkap */}
           {submitted ? (
-            <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-[#FAD1DE]/80 p-6 sm:p-7 text-center space-y-4 shadow-soft-pink animate-peekaboox-modal">
-              <div className="w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center mx-auto shadow-xs">
+            <div className="relative overflow-hidden bg-white/90 backdrop-blur-md rounded-3xl border border-[#FAD1DE]/80 p-6 sm:p-7 text-center space-y-4 shadow-soft-pink animate-peekaboox-modal">
+              {showConfetti && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden z-20"
+                >
+                  {CONFETTI_PIECES.map((c, idx) => (
+                    <span
+                      key={idx}
+                      style={
+                        {
+                          left: c.left,
+                          top: "-6px",
+                          backgroundColor: c.color,
+                          animationDelay: c.delay,
+                          "--cx": c.cx,
+                          "--cy": c.cy,
+                          "--cr": c.cr,
+                        } as React.CSSProperties
+                      }
+                      className={`animate-peekaboox-confetti absolute ${
+                        idx % 2 === 0 ? "w-2.5 h-2.5 rounded-full" : "w-2 h-3 rounded-xs"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="animate-peekaboox-pop w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center mx-auto shadow-xs relative z-10">
                 <CheckCircle2 className="w-8 h-8 text-[#FF85A2]" />
               </div>
               <div>
@@ -677,7 +729,8 @@ export default function PublicOrderForm({
                                 setWishCardText(opt);
                                 setAiOpen(false);
                               }}
-                              className="w-full text-left p-2.5 rounded-xl bg-white border border-[#FAD1DE]/80 hover:border-[#FF85A2] text-xs text-[#141414] transition-all duration-200"
+                              style={{ animationDelay: `${idx * 75}ms` }}
+                              className="animate-peekaboox-stagger w-full text-left p-2.5 rounded-xl bg-white border border-[#FAD1DE]/80 hover:border-[#FF85A2] text-xs text-[#141414] transition-all duration-200"
                             >
                               <p>{opt}</p>
                               <span className="text-[10px] text-zinc-400">

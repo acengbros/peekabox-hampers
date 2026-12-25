@@ -94,13 +94,15 @@ export default function PublicEditorialShowcase({
   whatsappContactUrl,
   whatsappBulkUrl,
 }: Props) {
-  const [{ cursor, prevCursor }, setCursorState] = useState({
+  const [{ cursor, prevCursor, waveTick }, setCursorState] = useState({
     cursor: 0,
     prevCursor: 0,
+    waveTick: 0,
   });
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCenter, setHoveredCenter] = useState(false);
+  const [peekedCatIdx, setPeekedCatIdx] = useState<number | null>(null);
 
   // Cute Kawaii Gift-Box Preloader state (1x per session)
   const [introProgress, setIntroProgress] = useState(0);
@@ -110,6 +112,7 @@ export default function PublicEditorialShowcase({
   const cursorRef = useRef<HTMLDivElement>(null);
   const introClosedRef = useRef(false);
   const hideIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const catHeartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
 
@@ -148,7 +151,16 @@ export default function PublicEditorialShowcase({
   useEffect(() => {
     return () => {
       if (hideIntroTimerRef.current) clearTimeout(hideIntroTimerRef.current);
+      if (catHeartTimerRef.current) clearTimeout(catHeartTimerRef.current);
     };
+  }, []);
+
+  const triggerCatHeart = useCallback((idx: number) => {
+    setPeekedCatIdx(idx);
+    if (catHeartTimerRef.current) clearTimeout(catHeartTimerRef.current);
+    catHeartTimerRef.current = setTimeout(() => {
+      setPeekedCatIdx((curr) => (curr === idx ? null : curr));
+    }, 850);
   }, []);
 
   const closeIntro = useCallback(() => {
@@ -171,6 +183,7 @@ export default function PublicEditorialShowcase({
       setCursorState((s) => ({
         prevCursor: s.cursor,
         cursor: s.cursor + delta,
+        waveTick: s.waveTick + 1,
       }));
     },
     [total]
@@ -188,7 +201,11 @@ export default function PublicEditorialShowcase({
         if (delta > total / 2) delta -= total;
         if (delta < -total / 2) delta += total;
         if (delta === 0) return s;
-        return { prevCursor: s.cursor, cursor: s.cursor + delta };
+        return {
+          prevCursor: s.cursor,
+          cursor: s.cursor + delta,
+          waveTick: s.waveTick + 1,
+        };
       });
     },
     [total]
@@ -475,14 +492,14 @@ export default function PublicEditorialShowcase({
         <span>Lihat Detail</span>
       </div>
 
-      {/* Wrapper Konten Utama */}
-      <div
-        className={`pb-motion-reduce-safe relative z-10 h-full w-full flex flex-col justify-between transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-        }`}
-      >
+      {/* Wrapper Konten Utama dengan Staggered Entrance */}
+      <div className="relative z-10 h-full w-full flex flex-col justify-between">
         {/* 1. Navbar Melayang Kawaii-Minimal */}
-        <header className="shrink-0 z-30">
+        <header
+          className={`pb-motion-reduce-safe shrink-0 z-30 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] delay-[40ms] ${
+            preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"
+          }`}
+        >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-1 md:py-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <Link
               href="/"
@@ -540,7 +557,11 @@ export default function PublicEditorialShowcase({
         </header>
 
         {/* 2. Hero Header dengan Ribbon Slogan Senada Logo */}
-        <section className="shrink-0 text-center px-4 pt-1 md:pt-2 pb-0.5 flex flex-col items-center">
+        <section
+          className={`pb-motion-reduce-safe shrink-0 text-center px-4 pt-1 md:pt-2 pb-0.5 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] delay-[110ms] ${
+            preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+          }`}
+        >
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/95 border-2 border-[#FFC2D4] text-[#8E2949] font-display font-medium text-[11px] sm:text-xs shadow-[0_3px_10px_-4px_rgba(255,133,162,0.45)]">
             <Heart aria-hidden="true" className="w-3 h-3 fill-[#FF759F] text-[#FF759F]" />
             <span>{BRAND_SLOGAN}</span>
@@ -552,7 +573,11 @@ export default function PublicEditorialShowcase({
         </section>
 
         {/* 3. Centered Coverflow Carousel (Kiri Redup — Tengah Aktif — Kanan Redup) */}
-        <main className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-4 flex flex-col items-center justify-center relative overflow-visible">
+        <main
+          className={`pb-motion-reduce-safe flex-1 min-h-0 w-full max-w-6xl mx-auto px-4 flex flex-col items-center justify-center relative overflow-visible transition-all duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] delay-[170ms] ${
+            preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+          }`}
+        >
           {editions.length === 0 ? (
             <div className="w-full max-w-xl bg-white rounded-3xl border-[4px] border-white ring-2 ring-[#FFC2D4] p-10 text-center shadow-soft-pink">
               <Gift aria-hidden="true" className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
@@ -572,18 +597,44 @@ export default function PublicEditorialShowcase({
                 style={{ zIndex: 0 }}
                 className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3 sm:-mb-4 md:-mb-5 flex items-end justify-center gap-0.5 sm:gap-1.5 md:gap-2 px-1 overflow-visible transition-transform duration-300 ease-silky group-hover/deck:-translate-y-1"
               >
-                {STICKER_CONFIG.map((sticker, sIdx) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={sticker.src}
-                    src={sticker.src}
-                    alt=""
-                    loading="eager"
-                    className={`w-10 sm:w-13 md:w-16 lg:w-[70px] h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] ${sticker.className} ${
-                      sIdx % 2 === 0 ? "opacity-95" : "opacity-100"
-                    }`}
-                  />
-                ))}
+                {STICKER_CONFIG.map((sticker, sIdx) => {
+                  const waveClass =
+                    waveTick === 0
+                      ? ""
+                      : waveTick % 2 === 1
+                        ? "animate-peekaboox-cat-wave-a"
+                        : "animate-peekaboox-cat-wave-b";
+                  const isPeeked = peekedCatIdx === sIdx;
+                  return (
+                    <span
+                      key={sticker.src}
+                      onMouseEnter={() => triggerCatHeart(sIdx)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerCatHeart(sIdx);
+                      }}
+                      style={{
+                        animationDelay: waveTick > 0 ? `${sIdx * 45}ms` : undefined,
+                      }}
+                      className={`pointer-events-auto cursor-pointer relative inline-flex items-end justify-center ${waveClass}`}
+                    >
+                      {isPeeked && (
+                        <Heart className="animate-peekaboox-heart-pop pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 w-3.5 h-3.5 fill-[#FF759F] text-[#FF759F] drop-shadow-2xs" />
+                      )}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={sticker.src}
+                        alt=""
+                        loading="eager"
+                        className={`w-10 sm:w-13 md:w-16 lg:w-[70px] h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] transition-transform duration-200 ease-silky hover:-translate-y-1.5 hover:scale-110 ${
+                          isPeeked ? "-translate-y-2 scale-110" : ""
+                        } ${sticker.className} ${
+                          sIdx % 2 === 0 ? "opacity-95" : "opacity-100"
+                        }`}
+                      />
+                    </span>
+                  );
+                })}
               </div>
 
               {virtualSlots.map(({ ed, realIdx, vIdx }) => {
@@ -695,8 +746,14 @@ export default function PublicEditorialShowcase({
                             </p>
                           </div>
 
-                          <span className="inline-flex items-center justify-center px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
-                            {isCenter ? "Pesan" : "Lihat"}
+                          <span className="relative overflow-hidden inline-flex items-center justify-center px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
+                            {isCenter && (
+                              <span
+                                aria-hidden="true"
+                                className="animate-peekaboox-gloss pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                              />
+                            )}
+                            <span className="relative z-10">{isCenter ? "Pesan" : "Lihat"}</span>
                           </span>
                         </div>
                       </div>
@@ -709,7 +766,11 @@ export default function PublicEditorialShowcase({
         </main>
 
         {/* 4. Kontrol Carousel Kiri-Kanan & Jelly Pills Bawah */}
-        <footer className="shrink-0 mt-4 md:mt-5 px-4 sm:px-6 pb-4 sm:pb-5 pt-1 flex flex-col items-center gap-2.5 z-20">
+        <footer
+          className={`pb-motion-reduce-safe shrink-0 mt-4 md:mt-5 px-4 sm:px-6 pb-4 sm:pb-5 pt-1 flex flex-col items-center gap-2.5 z-20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] delay-[240ms] ${
+            preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+          }`}
+        >
           {total > 1 && (
             <div className="flex items-center gap-2.5">
               <button
@@ -844,7 +905,10 @@ export default function PublicEditorialShowcase({
             </div>
 
             <div className="space-y-3 text-xs sm:text-sm">
-              <div className="p-4 rounded-2xl bg-white border border-[#FFD6E5] flex gap-3.5 shadow-2xs">
+              <div
+                style={{ animationDelay: "60ms" }}
+                className="animate-peekaboox-stagger p-4 rounded-2xl bg-white border border-[#FFD6E5] flex gap-3.5 shadow-2xs"
+              >
                 <span className="w-7 h-7 rounded-full bg-[#FFE2EC] text-[#8E2949] font-display font-bold text-xs flex items-center justify-center shrink-0">
                   1
                 </span>
@@ -856,7 +920,10 @@ export default function PublicEditorialShowcase({
                   </p>
                 </div>
               </div>
-              <div className="p-4 rounded-2xl bg-white border border-[#FFD6E5] flex gap-3.5 shadow-2xs">
+              <div
+                style={{ animationDelay: "120ms" }}
+                className="animate-peekaboox-stagger p-4 rounded-2xl bg-white border border-[#FFD6E5] flex gap-3.5 shadow-2xs"
+              >
                 <span className="w-7 h-7 rounded-full bg-[#FFE2EC] text-[#8E2949] font-display font-bold text-xs flex items-center justify-center shrink-0">
                   2
                 </span>
@@ -868,7 +935,10 @@ export default function PublicEditorialShowcase({
                   </p>
                 </div>
               </div>
-              <div className="p-4 rounded-2xl bg-white border border-[#FFD6E5] flex gap-3.5 shadow-2xs">
+              <div
+                style={{ animationDelay: "180ms" }}
+                className="animate-peekaboox-stagger p-4 rounded-2xl bg-white border border-[#FFD6E5] flex gap-3.5 shadow-2xs"
+              >
                 <span className="w-7 h-7 rounded-full bg-[#FFE2EC] text-[#8E2949] font-display font-bold text-xs flex items-center justify-center shrink-0">
                   3
                 </span>
@@ -938,7 +1008,8 @@ export default function PublicEditorialShowcase({
                   <Link
                     key={ed.id}
                     href={`/order/${ed.slug}`}
-                    className="group bg-white rounded-3xl border-[3px] border-white ring-2 ring-[#FFD1E3] hover:ring-[#FF85A2] overflow-hidden flex flex-col justify-between transition-all duration-300 ease-silky shadow-soft-pink hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2]"
+                    style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}
+                    className="animate-peekaboox-stagger group bg-white rounded-3xl border-[3px] border-white ring-2 ring-[#FFD1E3] hover:ring-[#FF85A2] overflow-hidden flex flex-col justify-between transition-all duration-300 ease-silky shadow-soft-pink hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2]"
                   >
                     <div className="relative aspect-[4/3] bg-[#FFF4EB] border-b border-[#FFE0EB] overflow-hidden">
                       {ed.image_url ? (

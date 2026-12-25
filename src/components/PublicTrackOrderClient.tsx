@@ -213,19 +213,31 @@ export default function PublicTrackOrderClient({
                       const isLast = idx === TIMELINE_STEPS.length - 1;
                       const Icon = step.icon;
                       return (
-                        <div key={step.key} className="flex items-stretch gap-3">
+                        <div
+                          key={step.key}
+                          style={{ animationDelay: `${idx * 70}ms` }}
+                          className="animate-peekaboox-stagger flex items-stretch gap-3"
+                        >
                           {/* Vertical connector & round icon */}
                           <div className="flex flex-col items-center shrink-0">
-                            <div
-                              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ease-silky ${
-                                isCurrent
-                                  ? "bg-[#FF85A2] text-[#141414] ring-4 ring-[#FF85A2]/25 shadow-[0_0_18px_rgba(255,133,162,0.55)]"
-                                  : done
-                                    ? "bg-[#FFEBF0] text-[#18181B] border border-[#FF85A2]/50"
-                                    : "bg-white/80 text-zinc-400 border border-[#FAD1DE]/60"
-                              }`}
-                            >
-                              <Icon className="w-4 h-4" />
+                            <div className="relative flex items-center justify-center">
+                              {isCurrent && (
+                                <span
+                                  aria-hidden="true"
+                                  className="animate-peekaboox-pulse-ring pointer-events-none absolute inset-0 rounded-full bg-[#FF85A2]/55"
+                                />
+                              )}
+                              <div
+                                className={`relative z-10 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ease-silky ${
+                                  isCurrent
+                                    ? "bg-[#FF85A2] text-[#141414] ring-4 ring-[#FF85A2]/25 shadow-[0_0_18px_rgba(255,133,162,0.55)]"
+                                    : done
+                                      ? "bg-[#FFEBF0] text-[#18181B] border border-[#FF85A2]/50"
+                                      : "bg-white/80 text-zinc-400 border border-[#FAD1DE]/60"
+                                }`}
+                              >
+                                <Icon className="w-4 h-4" />
+                              </div>
                             </div>
                             {!isLast && (
                               <div

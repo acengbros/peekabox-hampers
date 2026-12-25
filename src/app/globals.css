@@ -228,6 +228,131 @@ body {
   animation: peekaboox-float 3.2s ease-in-out infinite;
 }
 
+@keyframes peekaboox-cat-wave-a {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  42% {
+    transform: translateY(-9px) scale(1.06);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes peekaboox-cat-wave-b {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  42% {
+    transform: translateY(-9px) scale(1.06);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-peekaboox-cat-wave-a {
+  animation: peekaboox-cat-wave-a 460ms var(--ease-silky) both;
+}
+
+.animate-peekaboox-cat-wave-b {
+  animation: peekaboox-cat-wave-b 460ms var(--ease-silky) both;
+}
+
+@keyframes peekaboox-gloss {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.55;
+  }
+  38% {
+    transform: translateX(280%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(280%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.animate-peekaboox-gloss {
+  animation: peekaboox-gloss 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes peekaboox-heart-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.85);
+  }
+}
+
+.animate-peekaboox-heart-pop {
+  animation: peekaboox-heart-pop 850ms var(--ease-silky) forwards;
+}
+
+@keyframes peekaboox-stagger {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-peekaboox-stagger {
+  animation: peekaboox-stagger 340ms var(--ease-silky) both;
+}
+
+@keyframes peekaboox-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  75% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.animate-peekaboox-pulse-ring {
+  animation: peekaboox-pulse-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes peekaboox-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cx, 24px), var(--cy, 150px), 0) rotate(var(--cr, 200deg)) scale(1);
+  }
+}
+
+.animate-peekaboox-confetti {
+  animation: peekaboox-confetti-fall 1.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .group:hover .animate-peekaboox-spin,
 .group:focus-visible .animate-peekaboox-spin {
   animation-play-state: paused;
@@ -240,7 +365,14 @@ body {
   .animate-peekaboox-indeterminate,
   .animate-peekaboox-spin,
   .animate-peekaboox-pop,
-  .animate-peekaboox-float {
+  .animate-peekaboox-float,
+  .animate-peekaboox-cat-wave-a,
+  .animate-peekaboox-cat-wave-b,
+  .animate-peekaboox-gloss,
+  .animate-peekaboox-heart-pop,
+  .animate-peekaboox-stagger,
+  .animate-peekaboox-pulse-ring,
+  .animate-peekaboox-confetti {
     animation: none !important;
   }
 
