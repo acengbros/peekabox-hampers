@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Gift,
@@ -61,43 +61,25 @@ const STICKER_CONFIG = [
 
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
 
-function computeCoverflowSlot(rel: number, total: number) {
+function computeCoverflowSlot(rel: number) {
   const absRel = Math.abs(rel);
   const sign = rel === 0 ? 0 : rel > 0 ? 1 : -1;
 
-  // Untuk 2 produk, jaga posisi samping tetap simetris agar tidak melompat saat wrap ±1
-  let xPct = 0;
-  if (total === 2) {
-    xPct = (1 - Math.cos(rel * Math.PI)) * 37;
-  } else if (absRel <= 1) {
-    xPct = rel * 74;
-  } else {
-    xPct = sign * (74 + (absRel - 1) * 50);
-  }
+  // Jarak horizontal cukup lega agar kartu kiri-tengah-kanan terlihat jelas seperti carousel nyata
+  const xPct =
+    absRel <= 1 ? rel * 88 : sign * (88 + (absRel - 1) * 58);
 
   // Kartu kiri-kanan mengecil dan sedikit turun agar posisi tengah menonjol
-  const scale = Math.max(0.64, 1 - Math.min(absRel, 2.2) * 0.17);
-  const yPx = Math.min(absRel, 2) * 10;
-  const rotZ = Math.max(-5.5, Math.min(5.5, rel * 3.2));
-  const rotY = Math.max(-14, Math.min(14, -rel * 10));
+  const scale = Math.max(0.6, 1 - Math.min(absRel, 2.2) * 0.2);
+  const yPx = Math.min(absRel, 2) * 12;
+  const rotZ = Math.max(-5, Math.min(5, rel * 3));
+  const rotY = Math.max(-16, Math.min(16, -rel * 12));
 
-  // Opacity: tengah 1.0, kiri/kanan 0.58, lapisan jauh memudar 0 sebelum wrap-around
-  let opacity = 1;
-  if (absRel <= 1) {
-    opacity = 1 - absRel * 0.42;
-  } else {
-    opacity = Math.max(0, 0.58 - (absRel - 1) * 0.36);
-  }
-
-  // Pastikan kartu paling belakang memudar penuh menjadi 0 tepat sebelum titik wrap-around (total >= 3)
-  if (total >= 3) {
-    const half = total / 2;
-    const fadeStart = Math.max(1.05, half - 0.38);
-    if (absRel > fadeStart) {
-      const fadeT = Math.min(1, (absRel - fadeStart) / Math.max(0.08, half - fadeStart));
-      opacity *= 1 - fadeT;
-    }
-  }
+  // Opacity: tengah 1.0, kiri/kanan 0.56, lapisan ±2 memudar mulus ke 0 sebelum wrap-around
+  const opacity =
+    absRel <= 1
+      ? 1 - absRel * 0.44
+      : Math.max(0, 0.56 - (absRel - 1) * 0.56);
 
   const zIndex = Math.max(1, Math.round(40 - absRel * 15));
 
@@ -110,7 +92,7 @@ export default function PublicEditorialShowcase({
   whatsappContactUrl,
   whatsappBulkUrl,
 }: Props) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeVirtualIdx, setActiveVirtualIdx] = useState(0);
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCenter, setHoveredCenter] = useState(false);
@@ -138,10 +120,10 @@ export default function PublicEditorialShowcase({
     to: number;
     m0: number;
     usePureCubicInOut: boolean;
-    startTime: number;
+    startTime: number | null;
     durationSec: number;
   } | null>(null);
-  const activeIndexRef = useRef(0);
+  const activeVirtualRef = useRef(0);
   const isDraggingRef = useRef(false);
   const wheelAccumRef = useRef(0);
   const wheelLastAtRef = useRef(0);
@@ -155,6 +137,26 @@ export default function PublicEditorialShowcase({
   } | null>(null);
 
   const total = editions.length;
+
+  // Virtual ring memastikan jumlah kartu >= 6 saat total >= 2 agar sisi kiri & kanan selalu terisi & mengalir mulus tanpa melompat
+  const virtualSlots = useMemo(() => {
+    if (total === 0) return [];
+    if (total === 1) {
+      return [{ ed: editions[0], realIdx: 0, vIdx: 0 }];
+    }
+    const repeats = total === 2 ? 3 : total <= 4 ? 2 : 1;
+    const list: { ed: PublicEditionCard; realIdx: number; vIdx: number }[] = [];
+    let vIdx = 0;
+    for (let r = 0; r < repeats; r++) {
+      for (let i = 0; i < total; i++) {
+        list.push({ ed: editions[i], realIdx: i, vIdx: vIdx++ });
+      }
+    }
+    return list;
+  }, [editions, total]);
+
+  const vTotal = virtualSlots.length;
+  const activeIndex = total > 0 ? activeVirtualIdx % total : 0;
 
   useEffect(() => {
     return () => {
@@ -178,9 +180,9 @@ export default function PublicEditorialShowcase({
 
   const applyCoverflowTransforms = useCallback(
     (c: number) => {
-      if (total === 0) return;
+      if (vTotal === 0) return;
 
-      if (total === 1) {
+      if (vTotal === 1) {
         const el = cardRefs.current[0];
         if (el) {
           el.style.transform =
@@ -192,41 +194,44 @@ export default function PublicEditorialShowcase({
         return;
       }
 
-      for (let idx = 0; idx < total; idx++) {
+      for (let idx = 0; idx < vTotal; idx++) {
         const el = cardRefs.current[idx];
         if (!el) continue;
 
-        let rel = (((idx - c) % total) + total) % total;
-        if (total === 2) {
-          // Untuk 2 produk: jaga selisih tetap dalam [-1, 1] saat bergerak
-          if (rel > 1) rel -= 2;
-        } else if (rel > total / 2) {
-          rel -= total;
+        let rel = (((idx - c) % vTotal) + vTotal) % vTotal;
+        if (rel > vTotal / 2) {
+          rel -= vTotal;
         }
 
-        const slot = computeCoverflowSlot(rel, total);
+        const slot = computeCoverflowSlot(rel);
         el.style.transform = `perspective(1200px) translate3d(${slot.xPct.toFixed(3)}%, ${slot.yPx.toFixed(2)}px, 0) scale(${slot.scale.toFixed(4)}) rotateY(${slot.rotY.toFixed(2)}deg) rotateZ(${slot.rotZ.toFixed(3)}deg)`;
         el.style.opacity = slot.opacity.toFixed(3);
         el.style.zIndex = String(slot.zIndex);
         el.style.pointerEvents = slot.opacity > 0.12 ? "auto" : "none";
       }
     },
-    [total]
+    [vTotal]
   );
+
+  // Terapkan posisi awal sebelum paint pertama agar tidak ada flash maupun bentrok style React
+  useLayoutEffect(() => {
+    cardRefs.current.length = vTotal;
+    applyCoverflowTransforms(currentFloatRef.current);
+  }, [applyCoverflowTransforms, vTotal]);
 
   // Continuous 60-120fps Ease-In-Out tween + touch-drag loop
   useEffect(() => {
-    if (total === 0) return;
+    if (vTotal === 0) return;
 
     const reduceMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastTime: number | null = null;
 
     const tick = (now: number) => {
-      const dt = Math.min(48, Math.max(4, now - lastTime));
+      const dt = lastTime === null ? 16 : Math.min(48, Math.max(4, now - lastTime));
       const dtSec = dt / 1000;
       lastTime = now;
 
@@ -241,6 +246,7 @@ export default function PublicEditorialShowcase({
         currentFloatRef.current = next;
       } else if (tweenRef.current) {
         const tw = tweenRef.current;
+        if (tw.startTime === null) tw.startTime = now;
         const t = Math.min(1, Math.max(0, (now - tw.startTime) / (tw.durationSec * 1000)));
 
         if (tw.usePureCubicInOut) {
@@ -281,18 +287,18 @@ export default function PublicEditorialShowcase({
     applyCoverflowTransforms(currentFloatRef.current);
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [applyCoverflowTransforms, total]);
+  }, [applyCoverflowTransforms, vTotal]);
 
   const syncActiveFromTarget = useCallback(
     (nextTarget: number) => {
-      if (total === 0) return;
-      const nextActive = ((Math.round(nextTarget) % total) + total) % total;
-      if (nextActive !== activeIndexRef.current) {
-        activeIndexRef.current = nextActive;
-        setActiveIndex(nextActive);
+      if (vTotal === 0) return;
+      const nextVirtual = ((Math.round(nextTarget) % vTotal) + vTotal) % vTotal;
+      if (nextVirtual !== activeVirtualRef.current) {
+        activeVirtualRef.current = nextVirtual;
+        setActiveVirtualIdx(nextVirtual);
       }
     },
-    [total]
+    [vTotal]
   );
 
   const animateToTarget = useCallback(
@@ -310,10 +316,11 @@ export default function PublicEditorialShowcase({
       }
 
       const dist = Math.abs(diff);
-      const durationSec = Math.min(0.78, Math.max(0.62, 0.62 + (dist - 1) * 0.08));
+      const durationSec = Math.min(0.84, Math.max(0.65, 0.65 + (dist - 1) * 0.08));
       const v0 = velocityRef.current;
-      const sameDir = v0 !== 0 && Math.sign(v0) === Math.sign(diff);
-      const usePureCubicInOut = !sameDir || Math.abs(v0) < 0.15;
+      const sameDir =
+        tweenRef.current !== null && v0 !== 0 && Math.sign(v0) === Math.sign(diff);
+      const usePureCubicInOut = !sameDir || Math.abs(v0) < 0.25;
 
       const rawM0 = sameDir ? v0 * durationSec : 0;
       const maxM0 = dist * 1.35;
@@ -324,7 +331,7 @@ export default function PublicEditorialShowcase({
         to: nextTarget,
         m0,
         usePureCubicInOut,
-        startTime: performance.now(),
+        startTime: null,
         durationSec,
       };
     },
@@ -751,39 +758,36 @@ export default function PublicEditorialShowcase({
                 ))}
               </div>
 
-              {editions.map((ed, idx) => {
-                const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
+              {virtualSlots.map(({ ed, realIdx, vIdx }) => {
+                const theme = FRAME_THEMES[realIdx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
-                const isCenter = idx === activeIndex;
+                const isCenter = vIdx === activeVirtualIdx;
 
-                let initRel = idx;
-                if (total === 2) {
-                  if (initRel > 1) initRel -= 2;
-                } else if (initRel > total / 2) {
-                  initRel -= total;
-                }
-                const initialSlot = computeCoverflowSlot(initRel, total);
+                let slotRel = (((vIdx - activeVirtualIdx) % vTotal) + vTotal) % vTotal;
+                if (vTotal > 1 && slotRel > vTotal / 2) slotRel -= vTotal;
+                const isVisibleInDeck = Math.abs(slotRel) <= 1;
 
                 return (
                   <div
-                    key={ed.id}
+                    key={`${ed.id}__v${vIdx}`}
                     ref={(el) => {
-                      cardRefs.current[idx] = el;
+                      cardRefs.current[vIdx] = el;
                     }}
-                    style={{
-                      transform: `perspective(1200px) translate3d(${initialSlot.xPct}%, ${initialSlot.yPx}px, 0) scale(${initialSlot.scale}) rotateY(${initialSlot.rotY}deg) rotateZ(${initialSlot.rotZ}deg)`,
-                      opacity: initialSlot.opacity,
-                      zIndex: initialSlot.zIndex,
-                      pointerEvents: initialSlot.opacity > 0.12 ? "auto" : "none",
-                    }}
+                    aria-hidden={!isVisibleInDeck}
+                    style={{ willChange: "transform, opacity" }}
                     className="absolute inset-0 will-change-transform overflow-visible"
                   >
                     <Link
                       href={`/order/${ed.slug}`}
+                      tabIndex={isCenter ? 0 : -1}
                       onClick={(e) => {
-                        if (!isCenter) {
+                        if (!isCenter && vTotal > 1) {
                           e.preventDefault();
-                          jumpToIndex(idx);
+                          let delta =
+                            (((vIdx - Math.round(targetFloatRef.current)) % vTotal) + vTotal) %
+                            vTotal;
+                          if (delta > vTotal / 2) delta -= vTotal;
+                          if (delta !== 0) stepBy(delta);
                         }
                       }}
                       onMouseEnter={() => setHoveredCenter(isCenter)}
@@ -841,7 +845,7 @@ export default function PublicEditorialShowcase({
                           {/* Counter Pill Lembut */}
                           <div className="absolute bottom-2.5 left-2.5 sm:left-3">
                             <span className="px-2.5 py-0.5 rounded-full bg-white/92 border border-[#FFD1E3] text-[10.5px] font-bold tabular-nums text-[#8E2949] shadow-2xs">
-                              {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                              {String(realIdx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                             </span>
                           </div>
                         </div>
