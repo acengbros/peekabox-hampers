@@ -90,17 +90,6 @@ export default function WaBotConnectionPanel() {
     };
   }, [applyResponse]);
 
-  // Auto-refresh setiap 60 detik saat QR tampil (atau 8 detik saat masih waiting)
-  useEffect(() => {
-    const status = data?.status;
-    if (status !== "qr" && status !== "waiting") return;
-    const intervalMs = status === "qr" ? 60_000 : 8_000;
-    const timer = setInterval(() => {
-      void fetchQrStatus(false);
-    }, intervalMs);
-    return () => clearInterval(timer);
-  }, [data?.status, fetchQrStatus]);
-
   return (
     <div className="bg-white rounded-3xl border border-[#FAD1DE] shadow-sm overflow-hidden">
       <div className="px-5 py-4 bg-[#141414] text-white flex flex-wrap items-center justify-between gap-3">
@@ -209,7 +198,7 @@ export default function WaBotConnectionPanel() {
                 Refresh QR
               </button>
               <span className="text-[11px] font-semibold text-zinc-500">
-                Auto-refresh tiap 60 detik
+                Refresh manual bila QR kedaluwarsa
               </span>
             </div>
           </div>
@@ -220,9 +209,18 @@ export default function WaBotConnectionPanel() {
               Menunggu QR code dari bot...
             </p>
             <p className="text-xs text-zinc-500">
-              QR sedang disiapkan oleh server bot dan halaman akan memeriksa ulang
-              otomatis setiap beberapa detik.
+              QR sedang disiapkan oleh server bot. Klik Cek Status di atas untuk
+              memuat ulang.
             </p>
+            <button
+              type="button"
+              onClick={() => void fetchQrStatus(true)}
+              disabled={refreshing}
+              className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#141414] hover:bg-zinc-800 text-[#FFB6C1] text-xs font-bold transition disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              Cek Status
+            </button>
           </div>
         )}
       </div>
