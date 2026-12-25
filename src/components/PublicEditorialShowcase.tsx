@@ -7,8 +7,8 @@ import {
   Heart,
   Play,
   Sparkles,
-  ChevronUp,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   X,
   Volume2,
   VolumeX,
@@ -61,18 +61,46 @@ const STICKER_CONFIG = [
 
 const INTRO_SESSION_KEY = "peekaboox_intro_seen";
 
-function getRestingSlot(depth: number) {
-  const d = Math.max(0, Math.min(depth, 3));
-  return {
-    xPct: Math.sin(d * 2.1) * 1.4, // ±1.4% horizontal natural stack offset
-    yPx: d * 14,
-    scale: 1 - d * 0.045,
-    tiltDeg: Math.sin(d * 2.1) * 2.1,
-    opacity:
-      depth <= 2.4
-        ? 1 - Math.min(depth, 2.4) * 0.08
-        : Math.max(0, 1 - (depth - 2.4) * 1.3) * 0.81,
-  };
+function computeCoverflowSlot(rel: number, total: number) {
+  const absRel = Math.abs(rel);
+  const sign = rel === 0 ? 0 : rel > 0 ? 1 : -1;
+
+  // Untuk 2 produk, jaga posisi samping tetap simetris agar tidak melompat saat wrap ±1
+  let xPct = 0;
+  if (total === 2) {
+    xPct = (1 - Math.cos(rel * Math.PI)) * 37;
+  } else if (absRel <= 1) {
+    xPct = rel * 74;
+  } else {
+    xPct = sign * (74 + (absRel - 1) * 50);
+  }
+
+  // Kartu kiri-kanan mengecil dan sedikit turun agar posisi tengah menonjol
+  const scale = Math.max(0.64, 1 - Math.min(absRel, 2.2) * 0.17);
+  const yPx = Math.min(absRel, 2) * 10;
+  const rotDeg = Math.max(-5.5, Math.min(5.5, rel * 3.4));
+
+  // Opacity: tengah 1.0, kiri/kanan 0.58, lapisan jauh memudar 0 sebelum wrap-around
+  let opacity = 1;
+  if (absRel <= 1) {
+    opacity = 1 - absRel * 0.42;
+  } else {
+    opacity = Math.max(0, 0.58 - (absRel - 1) * 0.36);
+  }
+
+  // Pastikan kartu paling belakang memudar penuh menjadi 0 tepat sebelum titik wrap-around (total >= 3)
+  if (total >= 3) {
+    const half = total / 2;
+    const fadeStart = Math.max(1.05, half - 0.38);
+    if (absRel > fadeStart) {
+      const fadeT = Math.min(1, (absRel - fadeStart) / Math.max(0.08, half - fadeStart));
+      opacity *= 1 - fadeT;
+    }
+  }
+
+  const zIndex = Math.max(1, Math.round(40 - absRel * 15));
+
+  return { xPct, yPx, scale, rotDeg, opacity, zIndex };
 }
 
 export default function PublicEditorialShowcase({
@@ -84,7 +112,7 @@ export default function PublicEditorialShowcase({
   const [activeIndex, setActiveIndex] = useState(0);
   const [caraOrderOpen, setCaraOrderOpen] = useState(false);
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
-  const [hoveredCard, setHoveredCard] = useState(false);
+  const [hoveredCenter, setHoveredCenter] = useState(false);
 
   // Hybrid Video Trailer Preloader state (1x per session)
   const [videoProgress, setVideoProgress] = useState(0);
@@ -99,16 +127,22 @@ export default function PublicEditorialShowcase({
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
 
-  // Continuous 60fps card-deck physics refs (ala John Choc HomeShowcase, zero per-frame React re-render)
+  // Continuous 60fps Coverflow Carousel Refs
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const targetFloatRef = useRef(0);
   const currentFloatRef = useRef(0);
   const activeIndexRef = useRef(0);
-  const arcDirRef = useRef<1 | -1>(1);
+  const isDraggingRef = useRef(false);
   const wheelAccumRef = useRef(0);
   const wheelLastAtRef = useRef(0);
   const wheelCooldownUntilRef = useRef(0);
-  const touchStartPos = useRef<{ x: number; y: number; handled: boolean } | null>(null);
+  const touchGestureRef = useRef<{
+    startX: number;
+    startY: number;
+    startFloat: number;
+    mode: "undecided" | "horizontal" | "vertical";
+    verticalHandled: boolean;
+  } | null>(null);
 
   const total = editions.length;
 
@@ -132,7 +166,7 @@ export default function PublicEditorialShowcase({
     }, 520);
   }, []);
 
-  const applyDeckTransforms = useCallback(
+  const applyCoverflowTransforms = useCallback(
     (c: number) => {
       if (total === 0) return;
 
@@ -141,63 +175,35 @@ export default function PublicEditorialShowcase({
         if (el) {
           el.style.transform = "translate3d(0%, 0px, 0) scale(1) rotate(0deg)";
           el.style.opacity = "1";
-          el.style.zIndex = "10";
+          el.style.zIndex = "40";
           el.style.pointerEvents = "auto";
         }
         return;
       }
 
-      const backDepth = Math.min(total - 1, 3);
-      const backSlot = getRestingSlot(backDepth);
-      const swingSign = arcDirRef.current;
-
       for (let idx = 0; idx < total; idx++) {
         const el = cardRefs.current[idx];
         if (!el) continue;
 
-        // Wrapped offset dalam rentang (-1, total - 1]
         let rel = (((idx - c) % total) + total) % total;
-        if (rel > total - 1) rel -= total;
-
-        let xPct = 0;
-        let yPx = 0;
-        let scale = 1;
-        let rotDeg = 0;
-        let opacity = 1;
-        let zIndex = 1;
-
-        if (rel >= 0) {
-          const slot = getRestingSlot(rel);
-          xPct = slot.xPct;
-          yPx = slot.yPx;
-          scale = slot.scale;
-          rotDeg = slot.tiltDeg;
-          opacity = slot.opacity;
-          zIndex = Math.round((total - rel) * 10);
-        } else {
-          // Kartu meluncur melengkung mulus (1 kurva parabola kontinu tanpa berhenti di tengah)
-          const u = -rel; // 0 (depan) -> 1 (belakang tumpukan)
-          const arc = Math.sin(u * Math.PI); // 0 -> 1 -> 0
-          const blend = 0.5 - 0.5 * Math.cos(u * Math.PI); // smooth S-curve 0 -> 1
-
-          xPct = blend * backSlot.xPct + swingSign * arc * 44;
-          yPx = blend * backSlot.yPx - arc * 10;
-          scale = 1 - blend * (1 - backSlot.scale) - arc * 0.04;
-          rotDeg = blend * backSlot.tiltDeg + swingSign * arc * 6.5;
-          opacity = 1 - blend * (1 - backSlot.opacity);
-          zIndex = u < 0.5 ? total * 10 + 20 : 1;
+        if (total === 2) {
+          // Untuk 2 produk: jaga selisih tetap dalam [-1, 1] saat bergerak
+          if (rel > 1) rel -= 2;
+        } else if (rel > total / 2) {
+          rel -= total;
         }
 
-        el.style.transform = `translate3d(${xPct.toFixed(3)}%, ${yPx.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotDeg.toFixed(3)}deg)`;
-        el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = String(zIndex);
-        el.style.pointerEvents = Math.abs(rel) < 0.35 ? "auto" : "none";
+        const slot = computeCoverflowSlot(rel, total);
+        el.style.transform = `translate3d(${slot.xPct.toFixed(3)}%, ${slot.yPx.toFixed(2)}px, 0) scale(${slot.scale.toFixed(4)}) rotate(${slot.rotDeg.toFixed(3)}deg)`;
+        el.style.opacity = slot.opacity.toFixed(3);
+        el.style.zIndex = String(slot.zIndex);
+        el.style.pointerEvents = slot.opacity > 0.12 ? "auto" : "none";
       }
     },
     [total]
   );
 
-  // Continuous 60-120fps requestAnimationFrame loop untuk efek "swipe swipe swipe swoosh"
+  // Continuous 60-120fps requestAnimationFrame loop
   useEffect(() => {
     if (total === 0) return;
 
@@ -215,37 +221,42 @@ export default function PublicEditorialShowcase({
       const target = targetFloatRef.current;
       const diff = target - currentFloatRef.current;
 
-      if (reduceMotion || Math.abs(diff) < 0.0012) {
+      if (reduceMotion || Math.abs(diff) < 0.001) {
         currentFloatRef.current = target;
       } else {
-        // Frame-rate independent exponential smoothing
-        const alpha = 1 - Math.pow(1 - 0.16, dt / 16.667);
+        const responsiveness = isDraggingRef.current ? 0.36 : 0.16;
+        const alpha = 1 - Math.pow(1 - responsiveness, dt / 16.667);
         currentFloatRef.current += diff * alpha;
       }
 
-      applyDeckTransforms(currentFloatRef.current);
+      applyCoverflowTransforms(currentFloatRef.current);
       rafId = requestAnimationFrame(tick);
     };
 
-    applyDeckTransforms(currentFloatRef.current);
+    applyCoverflowTransforms(currentFloatRef.current);
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [applyDeckTransforms, total]);
+  }, [applyCoverflowTransforms, total]);
 
-  const stepBy = useCallback(
-    (delta: number) => {
-      if (total <= 1) return;
-      if (Math.abs(targetFloatRef.current - currentFloatRef.current) < 0.08) {
-        arcDirRef.current = delta > 0 ? 1 : -1;
-      }
-      targetFloatRef.current += delta;
-      const nextActive = ((Math.round(targetFloatRef.current) % total) + total) % total;
+  const syncActiveFromTarget = useCallback(
+    (nextTarget: number) => {
+      if (total === 0) return;
+      const nextActive = ((Math.round(nextTarget) % total) + total) % total;
       if (nextActive !== activeIndexRef.current) {
         activeIndexRef.current = nextActive;
         setActiveIndex(nextActive);
       }
     },
     [total]
+  );
+
+  const stepBy = useCallback(
+    (delta: number) => {
+      if (total <= 1) return;
+      targetFloatRef.current = Math.round(targetFloatRef.current) + delta;
+      syncActiveFromTarget(targetFloatRef.current);
+    },
+    [syncActiveFromTarget, total]
   );
 
   const goNext = useCallback(() => stepBy(1), [stepBy]);
@@ -279,7 +290,7 @@ export default function PublicEditorialShowcase({
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  // Custom smooth floating pill cursor (Desktop)
+  // Custom smooth floating pill cursor (Desktop hover kartu tengah)
   useEffect(() => {
     let rafId = 0;
     const animate = () => {
@@ -306,10 +317,10 @@ export default function PublicEditorialShowcase({
         }
         return;
       }
-      if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ArrowRight") {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         goNext();
-      } else if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "ArrowLeft") {
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") {
         e.preventDefault();
         goPrev();
       }
@@ -321,27 +332,29 @@ export default function PublicEditorialShowcase({
   function handleWheel(e: React.WheelEvent) {
     if (!preloaderDone || anyModalOpen || total <= 1) return;
 
+    const primaryDelta =
+      Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+
     const now = Date.now();
     const gap = now - wheelLastAtRef.current;
     wheelLastAtRef.current = now;
 
     if (
       gap > 140 ||
-      (wheelAccumRef.current !== 0 && Math.sign(e.deltaY) !== Math.sign(wheelAccumRef.current))
+      (wheelAccumRef.current !== 0 && Math.sign(primaryDelta) !== Math.sign(wheelAccumRef.current))
     ) {
       wheelAccumRef.current = 0;
     }
 
-    // Abaikan sisa inersia trackpad yang melambat setelah step baru saja dipicu
-    if (now < wheelCooldownUntilRef.current && Math.abs(e.deltaY) < 52) return;
-    if (now < wheelCooldownUntilRef.current - 130) return;
+    if (now < wheelCooldownUntilRef.current && Math.abs(primaryDelta) < 48) return;
+    if (now < wheelCooldownUntilRef.current - 120) return;
 
-    wheelAccumRef.current += e.deltaY;
-    if (Math.abs(wheelAccumRef.current) < 28) return;
+    wheelAccumRef.current += primaryDelta;
+    if (Math.abs(wheelAccumRef.current) < 26) return;
 
     const dir = wheelAccumRef.current > 0 ? 1 : -1;
     wheelAccumRef.current = 0;
-    wheelCooldownUntilRef.current = now + 280;
+    wheelCooldownUntilRef.current = now + 260;
 
     if (dir > 0) goNext();
     else goPrev();
@@ -349,52 +362,69 @@ export default function PublicEditorialShowcase({
 
   function handleTouchStart(e: React.TouchEvent) {
     const t = e.touches[0];
-    touchStartPos.current = t ? { x: t.clientX, y: t.clientY, handled: false } : null;
+    if (!t) return;
+    touchGestureRef.current = {
+      startX: t.clientX,
+      startY: t.clientY,
+      startFloat: Math.round(targetFloatRef.current),
+      mode: "undecided",
+      verticalHandled: false,
+    };
   }
 
   function handleTouchMove(e: React.TouchEvent) {
-    if (!preloaderDone || anyModalOpen || !touchStartPos.current || touchStartPos.current.handled || total <= 1) {
-      return;
-    }
+    const g = touchGestureRef.current;
+    if (!preloaderDone || anyModalOpen || !g || total <= 1) return;
     const t = e.touches[0];
     if (!t) return;
 
-    const dx = touchStartPos.current.x - t.clientX;
-    const dy = touchStartPos.current.y - t.clientY;
+    const dx = t.clientX - g.startX; // > 0 saat jari menggeser ke kanan
+    const dy = g.startY - t.clientY; // > 0 saat jari menggeser ke atas
 
-    // Picu swoosh seketika begitu swipe horizontal atau swipe atas melewati ambang (responsif seperti native story cards)
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 36) {
-      touchStartPos.current.handled = true;
-      if (dx > 0) goNext();
-      else goPrev();
-    } else if (dy > 42 && Math.abs(dy) > Math.abs(dx)) {
-      touchStartPos.current.handled = true;
+    if (g.mode === "undecided") {
+      if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
+        g.mode = "horizontal";
+        isDraggingRef.current = true;
+      } else if (Math.abs(dy) > 12) {
+        g.mode = "vertical";
+      }
+    }
+
+    if (g.mode === "horizontal") {
+      // Geser ke kanan (dx > 0): kiri -> tengah & tengah -> kanan (targetFloat berkurang)
+      // Geser ke kiri (dx < 0): kanan -> tengah & tengah -> kiri (targetFloat bertambah)
+      targetFloatRef.current = g.startFloat - dx / 220;
+    } else if (g.mode === "vertical" && !g.verticalHandled && dy > 40) {
+      g.verticalHandled = true;
       goNext();
     }
   }
 
   function handleTouchEnd(e: React.TouchEvent) {
-    if (!preloaderDone || anyModalOpen || !touchStartPos.current || total <= 1) {
-      touchStartPos.current = null;
-      return;
-    }
-    const start = touchStartPos.current;
-    touchStartPos.current = null;
-    if (start.handled) return;
+    const g = touchGestureRef.current;
+    touchGestureRef.current = null;
+    isDraggingRef.current = false;
 
+    if (!preloaderDone || anyModalOpen || !g || total <= 1) return;
     const t = e.changedTouches[0];
     if (!t) return;
 
-    const dx = start.x - t.clientX;
-    const dy = start.y - t.clientY;
+    if (g.mode === "horizontal") {
+      const dx = t.clientX - g.startX;
+      let stepDelta = 0;
+      if (dx > 36) stepDelta = -1; // swipe ke kanan: kiri masuk tengah, tengah geser ke kanan
+      else if (dx < -36) stepDelta = 1; // swipe ke kiri: kanan masuk tengah, tengah geser ke kiri
+      else stepDelta = Math.round(targetFloatRef.current) - g.startFloat;
 
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
-      if (dx > 0) goNext();
-      else goPrev();
+      targetFloatRef.current = g.startFloat + stepDelta;
+      syncActiveFromTarget(targetFloatRef.current);
       return;
     }
 
-    if (dy > 32) goNext();
+    if (!g.verticalHandled) {
+      const dy = g.startY - t.clientY;
+      if (dy > 34) goNext();
+    }
   }
 
   function handleMouseMove(e: React.MouseEvent) {
@@ -517,12 +547,12 @@ export default function PublicEditorialShowcase({
         </div>
       )}
 
-      {/* Soft Candy Berry Floating Pill Cursor (Desktop Hover) */}
+      {/* Soft Candy Berry Floating Pill Cursor (Desktop Hover Kartu Tengah) */}
       <div
         ref={cursorRef}
         aria-hidden="true"
-        className={`hidden lg:flex fixed top-0 left-0 z-40 pointer-events-none items-center gap-2 px-4 py-2 rounded-full bg-[#8E2949] text-white border-2 border-[#FFD1E3] shadow-soft-pink text-xs font-bold whitespace-nowrap transition-opacity duration-200 ease-silky ${
-          hoveredCard && !anyModalOpen && preloaderDone ? "opacity-100" : "opacity-0"
+        className={`hidden lg:flex fixed top-0 left-0 z-50 pointer-events-none items-center gap-2 px-4 py-2 rounded-full bg-[#8E2949] text-white border-2 border-[#FFD1E3] shadow-soft-pink text-xs font-bold whitespace-nowrap transition-opacity duration-200 ease-silky ${
+          hoveredCenter && !anyModalOpen && preloaderDone ? "opacity-100" : "opacity-0"
         }`}
       >
         <Heart className="w-3 h-3 fill-[#FF9BB7] text-[#FF9BB7]" />
@@ -605,10 +635,10 @@ export default function PublicEditorialShowcase({
           </h1>
         </section>
 
-        {/* 3. Continuous 60fps Stacked Polaroid Card Deck + 6 Stiker Kucing Mengintip */}
-        <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center relative overflow-visible">
+        {/* 3. Centered Coverflow Carousel (Kiri Redup — Tengah Aktif — Kanan Redup) */}
+        <main className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-4 flex flex-col items-center justify-center relative overflow-visible">
           {editions.length === 0 ? (
-            <div className="w-full max-w-2xl bg-white rounded-3xl border-[4px] border-white ring-2 ring-[#FFC2D4] p-10 text-center shadow-soft-pink">
+            <div className="w-full max-w-xl bg-white rounded-3xl border-[4px] border-white ring-2 ring-[#FFC2D4] p-10 text-center shadow-soft-pink">
               <Gift aria-hidden="true" className="w-10 h-10 text-[#FF85A2] mx-auto mb-3" />
               <p className="font-display font-semibold text-lg text-[#8E2949]">
                 Belum ada edisi hampers yang aktif saat ini.
@@ -616,16 +646,15 @@ export default function PublicEditorialShowcase({
             </div>
           ) : (
             <div
-              onMouseEnter={() => setHoveredCard(true)}
-              onMouseLeave={() => setHoveredCard(false)}
               onMouseMove={handleMouseMove}
-              className="group/deck relative isolate mt-10 sm:mt-12 md:mt-14 w-full max-w-[360px] sm:max-w-[490px] md:max-w-[540px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,455px)] overflow-visible"
+              onMouseLeave={() => setHoveredCenter(false)}
+              className="group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[72vw] max-w-[290px] sm:w-full sm:max-w-[380px] md:max-w-[430px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,445px)] overflow-visible"
             >
-              {/* Barisan 6 Stiker Kucing Mengintip tepat di belakang kartu terdepan */}
+              {/* Barisan 6 Stiker Kucing Mengintip di belakang kartu tengah */}
               <div
                 aria-hidden="true"
-                style={{ zIndex: total * 10 - 5 }}
-                className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3.5 sm:-mb-4 md:-mb-6 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-4 px-2 overflow-visible transition-transform duration-300 ease-silky group-hover/deck:-translate-y-1"
+                style={{ zIndex: 35 }}
+                className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3 sm:-mb-4 md:-mb-5 flex items-end justify-center gap-0.5 sm:gap-1.5 md:gap-2 px-1 overflow-visible transition-transform duration-300 ease-silky group-hover/deck:-translate-y-1"
               >
                 {STICKER_CONFIG.map((sticker, sIdx) => (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -634,7 +663,7 @@ export default function PublicEditorialShowcase({
                     src={sticker.src}
                     alt=""
                     loading="eager"
-                    className={`w-11 sm:w-14 md:w-20 lg:w-24 h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] ${sticker.className} ${
+                    className={`w-10 sm:w-13 md:w-16 lg:w-[70px] h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] ${sticker.className} ${
                       sIdx % 2 === 0 ? "opacity-95" : "opacity-100"
                     }`}
                   />
@@ -644,7 +673,15 @@ export default function PublicEditorialShowcase({
               {editions.map((ed, idx) => {
                 const theme = FRAME_THEMES[idx % FRAME_THEMES.length];
                 const isReady = ed.max_stock > 0;
-                const initialSlot = getRestingSlot(idx);
+                const isCenter = idx === activeIndex;
+
+                let initRel = idx;
+                if (total === 2) {
+                  if (initRel > 1) initRel -= 2;
+                } else if (initRel > total / 2) {
+                  initRel -= total;
+                }
+                const initialSlot = computeCoverflowSlot(initRel, total);
 
                 return (
                   <div
@@ -653,17 +690,28 @@ export default function PublicEditorialShowcase({
                       cardRefs.current[idx] = el;
                     }}
                     style={{
-                      transform: `translate3d(${initialSlot.xPct}%, ${initialSlot.yPx}px, 0) scale(${initialSlot.scale}) rotate(${initialSlot.tiltDeg}deg)`,
+                      transform: `translate3d(${initialSlot.xPct}%, ${initialSlot.yPx}px, 0) scale(${initialSlot.scale}) rotate(${initialSlot.rotDeg}deg)`,
                       opacity: initialSlot.opacity,
-                      zIndex: Math.round((total - idx) * 10),
-                      pointerEvents: idx === 0 ? "auto" : "none",
+                      zIndex: initialSlot.zIndex,
+                      pointerEvents: initialSlot.opacity > 0.12 ? "auto" : "none",
                     }}
                     className="absolute inset-0 will-change-transform overflow-visible"
                   >
-                    {/* Kartu Opsi 1: Puffy Cushion Card + Foto Inset Membulat */}
                     <Link
                       href={`/order/${ed.slug}`}
-                      className={`relative group h-full block lg:cursor-none rounded-[34px] border-[4px] sm:border-[5px] border-white ring-2 ${theme.ringClass} ${theme.cardBgClass} p-2.5 sm:p-3.5 shadow-[0_22px_50px_-14px_rgba(255,117,159,0.44)] overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-[box-shadow] duration-300 hover:shadow-[0_26px_54px_-12px_rgba(255,117,159,0.58)]`}
+                      onClick={(e) => {
+                        if (!isCenter) {
+                          e.preventDefault();
+                          jumpToIndex(idx);
+                        }
+                      }}
+                      onMouseEnter={() => setHoveredCenter(isCenter)}
+                      onMouseLeave={() => setHoveredCenter(false)}
+                      className={`relative group h-full block rounded-[32px] border-[4px] sm:border-[5px] border-white ring-2 ${theme.ringClass} ${theme.cardBgClass} p-2.5 sm:p-3.5 shadow-[0_22px_50px_-14px_rgba(255,117,159,0.42)] overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-[box-shadow] duration-300 ${
+                        isCenter
+                          ? "lg:cursor-none hover:shadow-[0_26px_54px_-12px_rgba(255,117,159,0.58)]"
+                          : "cursor-pointer"
+                      }`}
                     >
                       <div className="h-full flex flex-col">
                         {/* Area Foto Inset Membulat Empuk */}
@@ -686,19 +734,19 @@ export default function PublicEditorialShowcase({
                           )}
 
                           {/* Top Candy Pills */}
-                          <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-                            <span className="px-3.5 py-1 rounded-full bg-[#8E2949] text-white border-2 border-white/90 text-xs sm:text-sm font-bold tabular-nums shadow-sm">
+                          <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-3 sm:left-3 sm:right-3 flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="px-3 py-1 rounded-full bg-[#8E2949] text-white border-2 border-white/90 text-xs sm:text-sm font-bold tabular-nums shadow-sm">
                               {formatRupiah(ed.selling_price)}
                             </span>
 
                             <div className="flex items-center gap-1.5">
                               {ed.video_url && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border-2 border-[#FFD1E3] text-[#8E2949] text-[11px] font-bold shadow-xs">
-                                  <Play aria-hidden="true" className="w-3 h-3 fill-[#8E2949]" /> Video
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border-2 border-[#FFD1E3] text-[#8E2949] text-[10px] sm:text-[11px] font-bold shadow-xs">
+                                  <Play aria-hidden="true" className="w-2.5 h-2.5 fill-[#8E2949]" /> Video
                                 </span>
                               )}
                               <span
-                                className={`px-3 py-1 rounded-full border-2 border-white/90 shadow-xs text-[11px] font-bold ${
+                                className={`px-2.5 py-1 rounded-full border-2 border-white/90 shadow-xs text-[10px] sm:text-[11px] font-bold ${
                                   isReady
                                     ? "bg-[#FF9BB7] text-[#4A1527]"
                                     : "bg-[#FFF3E6] text-[#8E2949]"
@@ -710,26 +758,26 @@ export default function PublicEditorialShowcase({
                           </div>
 
                           {/* Counter Pill Lembut */}
-                          <div className="absolute bottom-2.5 left-3">
-                            <span className="px-2.5 py-0.5 rounded-full bg-white/92 border border-[#FFD1E3] text-[11px] font-bold tabular-nums text-[#8E2949] shadow-2xs">
+                          <div className="absolute bottom-2.5 left-2.5 sm:left-3">
+                            <span className="px-2.5 py-0.5 rounded-full bg-white/92 border border-[#FFD1E3] text-[10.5px] font-bold tabular-nums text-[#8E2949] shadow-2xs">
                               {String(idx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                             </span>
                           </div>
                         </div>
 
-                        {/* Info Menyatu di Bawah Foto (Tanpa Garis Lurus Pemisah) */}
-                        <div className="shrink-0 px-1.5 pt-2.5 pb-0.5 sm:px-2 sm:pt-3 sm:pb-1 flex items-center justify-between gap-3">
+                        {/* Info Menyatu di Bawah Foto */}
+                        <div className="shrink-0 px-1.5 pt-2.5 pb-0.5 sm:px-2 sm:pt-3 sm:pb-1 flex items-center justify-between gap-2.5">
                           <div className="min-w-0">
-                            <h2 className="font-display text-lg sm:text-2xl font-semibold tracking-tight leading-tight text-[#6D213C] line-clamp-1">
+                            <h2 className="font-display text-base sm:text-xl font-semibold tracking-tight leading-tight text-[#6D213C] line-clamp-1">
                               {ed.name}
                             </h2>
-                            <p className="text-xs text-[#7D4459] font-medium line-clamp-1 mt-0.5">
+                            <p className="text-[11px] sm:text-xs text-[#7D4459] font-medium line-clamp-1 mt-0.5">
                               {ed.description || ed.item_names.join(" • ")}
                             </p>
                           </div>
 
-                          <span className="inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
-                            Pesan
+                          <span className="inline-flex items-center justify-center px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
+                            {isCenter ? "Pesan" : "Lihat"}
                           </span>
                         </div>
                       </div>
@@ -741,7 +789,7 @@ export default function PublicEditorialShowcase({
           )}
         </main>
 
-        {/* 4. Kontrol Deck & Jelly Pills Bawah */}
+        {/* 4. Kontrol Carousel Kiri-Kanan & Jelly Pills Bawah */}
         <footer className="shrink-0 mt-4 md:mt-5 px-4 sm:px-6 pb-4 sm:pb-5 pt-1 flex flex-col items-center gap-2.5 z-20">
           {total > 1 && (
             <div className="flex items-center gap-2.5">
@@ -751,7 +799,7 @@ export default function PublicEditorialShowcase({
                 aria-label="Produk sebelumnya"
                 className="cursor-pointer w-11 h-11 rounded-full bg-white border-2 border-[#FFD1E3] shadow-[0_3px_0_#FFE4EE] flex items-center justify-center text-[#8E2949] hover:bg-[#8E2949] hover:text-white hover:border-[#8E2949] active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky"
               >
-                <ChevronUp aria-hidden="true" className="w-4 h-4" />
+                <ChevronLeft aria-hidden="true" className="w-4 h-4" />
               </button>
 
               <div className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white/95 border-2 border-[#FFD1E3] shadow-2xs">
@@ -781,7 +829,7 @@ export default function PublicEditorialShowcase({
                 aria-label="Produk berikutnya"
                 className="cursor-pointer w-11 h-11 rounded-full bg-white border-2 border-[#FFD1E3] shadow-[0_3px_0_#FFE4EE] flex items-center justify-center text-[#8E2949] hover:bg-[#8E2949] hover:text-white hover:border-[#8E2949] active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky"
               >
-                <ChevronDown aria-hidden="true" className="w-4 h-4" />
+                <ChevronRight aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
           )}
@@ -882,10 +930,10 @@ export default function PublicEditorialShowcase({
                   1
                 </span>
                 <div>
-                  <p className="font-bold text-[#6D213C]">Pilih Edisi di Deck</p>
+                  <p className="font-bold text-[#6D213C]">Pilih Edisi di Tengah</p>
                   <p className="text-[#7D4459] mt-0.5 leading-relaxed">
-                    Scroll atau swipe untuk menelusuri seluruh koleksi, lalu klik kartu untuk detail
-                    &amp; video unboxing.
+                    Swipe kiri/kanan atau scroll untuk menggeser koleksi, lalu klik kartu tengah
+                    untuk detail &amp; video unboxing.
                   </p>
                 </div>
               </div>
