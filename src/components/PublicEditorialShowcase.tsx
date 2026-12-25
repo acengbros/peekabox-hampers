@@ -78,7 +78,8 @@ function computeCoverflowSlot(rel: number, total: number) {
   // Kartu kiri-kanan mengecil dan sedikit turun agar posisi tengah menonjol
   const scale = Math.max(0.64, 1 - Math.min(absRel, 2.2) * 0.17);
   const yPx = Math.min(absRel, 2) * 10;
-  const rotDeg = Math.max(-5.5, Math.min(5.5, rel * 3.4));
+  const rotZ = Math.max(-5.5, Math.min(5.5, rel * 3.2));
+  const rotY = Math.max(-14, Math.min(14, -rel * 10));
 
   // Opacity: tengah 1.0, kiri/kanan 0.58, lapisan jauh memudar 0 sebelum wrap-around
   let opacity = 1;
@@ -100,7 +101,7 @@ function computeCoverflowSlot(rel: number, total: number) {
 
   const zIndex = Math.max(1, Math.round(40 - absRel * 15));
 
-  return { xPct, yPx, scale, rotDeg, opacity, zIndex };
+  return { xPct, yPx, scale, rotZ, rotY, opacity, zIndex };
 }
 
 export default function PublicEditorialShowcase({
@@ -127,10 +128,19 @@ export default function PublicEditorialShowcase({
   const targetPos = useRef({ x: -200, y: -200 });
   const currentPos = useRef({ x: -200, y: -200 });
 
-  // Continuous 60fps Coverflow Carousel Refs
+  // Continuous 60fps Ease-In-Out Coverflow Carousel Refs
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const targetFloatRef = useRef(0);
   const currentFloatRef = useRef(0);
+  const velocityRef = useRef(0);
+  const tweenRef = useRef<{
+    from: number;
+    to: number;
+    m0: number;
+    usePureCubicInOut: boolean;
+    startTime: number;
+    durationSec: number;
+  } | null>(null);
   const activeIndexRef = useRef(0);
   const isDraggingRef = useRef(false);
   const wheelAccumRef = useRef(0);
@@ -173,7 +183,8 @@ export default function PublicEditorialShowcase({
       if (total === 1) {
         const el = cardRefs.current[0];
         if (el) {
-          el.style.transform = "translate3d(0%, 0px, 0) scale(1) rotate(0deg)";
+          el.style.transform =
+            "perspective(1200px) translate3d(0%, 0px, 0) scale(1) rotateY(0deg) rotateZ(0deg)";
           el.style.opacity = "1";
           el.style.zIndex = "40";
           el.style.pointerEvents = "auto";
@@ -194,7 +205,7 @@ export default function PublicEditorialShowcase({
         }
 
         const slot = computeCoverflowSlot(rel, total);
-        el.style.transform = `translate3d(${slot.xPct.toFixed(3)}%, ${slot.yPx.toFixed(2)}px, 0) scale(${slot.scale.toFixed(4)}) rotate(${slot.rotDeg.toFixed(3)}deg)`;
+        el.style.transform = `perspective(1200px) translate3d(${slot.xPct.toFixed(3)}%, ${slot.yPx.toFixed(2)}px, 0) scale(${slot.scale.toFixed(4)}) rotateY(${slot.rotY.toFixed(2)}deg) rotateZ(${slot.rotZ.toFixed(3)}deg)`;
         el.style.opacity = slot.opacity.toFixed(3);
         el.style.zIndex = String(slot.zIndex);
         el.style.pointerEvents = slot.opacity > 0.12 ? "auto" : "none";
@@ -203,7 +214,7 @@ export default function PublicEditorialShowcase({
     [total]
   );
 
-  // Continuous 60-120fps requestAnimationFrame loop
+  // Continuous 60-120fps Ease-In-Out tween + touch-drag loop
   useEffect(() => {
     if (total === 0) return;
 
@@ -216,17 +227,51 @@ export default function PublicEditorialShowcase({
 
     const tick = (now: number) => {
       const dt = Math.min(48, Math.max(4, now - lastTime));
+      const dtSec = dt / 1000;
       lastTime = now;
 
-      const target = targetFloatRef.current;
-      const diff = target - currentFloatRef.current;
+      if (reduceMotion) {
+        currentFloatRef.current = targetFloatRef.current;
+        velocityRef.current = 0;
+        tweenRef.current = null;
+      } else if (isDraggingRef.current) {
+        const prev = currentFloatRef.current;
+        const next = prev + (targetFloatRef.current - prev) * 0.45;
+        velocityRef.current = (next - prev) / dtSec;
+        currentFloatRef.current = next;
+      } else if (tweenRef.current) {
+        const tw = tweenRef.current;
+        const t = Math.min(1, Math.max(0, (now - tw.startTime) / (tw.durationSec * 1000)));
 
-      if (reduceMotion || Math.abs(diff) < 0.001) {
-        currentFloatRef.current = target;
-      } else {
-        const responsiveness = isDraggingRef.current ? 0.36 : 0.16;
-        const alpha = 1 - Math.pow(1 - responsiveness, dt / 16.667);
-        currentFloatRef.current += diff * alpha;
+        if (tw.usePureCubicInOut) {
+          // Kurva EaseInOutCubic murni: mulai pelan, meluncur lembut di tengah, mendarat pelan
+          const ease =
+            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const dEase =
+            t < 0.5 ? 12 * t * t : 6 * Math.pow(-2 * t + 2, 2);
+          currentFloatRef.current = tw.from + (tw.to - tw.from) * ease;
+          velocityRef.current = ((tw.to - tw.from) * dEase) / tw.durationSec;
+        } else {
+          // Cubic Hermite Spline menjaga kecepatan saat scroll beruntun (swipe-swipe-swipe)
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const h00 = 2 * t3 - 3 * t2 + 1;
+          const h10 = t3 - 2 * t2 + t;
+          const h01 = -2 * t3 + 3 * t2;
+          const dh00 = 6 * t2 - 6 * t;
+          const dh10 = 3 * t2 - 4 * t + 1;
+          const dh01 = -6 * t2 + 6 * t;
+
+          currentFloatRef.current = h00 * tw.from + h10 * tw.m0 + h01 * tw.to;
+          velocityRef.current =
+            (dh00 * tw.from + dh10 * tw.m0 + dh01 * tw.to) / tw.durationSec;
+        }
+
+        if (t >= 1) {
+          currentFloatRef.current = tw.to;
+          velocityRef.current = 0;
+          tweenRef.current = null;
+        }
       }
 
       applyCoverflowTransforms(currentFloatRef.current);
@@ -250,13 +295,48 @@ export default function PublicEditorialShowcase({
     [total]
   );
 
+  const animateToTarget = useCallback(
+    (nextTarget: number) => {
+      targetFloatRef.current = nextTarget;
+      syncActiveFromTarget(nextTarget);
+
+      const from = currentFloatRef.current;
+      const diff = nextTarget - from;
+      if (Math.abs(diff) < 0.001) {
+        tweenRef.current = null;
+        currentFloatRef.current = nextTarget;
+        velocityRef.current = 0;
+        return;
+      }
+
+      const dist = Math.abs(diff);
+      const durationSec = Math.min(0.78, Math.max(0.62, 0.62 + (dist - 1) * 0.08));
+      const v0 = velocityRef.current;
+      const sameDir = v0 !== 0 && Math.sign(v0) === Math.sign(diff);
+      const usePureCubicInOut = !sameDir || Math.abs(v0) < 0.15;
+
+      const rawM0 = sameDir ? v0 * durationSec : 0;
+      const maxM0 = dist * 1.35;
+      const m0 = Math.max(-maxM0, Math.min(maxM0, rawM0));
+
+      tweenRef.current = {
+        from,
+        to: nextTarget,
+        m0,
+        usePureCubicInOut,
+        startTime: performance.now(),
+        durationSec,
+      };
+    },
+    [syncActiveFromTarget]
+  );
+
   const stepBy = useCallback(
     (delta: number) => {
       if (total <= 1) return;
-      targetFloatRef.current = Math.round(targetFloatRef.current) + delta;
-      syncActiveFromTarget(targetFloatRef.current);
+      animateToTarget(Math.round(targetFloatRef.current) + delta);
     },
-    [syncActiveFromTarget, total]
+    [animateToTarget, total]
   );
 
   const goNext = useCallback(() => stepBy(1), [stepBy]);
@@ -385,6 +465,7 @@ export default function PublicEditorialShowcase({
       if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
         g.mode = "horizontal";
         isDraggingRef.current = true;
+        tweenRef.current = null;
       } else if (Math.abs(dy) > 12) {
         g.mode = "vertical";
       }
@@ -417,7 +498,7 @@ export default function PublicEditorialShowcase({
       else stepDelta = Math.round(targetFloatRef.current) - g.startFloat;
 
       targetFloatRef.current = g.startFloat + stepDelta;
-      syncActiveFromTarget(targetFloatRef.current);
+      animateToTarget(targetFloatRef.current);
       return;
     }
 
@@ -690,7 +771,7 @@ export default function PublicEditorialShowcase({
                       cardRefs.current[idx] = el;
                     }}
                     style={{
-                      transform: `translate3d(${initialSlot.xPct}%, ${initialSlot.yPx}px, 0) scale(${initialSlot.scale}) rotate(${initialSlot.rotDeg}deg)`,
+                      transform: `perspective(1200px) translate3d(${initialSlot.xPct}%, ${initialSlot.yPx}px, 0) scale(${initialSlot.scale}) rotateY(${initialSlot.rotY}deg) rotateZ(${initialSlot.rotZ}deg)`,
                       opacity: initialSlot.opacity,
                       zIndex: initialSlot.zIndex,
                       pointerEvents: initialSlot.opacity > 0.12 ? "auto" : "none",
