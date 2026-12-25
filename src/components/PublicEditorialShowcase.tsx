@@ -10,8 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { BRAND_SLOGAN } from "@/lib/brand";
@@ -104,15 +102,12 @@ export default function PublicEditorialShowcase({
   const [allEditionsOpen, setAllEditionsOpen] = useState(false);
   const [hoveredCenter, setHoveredCenter] = useState(false);
 
-  // Hybrid Video Trailer Preloader state (1x per session)
-  const [videoProgress, setVideoProgress] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
+  // Cute Kawaii Gift-Box Preloader state (1x per session)
+  const [introProgress, setIntroProgress] = useState(0);
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [preloaderHidden, setPreloaderHidden] = useState(false);
 
   const cursorRef = useRef<HTMLDivElement>(null);
-  const deckRef = useRef<HTMLDivElement>(null);
-  const trailerVideoRef = useRef<HTMLVideoElement>(null);
   const introClosedRef = useRef(false);
   const hideIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetPos = useRef({ x: -200, y: -200 });
@@ -124,8 +119,7 @@ export default function PublicEditorialShowcase({
   const touchGestureRef = useRef<{
     startX: number;
     startY: number;
-    mode: "undecided" | "horizontal" | "vertical";
-    verticalHandled: boolean;
+    handled: boolean;
   } | null>(null);
 
   const total = editions.length;
@@ -163,7 +157,7 @@ export default function PublicEditorialShowcase({
     if (typeof window !== "undefined") {
       sessionStorage.setItem(INTRO_SESSION_KEY, "1");
     }
-    setVideoProgress(100);
+    setIntroProgress(100);
     setPreloaderDone(true);
     if (hideIntroTimerRef.current) clearTimeout(hideIntroTimerRef.current);
     hideIntroTimerRef.current = setTimeout(() => {
@@ -200,21 +194,47 @@ export default function PublicEditorialShowcase({
     [total]
   );
 
-  // Preloader 1x per sesi
+  // Preloader 1x per sesi: animasi halus 0% -> 100% lalu buka tirai pastel
   useEffect(() => {
     const alreadySeen =
       typeof window !== "undefined" && sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
 
-    if (!alreadySeen) return;
+    if (alreadySeen) {
+      const rafId = requestAnimationFrame(() => {
+        introClosedRef.current = true;
+        setIntroProgress(100);
+        setPreloaderDone(true);
+        setPreloaderHidden(true);
+      });
+      return () => cancelAnimationFrame(rafId);
+    }
 
-    const rafId = requestAnimationFrame(() => {
-      introClosedRef.current = true;
-      setVideoProgress(100);
-      setPreloaderDone(true);
-      setPreloaderHidden(true);
-    });
-    return () => cancelAnimationFrame(rafId);
-  }, []);
+    let rafId = 0;
+    let finishTimer: ReturnType<typeof setTimeout> | null = null;
+    let startAt: number | null = null;
+    const durationMs = 1550;
+
+    const step = (now: number) => {
+      if (introClosedRef.current) return;
+      if (startAt === null) startAt = now;
+      const t = Math.min(1, (now - startAt) / durationMs);
+      // Ease-in-out halus untuk angka & bar progres
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setIntroProgress(Math.round(eased * 100));
+
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        finishTimer = setTimeout(() => closeIntro(), 180);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (finishTimer) clearTimeout(finishTimer);
+    };
+  }, [closeIntro]);
 
   // Custom smooth floating pill cursor (Desktop hover kartu tengah)
   useEffect(() => {
@@ -292,34 +312,25 @@ export default function PublicEditorialShowcase({
     touchGestureRef.current = {
       startX: t.clientX,
       startY: t.clientY,
-      mode: "undecided",
-      verticalHandled: false,
+      handled: false,
     };
   }
 
   function handleTouchMove(e: React.TouchEvent) {
     const g = touchGestureRef.current;
-    if (!preloaderDone || anyModalOpen || !g || total <= 1) return;
+    if (!preloaderDone || anyModalOpen || !g || g.handled || total <= 1) return;
     const t = e.touches[0];
     if (!t) return;
 
     const dx = t.clientX - g.startX;
     const dy = g.startY - t.clientY;
 
-    if (g.mode === "undecided") {
-      if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
-        g.mode = "horizontal";
-      } else if (Math.abs(dy) > 12) {
-        g.mode = "vertical";
-      }
-    }
-
-    if (g.mode === "horizontal" && deckRef.current) {
-      deckRef.current.style.transition = "none";
-      const clampedDx = Math.max(-72, Math.min(72, dx * 0.35));
-      deckRef.current.style.transform = `translate3d(${clampedDx.toFixed(1)}px, 0, 0)`;
-    } else if (g.mode === "vertical" && !g.verticalHandled && dy > 36) {
-      g.verticalHandled = true;
+    if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 28) {
+      g.handled = true;
+      if (dx > 0) goPrev();
+      else goNext();
+    } else if (dy > 34 && Math.abs(dy) > Math.abs(dx)) {
+      g.handled = true;
       goNext();
     }
   }
@@ -328,48 +339,23 @@ export default function PublicEditorialShowcase({
     const g = touchGestureRef.current;
     touchGestureRef.current = null;
 
-    if (deckRef.current) {
-      deckRef.current.style.transition = "transform 480ms cubic-bezier(0.65, 0, 0.35, 1)";
-      deckRef.current.style.transform = "translate3d(0px, 0, 0)";
-    }
-
-    if (!preloaderDone || anyModalOpen || !g || total <= 1) return;
+    if (!preloaderDone || anyModalOpen || !g || g.handled || total <= 1) return;
     const t = e.changedTouches[0];
     if (!t) return;
 
-    if (g.mode === "horizontal") {
-      const dx = t.clientX - g.startX;
-      if (dx > 34) goPrev();
-      else if (dx < -34) goNext();
-      return;
-    }
-
-    if (!g.verticalHandled) {
-      const dy = g.startY - t.clientY;
-      if (dy > 32) goNext();
+    const dx = t.clientX - g.startX;
+    const dy = g.startY - t.clientY;
+    if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 22) {
+      if (dx > 0) goPrev();
+      else goNext();
+    } else if (dy > 28 && Math.abs(dy) > Math.abs(dx)) {
+      goNext();
     }
   }
 
   function handleMouseMove(e: React.MouseEvent) {
     targetPos.current.x = e.clientX;
     targetPos.current.y = e.clientY;
-  }
-
-  function handleTrailerTimeUpdate(e: React.SyntheticEvent<HTMLVideoElement>) {
-    const el = e.currentTarget;
-    if (el.duration && Number.isFinite(el.duration) && el.duration > 0) {
-      setVideoProgress(Math.min(100, (el.currentTime / el.duration) * 100));
-    }
-  }
-
-  function toggleTrailerMute() {
-    setIsMuted((prev) => {
-      const next = !prev;
-      if (trailerVideoRef.current) {
-        trailerVideoRef.current.muted = next;
-      }
-      return next;
-    });
   }
 
   return (
@@ -390,7 +376,7 @@ export default function PublicEditorialShowcase({
         className="pointer-events-none absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-[#FFE3C8]/50 blur-3xl"
       />
 
-      {/* HYBRID VIDEO TRAILER PRELOADER */}
+      {/* KAWAII GIFT-BOX PEEK PRELOADER */}
       {!preloaderHidden && (
         <div
           aria-hidden={preloaderDone}
@@ -398,75 +384,82 @@ export default function PublicEditorialShowcase({
             clipPath: preloaderDone ? "inset(0% 0% 100% 0%)" : "inset(0% 0% 0% 0%)",
             transition: "clip-path 520ms cubic-bezier(0.76, 0, 0.24, 1)",
           }}
-          className={`pb-motion-reduce-safe fixed inset-0 z-50 bg-[#3B1726] overflow-hidden flex items-center justify-center ${
+          className={`pb-motion-reduce-safe bg-kawaii-blush fixed inset-0 z-50 overflow-hidden flex flex-col items-center justify-center px-6 ${
             preloaderDone ? "pointer-events-none" : ""
           }`}
         >
-          <video
-            src="/brand/trailer.mp4"
-            autoPlay
-            muted
-            loop
-            playsInline
+          {/* Glow Pastel Latar Preloader */}
+          <div
             aria-hidden="true"
-            className="md:hidden pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 opacity-40 blur-2xl"
+            className="pointer-events-none absolute -top-20 -right-16 w-80 h-80 rounded-full bg-[#FFC2D4]/50 blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="md:hidden pointer-events-none absolute inset-0 bg-[#3B1726]/60 backdrop-blur-2xl"
+            className="pointer-events-none absolute -bottom-20 -left-16 w-80 h-80 rounded-full bg-[#FFE2C6]/60 blur-3xl"
           />
 
-          <video
-            ref={trailerVideoRef}
-            src="/brand/trailer.mp4"
-            autoPlay
-            muted={isMuted}
-            playsInline
-            preload="auto"
-            onTimeUpdate={handleTrailerTimeUpdate}
-            onEnded={closeIntro}
-            onError={closeIntro}
-            className="relative z-10 w-full h-full object-contain md:object-cover"
-          />
+          <div className="relative z-10 flex flex-col items-center text-center max-w-xs w-full animate-peekaboox-pop">
+            {/* Aura Lingkaran + Dekorasi Hati & Kilau Mengambang */}
+            <div className="relative flex items-center justify-center mb-3">
+              <div
+                aria-hidden="true"
+                className="absolute w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-white/80 border-2 border-[#FFD6E5] shadow-[0_18px_45px_-14px_rgba(255,117,159,0.42)]"
+              />
+              <Heart
+                aria-hidden="true"
+                className="animate-peekaboox-float absolute -top-2 -left-4 w-5 h-5 fill-[#FF85A2] text-[#FF85A2] drop-shadow-xs"
+              />
+              <Sparkles
+                aria-hidden="true"
+                className="animate-peekaboox-float absolute top-2 -right-5 w-5 h-5 text-[#E86D92]"
+              />
+              <Heart
+                aria-hidden="true"
+                className="animate-peekaboox-float absolute bottom-3 -right-3 w-3.5 h-3.5 fill-[#FFB3C7] text-[#FFB3C7]"
+              />
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#3B1726]/80 via-[#3B1726]/30 to-transparent z-10"
-          />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-box+cat.png"
+                alt={storeName}
+                className="animate-peekaboox-float relative z-10 w-36 sm:w-44 h-auto object-contain select-none drop-shadow-[0_10px_18px_rgba(142,41,73,0.16)]"
+              />
+            </div>
 
-          <button
-            type="button"
-            onClick={toggleTrailerMute}
-            aria-label={isMuted ? "Aktifkan suara trailer" : "Matikan suara trailer"}
-            className="cursor-pointer min-h-[40px] absolute bottom-6 left-4 sm:bottom-8 sm:left-6 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#4A1A2E]/85 border border-white/25 backdrop-blur-md text-[#FFF6F9] hover:bg-white/20 active:scale-95 text-xs font-semibold transition-all duration-200 ease-silky"
-          >
-            {isMuted ? (
-              <>
-                <VolumeX aria-hidden="true" className="w-3.5 h-3.5 text-[#FF9BB7]" />
-                <span>Unmute</span>
-              </>
-            ) : (
-              <>
-                <Volume2 aria-hidden="true" className="w-3.5 h-3.5 text-[#FF9BB7]" />
-                <span>Mute</span>
-              </>
-            )}
-          </button>
+            {/* Logo Teks PeekaBoox */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-text-only.png"
+              alt={storeName}
+              className="h-11 sm:h-13 w-auto object-contain select-none drop-shadow-[0_2px_6px_rgba(255,133,162,0.28)]"
+            />
+
+            <p className="font-display text-xs sm:text-[13px] font-medium text-[#8E2949] mt-1">
+              {BRAND_SLOGAN}
+            </p>
+
+            {/* Candy Progress Bar */}
+            <div className="w-52 sm:w-56 mt-5">
+              <div className="h-3 w-full rounded-full bg-white border-2 border-[#FFD1E3] p-0.5 shadow-2xs overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#FF9BB7] via-[#FF759F] to-[#8E2949] transition-[width] duration-75 ease-linear"
+                  style={{ width: `${introProgress}%` }}
+                />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[11px] font-bold text-[#8E2949]/80 px-0.5">
+                <span>Menyiapkan hampers lucu...</span>
+                <span className="tabular-nums text-[#8E2949]">{introProgress}%</span>
+              </div>
+            </div>
+          </div>
 
           <button
             type="button"
             onClick={closeIntro}
-            className="cursor-pointer min-h-[40px] absolute bottom-6 right-4 sm:bottom-8 sm:right-6 z-20 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4A1A2E]/85 border border-white/25 backdrop-blur-md text-[#FFF6F9] hover:bg-[#FF85A2] hover:text-[#4A1527] active:scale-95 text-xs font-bold transition-all duration-200 ease-silky shadow-soft-pink"
+            className="cursor-pointer min-h-[40px] absolute bottom-6 right-5 sm:bottom-8 sm:right-7 z-20 inline-flex items-center px-4 py-2 rounded-full bg-white/90 border-2 border-[#FFD1E3] text-[#8E2949] hover:bg-[#8E2949] hover:text-white hover:border-[#8E2949] active:scale-95 text-xs font-bold shadow-2xs transition-all duration-200 ease-silky"
           >
-            Lewati Intro
+            Lewati
           </button>
-
-          <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[3px] bg-white/15 z-30">
-            <div
-              className="h-full bg-[#FF85A2] transition-[width] duration-150 ease-linear"
-              style={{ width: `${videoProgress}%` }}
-            />
-          </div>
         </div>
       )}
 
@@ -569,7 +562,6 @@ export default function PublicEditorialShowcase({
             </div>
           ) : (
             <div
-              ref={deckRef}
               onMouseMove={handleMouseMove}
               onMouseLeave={() => setHoveredCenter(false)}
               className="group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible"
