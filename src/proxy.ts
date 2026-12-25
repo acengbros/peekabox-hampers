@@ -16,6 +16,7 @@ const INTERNAL_PREFIXES = [
   "/finance",
   "/print",
   "/peekamin",
+  "/wa-bot",
 ];
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {

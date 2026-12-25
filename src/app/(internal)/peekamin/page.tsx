@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getOfficialOwnerIds } from "@/lib/auth";
 import {
   getPeekaBoxContext,
   getWaMonitorLogs,
@@ -16,7 +16,7 @@ export default async function PeekaminPage() {
   if (!user) redirect("/");
   if (user.role !== "OWNER") redirect("/packing");
 
-  const [ctx, simMessages, monitorData] = await Promise.all([
+  const [ctx, simMessages, monitorData, officialIds] = await Promise.all([
     getPeekaBoxContext(),
     prisma.waChatHistory.findMany({
       where: { sender_phone: SIMULATOR_PHONE },
@@ -24,11 +24,15 @@ export default async function PeekaminPage() {
       take: 40,
     }),
     getWaMonitorLogs(),
+    getOfficialOwnerIds(),
   ]);
+
+  const isOfficialOwner = officialIds.includes(user.id);
 
   return (
     <ErpShell user={user} storeName={ctx.storeName}>
       <PeekaminClient
+        isOfficialOwner={isOfficialOwner}
         snapshot={{
           storeName: ctx.storeName,
           activeEditionsCount: ctx.editionSummaries.filter((e) => e.is_active).length,

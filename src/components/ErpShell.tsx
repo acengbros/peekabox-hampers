@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   Activity,
   HardDrive,
+  QrCode,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
@@ -40,6 +41,7 @@ const OWNER_NAV = [
   { href: "/activity-logs", label: "Log Aktivitas", icon: Activity },
   { href: "/archive", label: "Storage & Arsip", icon: HardDrive },
   { href: "/peekamin", label: "PeekaMin AI", icon: Sparkles },
+  { href: "/wa-bot", label: "Koneksi WhatsApp Bot", icon: QrCode },
 ];
 
 const PACKER_NAV = [{ href: "/packing", label: "Antrean Packing", icon: PackageCheck }];

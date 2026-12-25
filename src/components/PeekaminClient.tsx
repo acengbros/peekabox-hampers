@@ -21,10 +21,12 @@ import {
   Settings2,
   PauseCircle,
   PlayCircle,
+  QrCode,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
 import { getSupabaseBrowserClient } from "@/lib/supabase-client";
 import type { WaMonitorLogItem } from "@/lib/peekamin";
+import WaBotConnectionPanel from "./WaBotConnectionPanel";
 
 interface ConsultantMessage {
   id: string;
@@ -41,6 +43,7 @@ interface WaSimulatorMessage {
 }
 
 interface PeekaminClientProps {
+  isOfficialOwner?: boolean;
   snapshot: {
     storeName: string;
     activeEditionsCount: number;
@@ -117,6 +120,7 @@ function mergeUniqueLogs(
 }
 
 export default function PeekaminClient({
+  isOfficialOwner = false,
   snapshot,
   initialWaSettings,
   initialSimulatorMessages,
@@ -124,8 +128,10 @@ export default function PeekaminClient({
   initialCustomerNames,
   initialPausedByPhone,
 }: PeekaminClientProps) {
-  // Tab Utama: Tab 1 ("Test & Pengaturan AI") vs Tab 2 ("Live Monitor Chat WA")
-  const [mainTab, setMainTab] = useState<"TEST_SETTINGS" | "LIVE_MONITOR">("TEST_SETTINGS");
+  // Tab Utama: Tab 1 ("Test & Pengaturan AI") vs Tab 2 ("Live Monitor Chat WA") vs Tab 3 ("Koneksi WhatsApp Bot")
+  const [mainTab, setMainTab] = useState<
+    "TEST_SETTINGS" | "LIVE_MONITOR" | "WA_CONNECTION"
+  >("TEST_SETTINGS");
   // Sub-tab di dalam Tab 1 agar Konsultan Bisnis & Admin WA Simulator tetap rapi
   const [aiSubTab, setAiSubTab] = useState<"CONSULTANT" | "WA_ADMIN">("CONSULTANT");
 
@@ -657,8 +663,28 @@ export default function PeekaminClient({
               </span>
             )}
           </button>
+
+          {isOfficialOwner && (
+            <button
+              type="button"
+              onClick={() => setMainTab("WA_CONNECTION")}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all duration-200 ease-silky ${
+                mainTab === "WA_CONNECTION"
+                  ? "bg-[#FF85A2] text-[#141414] shadow-soft-pink"
+                  : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.09] hover:text-white border border-white/[0.08]"
+              }`}
+            >
+              <QrCode className="w-4 h-4" />
+              Koneksi WhatsApp Bot
+            </button>
+          )}
         </div>
       </div>
+
+      {/* ================================================================== */}
+      {/* TAB 3: KONEKSI WHATSAPP BOT (KHUSUS 2 OWNER RESMI)                 */}
+      {/* ================================================================== */}
+      {mainTab === "WA_CONNECTION" && isOfficialOwner && <WaBotConnectionPanel />}
 
       {/* ================================================================== */}
       {/* TAB 1: TEST & PENGATURAN AI                                        */}
