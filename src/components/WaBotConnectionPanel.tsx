@@ -90,6 +90,17 @@ export default function WaBotConnectionPanel() {
     };
   }, [applyResponse]);
 
+  // Auto-refresh 10 detik saat QR tampil, 5 detik saat waiting, dan berhenti saat connected
+  useEffect(() => {
+    const status = data?.status;
+    if (status !== "qr" && status !== "waiting") return;
+    const intervalMs = status === "qr" ? 10_000 : 5_000;
+    const timer = setInterval(() => {
+      void fetchQrStatus(false);
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [data?.status, fetchQrStatus]);
+
   return (
     <div className="bg-white rounded-3xl border border-[#FAD1DE] shadow-sm overflow-hidden">
       <div className="px-5 py-4 bg-[#141414] text-white flex flex-wrap items-center justify-between gap-3">
@@ -198,7 +209,7 @@ export default function WaBotConnectionPanel() {
                 Refresh QR
               </button>
               <span className="text-[11px] font-semibold text-zinc-500">
-                Refresh manual bila QR kedaluwarsa
+                Auto-refresh tiap 10 detik
               </span>
             </div>
           </div>
@@ -209,8 +220,8 @@ export default function WaBotConnectionPanel() {
               Menunggu QR code dari bot...
             </p>
             <p className="text-xs text-zinc-500">
-              QR sedang disiapkan oleh server bot. Klik Cek Status di atas untuk
-              memuat ulang.
+              QR sedang disiapkan oleh server bot. Memeriksa ulang otomatis setiap
+              5 detik atau klik Cek Status kapan saja.
             </p>
             <button
               type="button"
