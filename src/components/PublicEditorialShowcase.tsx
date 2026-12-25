@@ -85,7 +85,7 @@ function computeCoverflowSlot(rel: number) {
   const opacity =
     absRel <= 1 ? 1 - absRel * 0.42 : 0;
 
-  const zIndex = Math.max(1, Math.round(40 - absRel * 15));
+  const zIndex = Math.max(10, Math.round(40 - absRel * 10));
 
   return { xPct, yPx, scale, rotZ, rotY, opacity, zIndex };
 }
@@ -574,10 +574,10 @@ export default function PublicEditorialShowcase({
               onMouseLeave={() => setHoveredCenter(false)}
               className="group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible"
             >
-              {/* Barisan 6 Stiker Kucing Mengintip di belakang kartu tengah */}
+              {/* Barisan 6 Stiker Kucing Mengintip — selalu berada di belakang seluruh kotak produk */}
               <div
                 aria-hidden="true"
-                style={{ zIndex: 35 }}
+                style={{ zIndex: 0 }}
                 className="pointer-events-none absolute left-0 right-0 bottom-full -mb-3 sm:-mb-4 md:-mb-5 flex items-end justify-center gap-0.5 sm:gap-1.5 md:gap-2 px-1 overflow-visible transition-transform duration-300 ease-silky group-hover/deck:-translate-y-1"
               >
                 {STICKER_CONFIG.map((sticker, sIdx) => (
