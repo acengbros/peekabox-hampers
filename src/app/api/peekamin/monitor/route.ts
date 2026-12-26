@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       prisma.waChatHistory.create({
         data: {
           sender_phone: targetPhone,
-          role: "assistant",
+          role: "admin",
           message,
         },
       }),
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       item: {
         id: saved.id,
         sender_phone: saved.sender_phone,
-        role: "assistant" as const,
+        role: "admin" as const,
         message: saved.message,
         created_at: saved.created_at.toISOString(),
       },

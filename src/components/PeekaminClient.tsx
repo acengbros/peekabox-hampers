@@ -304,7 +304,12 @@ export default function PeekaminClient({
                 {
                   id: String(row.id),
                   sender_phone: String(row.sender_phone),
-                  role: row.role === "assistant" ? "assistant" : "user",
+                  role:
+                    row.role === "admin"
+                      ? "admin"
+                      : row.role === "assistant"
+                        ? "assistant"
+                        : "user",
                   message: String(row.message),
                   created_at: String(row.created_at),
                 },
@@ -909,7 +914,7 @@ export default function PeekaminClient({
                       placeholder={
                         hasGatewayToken
                           ? "Token tersimpan (isi hanya jika ingin mengganti)"
-                          : "API Token Fonnte / Wablas (untuk balas manual)"
+                          : "Token gateway opsional (kirim manual kini memakai Bot Baileys Railway)"
                       }
                       className="w-full px-3 py-2 rounded-xl bg-[#FFF5F8] border border-[#FAD1DE] text-xs text-[#18181B]"
                     />
@@ -1202,6 +1207,7 @@ export default function PeekaminClient({
                 <div className="flex-1 p-4 sm:p-5 space-y-3 overflow-y-auto max-h-[450px]">
                   {activeThreadMessages.map((msg) => {
                     const isCustomer = msg.role === "user";
+                    const isAdmin = msg.role === "admin";
                     return (
                       <div
                         key={msg.id}
@@ -1211,18 +1217,28 @@ export default function PeekaminClient({
                           className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
                             isCustomer
                               ? "bg-white text-[#18181B] border border-zinc-200 rounded-bl-sm"
-                              : "bg-[#FFEBF0] text-[#18181B] border border-[#FAD1DE] rounded-br-sm"
+                              : isAdmin
+                                ? "bg-[#18181B] text-[#FFF5F8] border border-[#18181B] rounded-br-sm"
+                                : "bg-[#FFEBF0] text-[#18181B] border border-[#FAD1DE] rounded-br-sm"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-3 mb-0.5">
                             <span
                               className={`text-[10px] font-extrabold ${
-                                isCustomer ? "text-zinc-500" : "text-[#D81B60]"
+                                isCustomer
+                                  ? "text-zinc-500"
+                                  : isAdmin
+                                    ? "text-[#FF85A2]"
+                                    : "text-[#D81B60]"
                               }`}
                             >
-                              {isCustomer ? "Customer" : "PeekaMin AI"}
+                              {isCustomer ? "Customer" : isAdmin ? "Admin" : "PeekaMin AI"}
                             </span>
-                            <span className="text-[10px] text-zinc-400">
+                            <span
+                              className={`text-[10px] ${
+                                isAdmin ? "text-zinc-400" : "text-zinc-400"
+                              }`}
+                            >
                               {formatMonitorTime(msg.created_at)}
                             </span>
                           </div>

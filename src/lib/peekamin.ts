@@ -422,7 +422,7 @@ export async function replyAsPeekaMinWa(params: {
   const history: ChatTurn[] = [...recentDesc]
     .reverse()
     .map((row) => ({
-      role: row.role === "assistant" ? "assistant" : "user",
+      role: row.role === "assistant" || row.role === "admin" ? "assistant" : "user",
       message: row.message,
     }));
 
@@ -504,7 +504,7 @@ ${matchedOrder ? `DATA PESANAN TERKAIT PEMBELI INI: ${JSON.stringify({ ...matche
 export interface WaMonitorLogItem {
   id: string;
   sender_phone: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "admin";
   message: string;
   created_at: string;
 }
@@ -577,7 +577,7 @@ export async function getWaMonitorLogs(sinceIso?: string): Promise<{
     logs: rows.map((r) => ({
       id: r.id,
       sender_phone: r.sender_phone,
-      role: r.role === "assistant" ? "assistant" : "user",
+      role: r.role === "admin" ? "admin" : r.role === "assistant" ? "assistant" : "user",
       message: r.message,
       created_at: r.created_at.toISOString(),
     })),
@@ -590,63 +590,49 @@ export async function sendWaGatewayMessage(params: {
   targetPhone: string;
   message: string;
 }): Promise<{ sent: boolean; status?: number; notice?: string }> {
-  const settings = await prisma.appSetting.findMany({
-    where: { key: { in: [SETTING_WA_GATEWAY_URL, SETTING_WA_GATEWAY_TOKEN] } },
-  });
-  const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+  const botUrl = process.env.WA_BOT_URL?.trim().replace(/\/+$/, "");
+  const botSecret = process.env.WA_BOT_SECRET?.trim();
 
-  const token =
-    map[SETTING_WA_GATEWAY_TOKEN]?.trim() ||
-    process.env.FONNTE_TOKEN?.trim() ||
-    process.env.WA_GATEWAY_TOKEN?.trim() ||
-    "";
-  const gatewayUrl =
-    map[SETTING_WA_GATEWAY_URL]?.trim() ||
-    process.env.WA_GATEWAY_URL?.trim() ||
-    "https://api.fonnte.com/send";
+  if (botUrl && botSecret) {
+    try {
+      const res = await fetch(`${botUrl}/api/send`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${botSecret}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          target: params.targetPhone,
+          message: params.message,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      });
 
-  if (!token) {
-    console.error("Konfigurasi token WA Gateway (FONNTE_TOKEN / pengaturan database) belum tersedia.");
-    return {
-      sent: false,
-      notice:
-        "Balasan tersimpan di Live Monitor, namun token Fonnte/WA Gateway belum diatur.",
-    };
-  }
+      if (res.ok) {
+        return { sent: true, status: res.status };
+      }
 
-  try {
-    const isWablas = gatewayUrl.toLowerCase().includes("wablas");
-    const payload = isWablas
-      ? { phone: params.targetPhone, message: params.message }
-      : { target: params.targetPhone, message: params.message };
-
-    const res = await fetch(gatewayUrl, {
-      method: "POST",
-      headers: {
-        Authorization: token,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    console.log("Status kirim Fonnte:", res.status);
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      console.error("Error respon Fonnte:", res.status, errText);
+      const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+      const errMsg = errBody?.error || `HTTP ${res.status}`;
+      console.error("Error kirim via Baileys WA Bot:", res.status, errMsg);
       return {
         sent: false,
         status: res.status,
-        notice: `Balasan tersimpan di monitor, namun WA Gateway merespons ${res.status}${errText ? `: ${errText.slice(0, 80)}` : ""}.`,
+        notice: `Balasan tersimpan di Live Monitor, namun bot WA belum bisa mengirim (${errMsg}).`,
+      };
+    } catch (err: unknown) {
+      console.error("Gagal koneksi ke Baileys WA Bot:", err);
+      return {
+        sent: false,
+        notice: `Balasan tersimpan di Live Monitor, namun server bot WA sedang tidak terjangkau (${err instanceof Error ? err.message : "network error"}).`,
       };
     }
-
-    return { sent: true, status: res.status };
-  } catch (err: unknown) {
-    console.error("Gagal koneksi kirim Fonnte:", err);
-    return {
-      sent: false,
-      notice: `Balasan tersimpan di monitor, namun gagal kirim ke WA Gateway (${err instanceof Error ? err.message : "network error"}).`,
-    };
   }
+
+  return {
+    sent: false,
+    notice:
+      "Balasan tersimpan di Live Monitor, namun WA_BOT_URL / WA_BOT_SECRET untuk bot Baileys belum diatur di Vercel.",
+  };
 }
