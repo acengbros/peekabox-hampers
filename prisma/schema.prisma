@@ -347,3 +347,13 @@ model ActivityLog {
   @@index([actor_id])
   @@map("activity_logs")
 }
+
+model TrackRateLimit {
+  ip_hash       String    @id
+  attempts      Int       @default(0)
+  window_start  DateTime  @default(now()) @db.Timestamptz(6)
+  blocked_until DateTime? @db.Timestamptz(6)
+  updated_at    DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@map("track_rate_limits")
+}

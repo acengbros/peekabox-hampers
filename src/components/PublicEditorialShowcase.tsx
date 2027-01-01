@@ -12,7 +12,17 @@ import {
   X,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
-import { BRAND_SLOGAN } from "@/lib/brand";
+import {
+  BRAND_SLOGAN,
+  STORE_EMAIL,
+  STORE_EMAIL_URL,
+  STORE_INSTAGRAM_HANDLE,
+  STORE_INSTAGRAM_URL,
+  STORE_TIKTOK_HANDLE,
+  STORE_TIKTOK_URL,
+  STORE_WA_DISPLAY,
+  STORE_WA_URL,
+} from "@/lib/brand";
 
 export interface PublicEditionCard {
   id: string;
@@ -229,7 +239,7 @@ export default function PublicEditorialShowcase({
     let rafId = 0;
     let finishTimer: ReturnType<typeof setTimeout> | null = null;
     let startAt: number | null = null;
-    const durationMs = 1550;
+    const durationMs = 520;
 
     const step = (now: number) => {
       if (introClosedRef.current) return;
@@ -242,7 +252,7 @@ export default function PublicEditorialShowcase({
       if (t < 1) {
         rafId = requestAnimationFrame(step);
       } else {
-        finishTimer = setTimeout(() => closeIntro(), 180);
+        finishTimer = setTimeout(() => closeIntro(), 90);
       }
     };
 
@@ -586,11 +596,135 @@ export default function PublicEditorialShowcase({
               </p>
             </div>
           ) : (
-            <div
-              onMouseMove={handleMouseMove}
-              onMouseLeave={() => setHoveredCenter(false)}
-              className="group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible"
-            >
+            <>
+              {/* Desktop 2 produk berdampingan (tidak mengulang kartu dalam carousel) */}
+              {total === 2 && (
+                <div
+                  onMouseMove={handleMouseMove}
+                  onMouseLeave={() => setHoveredCenter(false)}
+                  className="hidden md:block group/deck relative isolate mt-12 w-full max-w-[820px] px-4 overflow-visible"
+                >
+                  <div
+                    aria-hidden="true"
+                    style={{ zIndex: 0 }}
+                    className="pointer-events-none absolute left-0 right-0 bottom-full -mb-5 flex items-end justify-center gap-2.5 px-1 overflow-visible transition-transform duration-300 ease-silky group-hover/deck:-translate-y-1"
+                  >
+                    {STICKER_CONFIG.map((sticker, sIdx) => {
+                      const waveClass =
+                        waveTick === 0
+                          ? ""
+                          : waveTick % 2 === 1
+                            ? "animate-peekaboox-cat-wave-a"
+                            : "animate-peekaboox-cat-wave-b";
+                      const isPeeked = peekedCatIdx === sIdx;
+                      return (
+                        <span
+                          key={`side-${sticker.src}`}
+                          onMouseEnter={() => triggerCatHeart(sIdx)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            triggerCatHeart(sIdx);
+                          }}
+                          style={{
+                            animationDelay: waveTick > 0 ? `${sIdx * 45}ms` : undefined,
+                          }}
+                          className={`pointer-events-auto cursor-pointer relative inline-flex items-end justify-center ${waveClass}`}
+                        >
+                          {isPeeked && (
+                            <Heart className="animate-peekaboox-heart-pop pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 w-3.5 h-3.5 fill-[#FF759F] text-[#FF759F] drop-shadow-2xs" />
+                          )}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={sticker.src}
+                            alt=""
+                            loading="eager"
+                            className={`w-16 lg:w-[70px] h-auto object-contain bg-transparent select-none drop-shadow-[0_4px_10px_rgba(142,41,73,0.16)] transition-transform duration-200 ease-silky hover:-translate-y-1.5 hover:scale-110 ${
+                              isPeeked ? "-translate-y-2 scale-110" : ""
+                            } ${sticker.className} ${
+                              sIdx % 2 === 0 ? "opacity-95" : "opacity-100"
+                            }`}
+                          />
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <div className="relative z-10 grid grid-cols-2 gap-6">
+                    {editions.map((ed, realIdx) => {
+                      const theme = FRAME_THEMES[realIdx % FRAME_THEMES.length];
+                      const isReady = ed.max_stock > 0;
+                      return (
+                        <Link
+                          key={`grid-${ed.id}`}
+                          href={`/order/${ed.slug}`}
+                          onMouseEnter={() => setHoveredCenter(true)}
+                          onMouseLeave={() => setHoveredCenter(false)}
+                          className={`relative group h-[min(49dvh,430px)] block rounded-[32px] border-[5px] border-white ring-2 ${theme.ringClass} ${theme.cardBgClass} p-3.5 shadow-[0_22px_50px_-14px_rgba(255,117,159,0.42)] hover:shadow-[0_26px_54px_-12px_rgba(255,117,159,0.58)] hover:-translate-y-1 overflow-hidden focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FF85A2] transition-all duration-300 lg:cursor-none`}
+                        >
+                          <div className="h-full flex flex-col">
+                            <div className="relative flex-1 min-h-0 w-full overflow-hidden rounded-[24px] ring-1 ring-[#FFD6E5]/80 bg-[#FFF4EB]">
+                              {ed.image_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={ed.image_url}
+                                  alt={ed.name}
+                                  loading="eager"
+                                  className="w-full h-full object-cover transition-transform duration-700 ease-silky group-hover:scale-[1.04]"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-[#FFEBF2] via-[#FFF9F4] to-[#FFD6E5] flex flex-col items-center justify-center gap-2 p-6 text-center">
+                                  <Gift aria-hidden="true" className="w-10 h-10 text-[#8E2949]" />
+                                  <span className="font-display font-medium text-base text-[#8E2949]">
+                                    {storeName} Curated Edition
+                                  </span>
+                                </div>
+                              )}
+
+                              <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5">
+                                <span className="px-3 py-1 rounded-full bg-[#8E2949] text-white border-2 border-white/90 text-sm font-bold tabular-nums shadow-sm">
+                                  {formatRupiah(ed.selling_price)}
+                                </span>
+                                <span
+                                  className={`px-2.5 py-1 rounded-full border-2 border-white/90 shadow-xs text-[11px] font-bold ${
+                                    isReady
+                                      ? "bg-[#FF9BB7] text-[#4A1527]"
+                                      : "bg-[#FFF3E6] text-[#8E2949]"
+                                  }`}
+                                >
+                                  {isReady ? `Ready (${ed.max_stock})` : "Pre-Order"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 px-2 pt-3 pb-1 flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <h2 className="font-display text-lg lg:text-xl font-semibold tracking-tight leading-snug text-[#6D213C]">
+                                  {ed.name}
+                                </h2>
+                                <p className="text-xs text-[#7D4459] font-medium leading-snug mt-0.5">
+                                  {ed.description || ed.item_names.join(" • ")}
+                                </p>
+                              </div>
+
+                              <span className="relative overflow-hidden inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
+                                <span className="relative z-10">Pesan</span>
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div
+                onMouseMove={handleMouseMove}
+                onMouseLeave={() => setHoveredCenter(false)}
+                className={`${
+                  total === 2 ? "md:hidden " : ""
+                }group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible`}
+              >
               {/* Barisan 6 Stiker Kucing Mengintip — selalu berada di belakang seluruh kotak produk */}
               <div
                 aria-hidden="true"
@@ -738,10 +872,10 @@ export default function PublicEditorialShowcase({
                         {/* Info Menyatu di Bawah Foto */}
                         <div className="shrink-0 px-1.5 pt-2.5 pb-0.5 sm:px-2 sm:pt-3 sm:pb-1 flex items-center justify-between gap-2.5">
                           <div className="min-w-0">
-                            <h2 className="font-display text-base sm:text-xl font-semibold tracking-tight leading-tight text-[#6D213C] line-clamp-1">
+                            <h2 className="font-display text-base sm:text-xl font-semibold tracking-tight leading-snug text-[#6D213C]">
                               {ed.name}
                             </h2>
-                            <p className="text-[11px] sm:text-xs text-[#7D4459] font-medium line-clamp-1 mt-0.5">
+                            <p className="text-[11px] sm:text-xs text-[#7D4459] font-medium leading-snug mt-0.5">
                               {ed.description || ed.item_names.join(" • ")}
                             </p>
                           </div>
@@ -761,18 +895,19 @@ export default function PublicEditorialShowcase({
                   </div>
                 );
               })}
-            </div>
+              </div>
+            </>
           )}
         </main>
 
         {/* 4. Kontrol Carousel Kiri-Kanan & Jelly Pills Bawah */}
         <footer
-          className={`pb-motion-reduce-safe shrink-0 mt-4 md:mt-5 px-4 sm:px-6 pb-4 sm:pb-5 pt-1 flex flex-col items-center gap-2.5 z-20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] delay-[240ms] ${
+          className={`pb-motion-reduce-safe shrink-0 mt-3 md:mt-4 px-4 sm:px-6 pb-3 sm:pb-4 pt-1 flex flex-col items-center gap-2 z-20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] delay-[240ms] ${
             preloaderDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
           {total > 1 && (
-            <div className="flex items-center gap-2.5">
+            <div className={total === 2 ? "flex items-center gap-2.5 md:hidden" : "flex items-center gap-2.5"}>
               <button
                 type="button"
                 onClick={goPrev}
@@ -833,6 +968,42 @@ export default function PublicEditorialShowcase({
               className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#FFF7EE] border-2 border-[#FAD8C0] shadow-[0_3px_0_#FDE7D6] text-[#7A3B2E] hover:bg-[#8E2949] hover:text-white hover:border-[#8E2949] text-xs font-bold active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky"
             >
               Order Kantor / Event (&gt;10 Box)
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] font-semibold text-[#7D4459]">
+            <a
+              href={STORE_WA_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#8E2949] underline-offset-2 hover:underline"
+            >
+              WA {STORE_WA_DISPLAY}
+            </a>
+            <span aria-hidden="true" className="text-[#E6B2C3]">•</span>
+            <a
+              href={STORE_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#8E2949] underline-offset-2 hover:underline"
+            >
+              IG {STORE_INSTAGRAM_HANDLE}
+            </a>
+            <span aria-hidden="true" className="text-[#E6B2C3]">•</span>
+            <a
+              href={STORE_TIKTOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#8E2949] underline-offset-2 hover:underline"
+            >
+              TikTok {STORE_TIKTOK_HANDLE}
+            </a>
+            <span aria-hidden="true" className="text-[#E6B2C3]">•</span>
+            <a
+              href={STORE_EMAIL_URL}
+              className="hover:text-[#8E2949] underline-offset-2 hover:underline"
+            >
+              {STORE_EMAIL}
             </a>
           </div>
         </footer>
@@ -913,10 +1084,10 @@ export default function PublicEditorialShowcase({
                   1
                 </span>
                 <div>
-                  <p className="font-bold text-[#6D213C]">Pilih Edisi di Tengah</p>
+                  <p className="font-bold text-[#6D213C]">1. Pilih Edisi Hampers</p>
                   <p className="text-[#7D4459] mt-0.5 leading-relaxed">
-                    Swipe kiri/kanan atau scroll untuk menggeser koleksi, lalu klik kartu tengah
-                    untuk detail &amp; video unboxing.
+                    Pilih edisi hampers favoritmu di katalog, lalu buka halaman detail untuk melihat
+                    rincian isi hadiah di dalamnya.
                   </p>
                 </div>
               </div>
@@ -928,10 +1099,10 @@ export default function PublicEditorialShowcase({
                   2
                 </span>
                 <div>
-                  <p className="font-bold text-[#6D213C]">Isi Detail &amp; Wish Card</p>
+                  <p className="font-bold text-[#6D213C]">2. Isi Form &amp; Wish Card</p>
                   <p className="text-[#7D4459] mt-0.5 leading-relaxed">
-                    Lengkapi pengirim, penerima, ucapan personal, serta opsi kardus pelapis luar
-                    jika kirim luar kota.
+                    Lengkapi data pengirim, penerima, alamat lengkap, serta ucapan gratis untuk wish
+                    card.
                   </p>
                 </div>
               </div>
@@ -943,9 +1114,10 @@ export default function PublicEditorialShowcase({
                   3
                 </span>
                 <div>
-                  <p className="font-bold text-[#6D213C]">Konfirmasi &amp; Lacak Real-Time</p>
+                  <p className="font-bold text-[#6D213C]">3. Konfirmasi Ongkir &amp; Bayar QRIS</p>
                   <p className="text-[#7D4459] mt-0.5 leading-relaxed">
-                    Pesanan tersimpan &amp; siap dikonfirmasi ke WhatsApp Admin resmi {storeName}.
+                    Lanjut ke WhatsApp agar admin menghitung ongkir &amp; total tagihan, lalu bayar
+                    pakai QRIS {storeName} dan kirim bukti transfer di chat WhatsApp.
                   </p>
                 </div>
               </div>
@@ -1047,7 +1219,7 @@ export default function PublicEditorialShowcase({
 
                     <div className="p-4 flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="font-display text-base sm:text-lg font-semibold text-[#6D213C] truncate">
+                        <h3 className="font-display text-base sm:text-lg font-semibold leading-snug text-[#6D213C]">
                           {ed.name}
                         </h3>
                         <p className="text-xs font-bold tabular-nums text-[#B83260] mt-0.5">

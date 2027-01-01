@@ -316,7 +316,7 @@ export default function FinanceClient({
               <input
                 value={settings.whatsapp_admin}
                 onChange={(e) => setSettings({ ...settings, whatsapp_admin: e.target.value })}
-                placeholder="6281234567890"
+                placeholder="6285111375028"
                 className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE]"
               />
             </div>
@@ -369,7 +369,7 @@ export default function FinanceClient({
                 rows={2}
                 value={settings.payment_info || ""}
                 onChange={(e) => setSettings({ ...settings, payment_info: e.target.value })}
-                placeholder="BCA 1234567890 a.n. PeekaBoox Studio • QRIS PeekaBoox"
+                placeholder="QRIS PeekaBoox (a.n. PEEK A BOOX)"
                 className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE] text-xs"
               />
             </div>

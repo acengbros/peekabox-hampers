@@ -48,6 +48,7 @@ export default async function PublicOrderSlugPage({
       max_stock: metrics.maxStock,
       item_names: ed.items.map((i) => i.raw_material.name),
       bom_display: ed.items.map((i) => ({
+        sku_code: i.raw_material.sku_code,
         name: i.raw_material.name,
         category: i.raw_material.category,
         qty_label: formatQty(i.qty_needed, i.raw_material.unit),

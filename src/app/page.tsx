@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { computeEditionMetrics } from "@/lib/bom";
-import { BRAND_SLOGAN, resolveStoreName } from "@/lib/brand";
+import { BRAND_SLOGAN, resolveAdminWaNumber, resolveStoreName } from "@/lib/brand";
 import PublicEditorialShowcase, {
   type PublicEditionCard,
 } from "@/components/PublicEditorialShowcase";
@@ -21,9 +21,7 @@ export default async function PublicCatalogPage() {
 
   const map = Object.fromEntries(settingsRows.map((s) => [s.key, s.value]));
   const storeName = resolveStoreName(map.store_name);
-  const rawWa = (map.whatsapp_admin || process.env.NEXT_PUBLIC_WHATSAPP_ADMIN || "6281234567890")
-    .replace(/[^\d]/g, "");
-  const waNumber = rawWa.startsWith("0") ? `62${rawWa.slice(1)}` : rawWa;
+  const waNumber = resolveAdminWaNumber(map.whatsapp_admin || process.env.NEXT_PUBLIC_WHATSAPP_ADMIN);
   const whatsappContactUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     `Halo Admin ${storeName} (${BRAND_SLOGAN})! Saya mau tanya-tanya soal koleksi hampersnya dong.`
   )}`;

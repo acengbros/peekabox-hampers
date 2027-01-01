@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { OrderStatus } from "@prisma/client";
 import { findPurchaseLogsSafe } from "@/lib/finance";
-import { DEFAULT_PAYMENT_INFO, resolveStoreName } from "@/lib/brand";
+import { DEFAULT_PAYMENT_INFO, resolveAdminWaNumber, resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import AuditClient from "@/components/AuditClient";
 
@@ -185,7 +185,7 @@ export default async function AuditPage({
           })),
           initialSettings: {
             store_name: resolveStoreName(settingsMap.store_name),
-            whatsapp_admin: settingsMap.whatsapp_admin || "6281234567890",
+            whatsapp_admin: resolveAdminWaNumber(settingsMap.whatsapp_admin),
             outer_box_fee: settingsMap.outer_box_fee || "3000",
             shopee_fee_percent: settingsMap.shopee_fee_percent || "8",
             reinvest_profit_percent: settingsMap.reinvest_profit_percent || "70",

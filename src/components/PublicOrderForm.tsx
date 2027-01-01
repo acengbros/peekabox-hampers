@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Gift,
@@ -12,15 +12,23 @@ import {
   ArrowLeft,
   Play,
   PackageCheck,
-  Copy,
-  Check,
-  Wallet,
-  Upload,
-  X,
+  Download,
+  QrCode,
+  AlertCircle,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/bom";
-import { BRAND_SLOGAN, DEFAULT_PAYMENT_INFO } from "@/lib/brand";
-import { compressImageToUpload } from "@/lib/image-compress";
+import {
+  BRAND_SLOGAN,
+  STORE_EMAIL,
+  STORE_EMAIL_URL,
+  STORE_INSTAGRAM_HANDLE,
+  STORE_INSTAGRAM_URL,
+  STORE_QRIS_IMAGE,
+  STORE_TIKTOK_HANDLE,
+  STORE_TIKTOK_URL,
+  STORE_WA_DISPLAY,
+  STORE_WA_URL,
+} from "@/lib/brand";
 
 interface EditionPublicOption {
   id: string;
@@ -33,6 +41,7 @@ interface EditionPublicOption {
   max_stock: number;
   item_names: string[];
   bom_display?: {
+    sku_code?: string;
     name: string;
     category: string;
     qty_label: string;
@@ -87,7 +96,6 @@ export default function PublicOrderForm({
   editions,
   initialSlug,
   outerBoxFee,
-  paymentInfo = DEFAULT_PAYMENT_INFO,
 }: Props) {
   const initialEd = editions.find((e) => e.slug === initialSlug) || editions[0];
   const [selectedSlug, setSelectedSlug] = useState(initialEd?.slug || "");
@@ -139,57 +147,92 @@ export default function PublicOrderForm({
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [copiedPayment, setCopiedPayment] = useState(false);
-  const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
-  const [uploadingProof, setUploadingProof] = useState(false);
-  const [proofError, setProofError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const errorSummaryRef = useRef<HTMLDivElement | null>(null);
   const [submitted, setSubmitted] = useState<{
     order_number: string;
     total_price: number;
     whatsappUrl: string;
-    hasProof: boolean;
   } | null>(null);
 
   const selectedEdition = editions.find((e) => e.slug === selectedSlug) || initialEd;
+  const maxOrderQty =
+    selectedEdition && selectedEdition.max_stock > 0 ? selectedEdition.max_stock : 20;
   const totalPrice =
     (selectedEdition?.selling_price || 0) * quantity + (useOuterBox ? outerBoxFee * quantity : 0);
 
-  async function handleProofFileChange(file: File | null) {
-    if (!file) return;
-    setProofError(null);
-    const allowed = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
-    if (!allowed.has(file.type.toLowerCase())) {
-      setProofError("Format bukti transfer harus JPG, PNG, atau WebP.");
-      return;
+  function validateOrderFields(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxOrderQty) {
+      errs.quantity =
+        selectedEdition && selectedEdition.max_stock > 0
+          ? `Jumlah harus antara 1 sampai ${selectedEdition.max_stock} paket.`
+          : "Jumlah paket minimal 1 dan maksimal 20.";
     }
-    if (file.size > 3 * 1024 * 1024) {
-      setProofError("Ukuran screenshot bukti transfer maksimal 3 MB.");
-      return;
+    if (!senderName.trim()) {
+      errs.sender_name = "Nama pengirim wajib diisi.";
     }
+    if (!recipientName.trim()) {
+      errs.recipient_name = "Nama penerima wajib diisi.";
+    }
+    const phoneDigits = recipientPhone.replace(/[^\d]/g, "");
+    if (!recipientPhone.trim() || phoneDigits.length < 8 || phoneDigits.length > 16) {
+      errs.recipient_phone = "No. WhatsApp / HP penerima wajib diisi (8–16 digit).";
+    }
+    if (!shippingAddress.trim() || shippingAddress.trim().length < 8) {
+      errs.shipping_address = "Alamat lengkap pengiriman wajib diisi (minimal 8 karakter).";
+    }
+    if (wishCardText.trim().length > 180) {
+      errs.wish_card_text = "Pesan wish card maksimal 180 karakter.";
+    }
+    return errs;
+  }
 
-    setUploadingProof(true);
-    try {
-      const compressed = await compressImageToUpload(file, 1000, 0.8);
-      const res = await fetch("/api/upload?folder=payment-proofs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl: compressed.dataUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal mengunggah bukti transfer.");
-      setPaymentProofUrl(data.url);
-    } catch (err: unknown) {
-      setProofError(err instanceof Error ? err.message : "Gagal mengunggah bukti transfer.");
-    } finally {
-      setUploadingProof(false);
-    }
+  function validateSingleField(field: string, value: string) {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (field === "sender_name") {
+        if (!value.trim()) next.sender_name = "Nama pengirim wajib diisi.";
+        else delete next.sender_name;
+      } else if (field === "recipient_name") {
+        if (!value.trim()) next.recipient_name = "Nama penerima wajib diisi.";
+        else delete next.recipient_name;
+      } else if (field === "recipient_phone") {
+        const d = value.replace(/[^\d]/g, "");
+        if (!value.trim() || d.length < 8 || d.length > 16) {
+          next.recipient_phone = "No. WhatsApp / HP penerima wajib diisi (8–16 digit).";
+        } else {
+          delete next.recipient_phone;
+        }
+      } else if (field === "shipping_address") {
+        if (!value.trim() || value.trim().length < 8) {
+          next.shipping_address = "Alamat lengkap pengiriman wajib diisi (minimal 8 karakter).";
+        } else {
+          delete next.shipping_address;
+        }
+      }
+      return next;
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedEdition) return;
+
+    const clientErrors = validateOrderFields();
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      setErrorMsg("Mohon lengkapi kolom wajib bertanda * terlebih dahulu.");
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        errorSummaryRef.current?.focus();
+      });
+      return;
+    }
+
     setSubmitting(true);
     setErrorMsg(null);
+    setFieldErrors({});
 
     try {
       const res = await fetch("/api/public-order", {
@@ -205,34 +248,49 @@ export default function PublicOrderForm({
           shipping_address: shippingAddress,
           wish_card_text: wishCardText,
           special_note: specialNote,
-          payment_proof_url: paymentProofUrl,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal membuat pesanan.");
+      if (!res.ok) {
+        if (data.fieldErrors && typeof data.fieldErrors === "object") {
+          setFieldErrors(data.fieldErrors);
+        }
+        throw new Error(data.error || "Gagal membuat pesanan.");
+      }
 
       setSubmitted({
         order_number: data.order.order_number,
         total_price: data.order.total_price,
         whatsappUrl: data.whatsappUrl,
-        hasProof: Boolean(paymentProofUrl),
       });
       setShowConfetti(true);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Terjadi kesalahan.");
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        errorSummaryRef.current?.focus();
+      });
     } finally {
       setSubmitting(false);
     }
   }
 
-  const displayItems =
+  const rawBomItems =
     selectedEdition?.bom_display && selectedEdition.bom_display.length > 0
       ? selectedEdition.bom_display
       : (selectedEdition?.item_names || []).map((name) => ({
+          sku_code: undefined,
           name,
           category: "ISI_HAMPERS",
           qty_label: "1x",
         }));
+
+  const displayItems = rawBomItems.filter(
+    (item) =>
+      item.category === "ISI_HAMPERS" ||
+      item.sku_code === "PKG-WISH-CARD" ||
+      /wish\s*card|stiker|sticker/i.test(item.name)
+  );
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-2 bg-kawaii-blush text-[#5E2338]">
@@ -319,7 +377,7 @@ export default function PublicOrderForm({
       {/* ================================================================ */}
       {/* PANEL KIRI (50% Desktop / Bawah di HP): DETAIL + FORM PEMESANAN  */}
       {/* ================================================================ */}
-      <section className="order-2 lg:order-1 bg-[#FFF8FA] px-5 py-7 sm:px-10 sm:py-10">
+      <section className="order-2 lg:order-1 bg-[#FFF8FA] px-5 pt-7 pb-32 sm:px-10 lg:py-10">
         <div className="max-w-xl mx-auto space-y-6">
           {/* Header PeekaBoox */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
@@ -414,15 +472,21 @@ export default function PublicOrderForm({
                   {displayItems.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#FFF6F9] border border-[#FFD6E5] text-xs"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#FFF6F9] border border-[#FFD6E5] text-xs"
                     >
-                      <span className="font-semibold text-[#6D213C] truncate">{item.name}</span>
+                      <span className="font-semibold text-[#6D213C] leading-snug break-words">
+                        {item.name}
+                      </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#FFD1E3] text-[11px] font-bold tabular-nums text-[#8E2949] shrink-0">
                         {item.qty_label}
                       </span>
                     </div>
                   ))}
                 </div>
+                <p className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF6F9] border border-[#FFD6E5] text-xs font-semibold text-[#7D4459]">
+                  <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5 text-[#8E2949] shrink-0" />
+                  Sudah termasuk packaging aman
+                </p>
               </div>
             </div>
           )}
@@ -457,114 +521,135 @@ export default function PublicOrderForm({
                 </div>
               )}
 
-              <div className="animate-peekaboox-pop w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#141414] flex items-center justify-center mx-auto shadow-xs relative z-10">
-                <CheckCircle2 className="w-8 h-8 text-[#FF85A2]" />
+              <div className="animate-peekaboox-pop w-14 h-14 rounded-2xl bg-[#FFEBF0] text-[#8E2949] flex items-center justify-center mx-auto shadow-xs relative z-10">
+                <CheckCircle2 aria-hidden="true" className="w-8 h-8 text-[#FF85A2]" />
               </div>
               <div>
-                <p className="text-[11px] font-black uppercase tracking-widest text-[#D81B60]">
-                  Pesanan Berhasil Disimpan
+                <p className="text-[11px] font-black uppercase tracking-widest text-[#8E2949]">
+                  Pesanan Berhasil Dicatat
                 </p>
-                <h2 className="text-xl font-black text-[#141414] mt-0.5">
+                <h2 className="text-xl font-black text-[#6D213C] mt-0.5">
                   No. Order: {submitted.order_number}
                 </h2>
               </div>
 
-              <div className="rounded-2xl bg-[#FFF5F8]/80 border border-[#FAD1DE]/70 p-4 text-left space-y-2.5">
+              <div className="rounded-2xl bg-[#FFF5F8] border-2 border-[#FFD1E3] p-4 text-left space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-600 font-semibold">Total Tagihan</span>
-                  <span className="text-lg font-black text-[#141414]">
+                  <span className="text-[#7D4459] font-semibold">Estimasi Subtotal Produk</span>
+                  <span className="tabular-nums text-lg font-black text-[#6D213C]">
                     {formatRupiah(submitted.total_price)}
                   </span>
                 </div>
-                <div className="pt-2 border-t border-[#FAD1DE]/70 space-y-1.5">
-                  <p className="text-[11px] font-black uppercase tracking-wider text-zinc-600 flex items-center gap-1.5">
-                    <Wallet className="w-3.5 h-3.5 text-[#FF85A2]" />
-                    Info Pembayaran (Rekening / QRIS {storeName})
-                  </p>
-                  <p className="text-xs font-semibold text-[#141414] whitespace-pre-wrap leading-relaxed">
-                    {paymentInfo}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(paymentInfo);
-                      setCopiedPayment(true);
-                      setTimeout(() => setCopiedPayment(false), 1800);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#FAD1DE]/80 text-[11px] font-bold text-[#141414] hover:bg-[#FFEBF0] transition-colors"
+                <p className="text-[11px] font-semibold text-[#8E2949]">
+                  Belum termasuk ongkir. Simpan No. Order di atas untuk melacak status pesananmu.
+                </p>
+              </div>
+
+              {/* QRIS Payment Card (untouched public/qris.jpg) */}
+              <div className="rounded-2xl bg-white border-2 border-[#FFD1E3] p-4 sm:p-5 space-y-3 text-center">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFEBF2] text-[#8E2949] text-xs font-extrabold">
+                  <QrCode aria-hidden="true" className="w-3.5 h-3.5" />
+                  Bayar setelah total dikonfirmasi admin
+                </div>
+                <p className="text-xs text-[#7D4459] leading-relaxed">
+                  Klik tombol WhatsApp di bawah agar admin menghitung total + ongkir. Setelah
+                  dikonfirmasi, scan atau unduh QRIS resmi <strong>PEEK A BOOX</strong> lalu kirim
+                  bukti transfer di chat WhatsApp.
+                </p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={STORE_QRIS_IMAGE}
+                  alt="QRIS PeekaBoox a.n. PEEK A BOOX"
+                  className="w-full max-w-[260px] h-auto mx-auto rounded-2xl border border-[#FFD1E3] shadow-sm bg-white"
+                />
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <a
+                    href={STORE_QRIS_IMAGE}
+                    download="QRIS-PeekaBoox.jpg"
+                    className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#FFF5F8] border-2 border-[#E6B2C3] text-[#6D213C] font-bold text-xs sm:text-sm hover:bg-[#FFEBF2] transition-colors"
                   >
-                    {copiedPayment ? (
-                      <>
-                        <Check className="w-3 h-3" /> Info Pembayaran Disalin
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" /> Salin Info Rekening
-                      </>
-                    )}
-                  </button>
+                    <Download aria-hidden="true" className="w-4 h-4 text-[#8E2949]" />
+                    Unduh QRIS
+                  </a>
+                  <a
+                    href={submitted.whatsappUrl}
+                    className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#8E2949] text-white font-extrabold text-xs sm:text-sm hover:bg-[#6D213C] active:scale-[0.98] transition-all duration-200 shadow-soft-pink"
+                  >
+                    <MessageCircle aria-hidden="true" className="w-4 h-4" />
+                    Konfirmasi via WhatsApp
+                  </a>
                 </div>
               </div>
-
-              <div className="p-3.5 rounded-2xl bg-[#FFF5F8] border border-[#FAD1DE] text-xs text-zinc-700 leading-relaxed">
-                Pesanan diterima dan <strong>menunggu verifikasi mutasi</strong>. Butuh bantuan
-                langsung atau request khusus? Ketik{" "}
-                <code className="px-1.5 py-0.5 rounded-md bg-[#141414] text-[#FFB6C1] font-bold">
-                  Chat Admin
-                </code>{" "}
-                di WhatsApp untuk terhubung dengan tim kami.
-              </div>
-
-              <a
-                href={submitted.whatsappUrl}
-                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#141414] via-[#1f181c] to-[#D81B60]/90 text-[#FFF5F8] font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition-all duration-300 ease-silky shadow-soft-pink"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Kirim Konfirmasi ke WhatsApp
-              </a>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form id="public-order-form" noValidate onSubmit={handleSubmit} className="space-y-4">
               {errorMsg && (
-                <div className="p-3.5 rounded-2xl bg-red-50/90 border border-red-200 text-red-700 text-sm font-medium">
-                  {errorMsg}
+                <div
+                  ref={errorSummaryRef}
+                  tabIndex={-1}
+                  role="alert"
+                  className="p-3.5 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 text-xs sm:text-sm font-semibold flex items-start gap-2 focus:outline-none focus:ring-2 focus:ring-red-400"
+                >
+                  <AlertCircle aria-hidden="true" className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />
+                  <div className="space-y-1">
+                    <p>{errorMsg}</p>
+                    {Object.keys(fieldErrors).length > 1 && (
+                      <ul className="list-disc pl-4 space-y-0.5 text-xs font-medium">
+                        {Object.entries(fieldErrors).map(([k, v]) => (
+                          <li key={k}>{v}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
               )}
 
               {/* Blok 1: Qty & Kardus Pelapis Luar */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60">
+              <div className="bg-white rounded-2xl p-5 shadow-sm border-2 border-[#FFD6E5]">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
-                  <div className="p-3.5 rounded-2xl bg-[#FFF5F8]/85 border border-[#FAD1DE]/70">
+                  <div className="p-3.5 rounded-2xl bg-[#FFF5F8] border-2 border-[#E6B2C3]">
                     <label
                       htmlFor="order-quantity"
-                      className="block text-xs font-bold text-zinc-700 mb-1"
+                      className="block text-xs font-bold text-[#6D213C] mb-1"
                     >
-                      Jumlah Paket
+                      Jumlah Paket *
                     </label>
                     <input
                       id="order-quantity"
                       type="number"
                       min={1}
-                      max={Math.max(1, selectedEdition?.max_stock || 10)}
+                      max={maxOrderQty}
                       value={quantity}
-                      onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#FAD1DE]/80 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setQuantity(Number.isFinite(val) ? Math.max(1, Math.min(maxOrderQty, val)) : 1);
+                      }}
+                      className={`w-full px-3 py-2 rounded-xl bg-white border-2 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 transition-all duration-200 ${
+                        fieldErrors.quantity
+                          ? "border-red-500 bg-red-50/40"
+                          : "border-[#DFA8BA] focus:border-[#8E2949]"
+                      }`}
                     />
+                    {fieldErrors.quantity && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">
+                        {fieldErrors.quantity}
+                      </p>
+                    )}
                   </div>
 
-                  <label className="sm:col-span-2 flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFEBF0]/80 border border-[#FAD1DE]/70 cursor-pointer hover:bg-[#FFEBF0] transition-colors duration-200">
+                  <label className="sm:col-span-2 flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFEBF0]/80 border-2 border-[#FFD1E3] cursor-pointer hover:bg-[#FFEBF0] transition-colors duration-200">
                     <input
                       type="checkbox"
                       checked={useOuterBox}
                       onChange={(e) => setUseOuterBox(e.target.checked)}
-                      className="mt-1 w-4 h-4 accent-[#141414]"
+                      className="mt-1 w-4 h-4 accent-[#8E2949]"
                     />
                     <div className="text-xs">
-                      <p className="font-extrabold text-[#141414] flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-[#FF85A2]" />
+                      <p className="font-extrabold text-[#6D213C] flex items-center gap-1.5">
+                        <ShieldCheck aria-hidden="true" className="w-4 h-4 text-[#FF85A2]" />
                         Tambah Kardus Pelapis Luar (+{formatRupiah(outerBoxFee)}/paket)
                       </p>
-                      <p className="text-zinc-600 mt-0.5">
+                      <p className="text-[#7D4459] mt-0.5">
                         Direkomendasikan untuk pengiriman luar kota agar box hampers tetap mulus &amp;
                         aman.
                       </p>
@@ -574,42 +659,72 @@ export default function PublicOrderForm({
               </div>
 
               {/* Blok 2: Detail Pengirim & Penerima */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3.5">
-                <label className="block text-xs font-black uppercase tracking-wider text-zinc-600">
-                  Detail Pengirim &amp; Penerima
-                </label>
+              <div className="bg-white rounded-2xl p-5 shadow-sm border-2 border-[#FFD6E5] space-y-3.5">
+                <p className="block text-xs font-black uppercase tracking-wider text-[#8E2949]">
+                  Detail Pengirim &amp; Penerima (Wajib *)
+                </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
                     <label
                       htmlFor="order-sender-name"
-                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                      className="block text-xs font-bold mb-1 text-[#6D213C]"
                     >
                       Nama Pengirim (From) *
                     </label>
                     <input
                       id="order-sender-name"
                       required
+                      aria-invalid={Boolean(fieldErrors.sender_name)}
                       placeholder="Contoh: Nadia"
                       value={senderName}
-                      onChange={(e) => setSenderName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                      onChange={(e) => {
+                        setSenderName(e.target.value);
+                        if (fieldErrors.sender_name) validateSingleField("sender_name", e.target.value);
+                      }}
+                      onBlur={(e) => validateSingleField("sender_name", e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white border-2 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 transition-all duration-200 ${
+                        fieldErrors.sender_name
+                          ? "border-red-500 bg-red-50/40"
+                          : "border-[#DFA8BA] focus:border-[#8E2949]"
+                      }`}
                     />
+                    {fieldErrors.sender_name && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">
+                        {fieldErrors.sender_name}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label
                       htmlFor="order-recipient-name"
-                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                      className="block text-xs font-bold mb-1 text-[#6D213C]"
                     >
                       Nama Penerima (To) *
                     </label>
                     <input
                       id="order-recipient-name"
                       required
+                      aria-invalid={Boolean(fieldErrors.recipient_name)}
                       placeholder="Contoh: Clarissa"
                       value={recipientName}
-                      onChange={(e) => setRecipientName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                      onChange={(e) => {
+                        setRecipientName(e.target.value);
+                        if (fieldErrors.recipient_name) {
+                          validateSingleField("recipient_name", e.target.value);
+                        }
+                      }}
+                      onBlur={(e) => validateSingleField("recipient_name", e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white border-2 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 transition-all duration-200 ${
+                        fieldErrors.recipient_name
+                          ? "border-red-500 bg-red-50/40"
+                          : "border-[#DFA8BA] focus:border-[#8E2949]"
+                      }`}
                     />
+                    {fieldErrors.recipient_name && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">
+                        {fieldErrors.recipient_name}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -617,38 +732,75 @@ export default function PublicOrderForm({
                   <div>
                     <label
                       htmlFor="order-recipient-phone"
-                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                      className="block text-xs font-bold mb-1 text-[#6D213C]"
                     >
-                      No. HP Penerima / WA
+                      No. WhatsApp / HP Penerima *
                     </label>
                     <input
                       id="order-recipient-phone"
-                      placeholder="0812..."
+                      type="tel"
+                      inputMode="tel"
+                      required
+                      aria-invalid={Boolean(fieldErrors.recipient_phone)}
+                      placeholder="081234567890"
                       value={recipientPhone}
-                      onChange={(e) => setRecipientPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                      onChange={(e) => {
+                        setRecipientPhone(e.target.value);
+                        if (fieldErrors.recipient_phone) {
+                          validateSingleField("recipient_phone", e.target.value);
+                        }
+                      }}
+                      onBlur={(e) => validateSingleField("recipient_phone", e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white border-2 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 transition-all duration-200 ${
+                        fieldErrors.recipient_phone
+                          ? "border-red-500 bg-red-50/40"
+                          : "border-[#DFA8BA] focus:border-[#8E2949]"
+                      }`}
                     />
+                    {fieldErrors.recipient_phone && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">
+                        {fieldErrors.recipient_phone}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label
                       htmlFor="order-shipping-address"
-                      className="block text-xs font-semibold mb-1 text-zinc-700"
+                      className="block text-xs font-bold mb-1 text-[#6D213C]"
                     >
-                      Alamat Pengiriman
+                      Alamat Pengiriman Lengkap *
                     </label>
-                    <input
+                    <textarea
                       id="order-shipping-address"
-                      placeholder="Alamat lengkap + kode pos"
+                      rows={2}
+                      required
+                      aria-invalid={Boolean(fieldErrors.shipping_address)}
+                      placeholder="Jalan, No. Rumah, Kec, Kota, Kode Pos"
                       value={shippingAddress}
-                      onChange={(e) => setShippingAddress(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                      onChange={(e) => {
+                        setShippingAddress(e.target.value);
+                        if (fieldErrors.shipping_address) {
+                          validateSingleField("shipping_address", e.target.value);
+                        }
+                      }}
+                      onBlur={(e) => validateSingleField("shipping_address", e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white border-2 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 transition-all duration-200 ${
+                        fieldErrors.shipping_address
+                          ? "border-red-500 bg-red-50/40"
+                          : "border-[#DFA8BA] focus:border-[#8E2949]"
+                      }`}
                     />
+                    {fieldErrors.shipping_address && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">
+                        {fieldErrors.shipping_address}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
 
               {/* Blok 3: Kartu Ucapan & Request Khusus */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3.5">
+              <div className="bg-white rounded-2xl p-5 shadow-sm border-2 border-[#FFD6E5] space-y-3.5">
                 <div className="text-sm space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
@@ -750,122 +902,56 @@ export default function PublicOrderForm({
                     placeholder="Tulis ucapan spesial Anda di sini (maks 180 karakter)..."
                     value={wishCardText}
                     onChange={(e) => setWishCardText(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#DFA8BA] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#8E2949] transition-all duration-200"
                   />
-                  <p className="text-[11px] text-zinc-600 text-right">
-                    {wishCardText.length}/180 karakter (muat rapi di stiker termal)
-                  </p>
+                  <p className="text-[11px] text-zinc-600 text-right">{wishCardText.length}/180 karakter</p>
                 </div>
 
                 <div className="text-sm">
                   <label
                     htmlFor="order-special-note"
-                    className="block text-xs font-semibold mb-1 text-zinc-700"
+                    className="block text-xs font-bold mb-1 text-[#6D213C]"
                   >
-                    Instruksi Khusus / Request Packing (Opsional)
+                    Instruksi Khusus (Opsional)
                   </label>
                   <input
                     id="order-special-note"
-                    placeholder="Misal: Request warna pita / tes lampu LED sebelum kirim"
+                    placeholder="Contoh: pita pink / tes lampu"
                     value={specialNote}
                     onChange={(e) => setSpecialNote(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/90 border border-[#FAD1DE]/80 focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#FF85A2] transition-all duration-200"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#DFA8BA] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/40 focus:border-[#8E2949] transition-all duration-200"
                   />
                 </div>
               </div>
 
-              {/* Blok 4: Upload Screenshot Bukti Transfer */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-5 shadow-sm border border-[#FAD1DE]/60 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-xs font-black uppercase tracking-wider text-zinc-700">
-                    Screenshot Bukti Transfer (JPG / PNG / WebP, Maks 3 MB)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(paymentInfo);
-                      setCopiedPayment(true);
-                      setTimeout(() => setCopiedPayment(false), 1800);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF5F8] border border-[#FAD1DE] text-[11px] font-bold text-[#141414] hover:bg-[#FFEBF0]"
-                  >
-                    {copiedPayment ? (
-                      <>
-                        <Check className="w-3 h-3" /> Rekening Disalin
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" /> Salin Info Rekening
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <div className="p-3 rounded-xl bg-[#FFF5F8]/90 border border-[#FAD1DE]/70 text-xs text-zinc-700 whitespace-pre-wrap leading-relaxed">
-                  {paymentInfo}
-                </div>
-
-                {proofError && (
-                  <p className="text-xs font-semibold text-red-600">{proofError}</p>
-                )}
-
-                {paymentProofUrl ? (
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FFF5F8] border border-[#FF85A2]/60">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={paymentProofUrl}
-                      alt="Preview bukti transfer"
-                      className="w-16 h-16 rounded-xl object-cover border border-[#FAD1DE] shrink-0"
-                    />
-                    <div className="flex-1 min-w-0 text-xs">
-                      <p className="font-bold text-[#141414]">Bukti transfer siap dikirim</p>
-                      <p className="text-zinc-500">
-                        Menunggu verifikasi mutasi oleh Owner setelah submit.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentProofUrl(null)}
-                      aria-label="Hapus bukti transfer"
-                      className="w-8 h-8 rounded-full bg-white border border-[#FAD1DE] flex items-center justify-center text-zinc-600 hover:text-red-600 shrink-0"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-[#FF85A2] bg-[#FFF5F8]/70 hover:bg-[#FFEBF0] cursor-pointer text-xs font-bold text-[#141414] transition">
-                    <Upload className="w-4 h-4 text-[#D81B60]" />
-                    <span>
-                      {uploadingProof
-                        ? "Mengunggah bukti transfer..."
-                        : "Pilih Screenshot Bukti Transfer (Opsional / Langsung Bayar)"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={uploadingProof}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0] ?? null;
-                        handleProofFileChange(f);
-                        e.target.value = "";
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
+              {/* Alur Pembayaran QRIS */}
+              <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-[#FFD6E5] space-y-2">
+                <p className="text-xs font-black uppercase tracking-wider text-[#8E2949] flex items-center gap-1.5">
+                  <QrCode aria-hidden="true" className="w-4 h-4 text-[#FF85A2]" />
+                  Alur Pembayaran (QRIS Only)
+                </p>
+                <p className="text-xs text-[#7D4459] leading-relaxed">
+                  <strong>1. Kirim form ini</strong> &rarr;{" "}
+                  <strong>2. Admin konfirmasi total + ongkir via WhatsApp</strong> &rarr;{" "}
+                  <strong>3. Bayar lewat QRIS</strong> &rarr;{" "}
+                  <strong>4. Kirim bukti transfer di WhatsApp</strong>.
+                </p>
               </div>
 
-              {/* Total & Submit CTA */}
+              {/* Total & Submit CTA (Desktop & inline reference) */}
               <div className="bg-white rounded-3xl p-5 border-2 border-[#FFD6E5] shadow-soft-pink flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-xs font-bold text-[#8E2949]">Estimasi Total Tagihan</p>
                   <p className="tabular-nums text-2xl font-extrabold text-[#6D213C]">
                     {formatRupiah(totalPrice)}
                   </p>
+                  <p className="text-[11px] font-semibold text-[#8E2949] mt-0.5">
+                    Belum termasuk ongkir
+                  </p>
                 </div>
                 <button
                   type="submit"
-                  disabled={submitting || uploadingProof || !selectedEdition}
+                  disabled={submitting || !selectedEdition}
                   className="cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#8E2949] text-white border-2 border-[#8E2949] shadow-[0_3px_0_#FFD1E3] hover:bg-[#FF85A2] hover:text-[#4A1527] hover:border-[#FF85A2] font-bold text-sm active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky disabled:opacity-50"
                 >
                   <MessageCircle aria-hidden="true" className="w-4 h-4" />
@@ -874,8 +960,65 @@ export default function PublicOrderForm({
               </div>
             </form>
           )}
+
+          {/* Footer Kontak Resmi PeekaBoox */}
+          <footer className="pt-4 border-t border-[#FFD1E3] text-center sm:text-left text-xs text-[#7D4459] space-y-2">
+            <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1.5">
+              <a
+                href={STORE_WA_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold hover:text-[#8E2949] underline-offset-2 hover:underline"
+              >
+                WA {STORE_WA_DISPLAY}
+              </a>
+              <a
+                href={STORE_INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold hover:text-[#8E2949] underline-offset-2 hover:underline"
+              >
+                IG {STORE_INSTAGRAM_HANDLE}
+              </a>
+              <a
+                href={STORE_TIKTOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold hover:text-[#8E2949] underline-offset-2 hover:underline"
+              >
+                TikTok {STORE_TIKTOK_HANDLE}
+              </a>
+              <a
+                href={STORE_EMAIL_URL}
+                className="font-semibold hover:text-[#8E2949] underline-offset-2 hover:underline"
+              >
+                {STORE_EMAIL}
+              </a>
+            </div>
+          </footer>
         </div>
       </section>
+
+      {/* Sticky Bottom Checkout Bar Khusus HP (< lg) */}
+      {!submitted && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-[#FFD1E3] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-8px_rgba(142,41,73,0.16)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="tabular-nums text-base font-extrabold text-[#6D213C] leading-tight">
+              {formatRupiah(totalPrice)}
+            </p>
+            <p className="text-[11px] font-semibold text-[#8E2949]">Belum termasuk ongkir</p>
+          </div>
+          <button
+            type="submit"
+            form="public-order-form"
+            disabled={submitting || !selectedEdition}
+            className="cursor-pointer min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#8E2949] text-white font-bold text-xs shadow-sm active:scale-95 transition-transform disabled:opacity-50"
+          >
+            <MessageCircle aria-hidden="true" className="w-3.5 h-3.5" />
+            {submitting ? "Memproses..." : "Pesan"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

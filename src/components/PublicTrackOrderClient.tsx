@@ -2,7 +2,17 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { BRAND_SLOGAN } from "@/lib/brand";
+import {
+  BRAND_SLOGAN,
+  STORE_EMAIL,
+  STORE_EMAIL_URL,
+  STORE_INSTAGRAM_HANDLE,
+  STORE_INSTAGRAM_URL,
+  STORE_TIKTOK_HANDLE,
+  STORE_TIKTOK_URL,
+  STORE_WA_DISPLAY,
+  STORE_WA_URL,
+} from "@/lib/brand";
 import {
   Search,
   Package,
@@ -15,6 +25,7 @@ import {
   Truck,
   Wrench,
   XCircle,
+  ShieldCheck,
 } from "lucide-react";
 
 export interface TrackOrderDTO {
@@ -24,8 +35,8 @@ export interface TrackOrderDTO {
   edition_name_snapshot: string;
   quantity: number;
   use_outer_box: boolean;
-  sender_name: string;
-  recipient_name: string;
+  sender_label: string;
+  recipient_label: string;
   courier: string | null;
   tracking_number: string | null;
   deadline_at: string | null;
@@ -54,37 +65,50 @@ const STEP_INDEX: Record<string, number> = {
 
 export default function PublicTrackOrderClient({
   storeName,
-  initialQuery = "",
-  initialOrders = [],
 }: {
   storeName: string;
-  initialQuery?: string;
-  initialOrders?: TrackOrderDTO[];
 }) {
-  const [query, setQuery] = useState(initialQuery);
-  const [orders, setOrders] = useState<TrackOrderDTO[]>(initialOrders);
-  const [searched, setSearched] = useState(Boolean(initialQuery.trim()));
+  const [orderNumber, setOrderNumber] = useState("");
+  const [last4, setLast4] = useState("");
+  const [orders, setOrders] = useState<TrackOrderDTO[]>([]);
+  const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  async function runSearch(q: string) {
-    if (!q.trim()) return;
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanOrder = orderNumber.trim();
+    const cleanLast4 = last4.replace(/[^\d]/g, "").slice(0, 4);
+
+    if (cleanOrder.length < 4) {
+      setErrorMsg("Masukkan Nomor Order yang valid (minimal 4 karakter).");
+      return;
+    }
+    if (!/^\d{4}$/.test(cleanLast4)) {
+      setErrorMsg("Masukkan tepat 4 digit terakhir No. WhatsApp penerima.");
+      return;
+    }
+
     setLoading(true);
     setSearched(true);
+    setErrorMsg(null);
     try {
-      const res = await fetch(`/api/public-track?q=${encodeURIComponent(q.trim())}`);
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data.orders || []);
+      const res = await fetch(
+        `/api/public-track?order=${encodeURIComponent(cleanOrder)}&last4=${encodeURIComponent(cleanLast4)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setOrders([]);
+        setErrorMsg(data.error || "Gagal memeriksa status pesanan.");
+        return;
       }
+      setOrders(data.orders || []);
+    } catch {
+      setErrorMsg("Gagal terhubung ke server. Coba lagi sebentar.");
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    runSearch(query);
   }
 
   function copyResi(id: string, resi: string) {
@@ -115,50 +139,93 @@ export default function PublicTrackOrderClient({
             Cek Status Pesanan
           </h1>
           <p className="text-xs sm:text-sm text-[#FFEBF2] mt-2 leading-relaxed">
-            {BRAND_SLOGAN} — Masukkan{" "}
-            <strong className="text-white">Nomor Order</strong> (misal: SHP-261211-001) atau{" "}
-            <strong className="text-white">Nomor WhatsApp</strong> penerima.
+            {BRAND_SLOGAN} — Untuk menjaga privasi, masukkan{" "}
+            <strong className="text-white">Nomor Order</strong> dan{" "}
+            <strong className="text-white">4 digit terakhir No. WhatsApp</strong> penerima.
           </p>
         </div>
 
         {/* Search Form */}
         <form
+          noValidate
           onSubmit={handleSubmit}
-          className="bg-white/95 rounded-3xl border-2 border-[#FFD1E3] p-4 flex flex-col sm:flex-row gap-3 shadow-soft-pink"
+          className="bg-white/95 rounded-3xl border-2 border-[#FFD1E3] p-4 sm:p-5 space-y-3 shadow-soft-pink"
         >
-          <div className="relative flex-1">
-            <label htmlFor="track-order-query" className="sr-only">
-              Nomor Order atau Nomor WhatsApp
-            </label>
-            <Search
-              aria-hidden="true"
-              className="w-4 h-4 text-[#8E2949] absolute left-4 top-1/2 -translate-y-1/2"
-            />
-            <input
-              id="track-order-query"
-              required
-              placeholder="Contoh: SHP-261211-001 atau 0812..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#FFF6F9] border-2 border-[#FFD6E5] text-sm text-[#5E2338] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/45 focus:border-[#FF85A2] transition-all duration-200"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="track-order-number"
+                className="block text-xs font-bold text-[#6D213C] mb-1"
+              >
+                Nomor Order *
+              </label>
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="w-4 h-4 text-[#8E2949] absolute left-3.5 top-1/2 -translate-y-1/2"
+                />
+                <input
+                  id="track-order-number"
+                  required
+                  placeholder="Contoh: WEB-270101-1234"
+                  value={orderNumber}
+                  onChange={(e) => setOrderNumber(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#FFF6F9] border-2 border-[#DFA8BA] text-sm text-[#5E2338] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/45 focus:border-[#8E2949] transition-all duration-200"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="track-order-last4"
+                className="block text-xs font-bold text-[#6D213C] mb-1"
+              >
+                4 Digit Terakhir WA *
+              </label>
+              <input
+                id="track-order-last4"
+                required
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="Misal: 5028"
+                value={last4}
+                onChange={(e) => setLast4(e.target.value.replace(/[^\d]/g, "").slice(0, 4))}
+                className="w-full px-4 py-2.5 rounded-2xl bg-[#FFF6F9] border-2 border-[#DFA8BA] text-sm font-bold tabular-nums text-[#5E2338] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/45 focus:border-[#8E2949] transition-all duration-200"
+              />
+            </div>
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="cursor-pointer min-h-[44px] px-6 py-3 rounded-full bg-[#8E2949] text-white border-2 border-[#8E2949] shadow-[0_3px_0_#FFD1E3] hover:bg-[#FF85A2] hover:text-[#4A1527] hover:border-[#FF85A2] font-bold text-sm active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky disabled:opacity-50"
-          >
-            {loading ? "Mencari..." : "Cek Status"}
-          </button>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700"
+            >
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#7D4459]">
+              <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5 text-[#8E2949] shrink-0" />
+              Data penerima disamarkan untuk menjaga privasi.
+            </p>
+            <button
+              type="submit"
+              disabled={loading}
+              className="cursor-pointer min-h-[44px] px-6 py-2.5 rounded-full bg-[#8E2949] text-white border-2 border-[#8E2949] shadow-[0_3px_0_#FFD1E3] hover:bg-[#FF85A2] hover:text-[#4A1527] hover:border-[#FF85A2] font-bold text-sm active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky disabled:opacity-50"
+            >
+              {loading ? "Memverifikasi..." : "Cek Status"}
+            </button>
+          </div>
         </form>
 
         {/* Results */}
-        {searched && !loading && orders.length === 0 && (
+        {searched && !loading && !errorMsg && orders.length === 0 && (
           <div className="bg-white/85 backdrop-blur-sm rounded-3xl border border-[#FAD1DE]/70 p-8 text-center space-y-2 shadow-sm animate-peekaboox-fade-in">
             <Package className="w-10 h-10 text-[#FF85A2] mx-auto" />
             <h2 className="text-base font-extrabold">Pesanan Tidak Ditemukan</h2>
             <p className="text-xs text-zinc-500">
-              Pastikan Nomor Order atau Nomor WhatsApp yang dimasukkan sudah sesuai.
+              Pastikan Nomor Order dan 4 digit terakhir No. WhatsApp penerima sudah sesuai.
             </p>
           </div>
         )}
@@ -184,8 +251,8 @@ export default function PublicTrackOrderClient({
                       {order.edition_name_snapshot} × {order.quantity}
                     </h2>
                     <p className="text-xs text-[#7D4459] mt-1">
-                      <strong>From:</strong> {order.sender_name} → <strong>To:</strong>{" "}
-                      {order.recipient_name}
+                      <strong>From:</strong> {order.sender_label} &rarr; <strong>To:</strong>{" "}
+                      {order.recipient_label}
                     </p>
                   </div>
 
@@ -314,9 +381,25 @@ export default function PublicTrackOrderClient({
           })}
         </div>
 
-        <footer className="pt-4 border-t border-[#FAD1DE] text-center text-xs text-zinc-500">
-          &copy; {new Date().getFullYear()} <strong className="text-[#18181B]">{storeName}</strong> —{" "}
-          {BRAND_SLOGAN}
+        <footer className="pt-4 border-t border-[#FAD1DE] text-center text-xs text-[#7D4459] space-y-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a href={STORE_WA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-[#8E2949] hover:underline">
+              WA {STORE_WA_DISPLAY}
+            </a>
+            <a href={STORE_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-[#8E2949] hover:underline">
+              IG {STORE_INSTAGRAM_HANDLE}
+            </a>
+            <a href={STORE_TIKTOK_URL} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-[#8E2949] hover:underline">
+              TikTok {STORE_TIKTOK_HANDLE}
+            </a>
+            <a href={STORE_EMAIL_URL} className="font-semibold hover:text-[#8E2949] hover:underline">
+              {STORE_EMAIL}
+            </a>
+          </div>
+          <p className="text-zinc-500">
+            &copy; {new Date().getFullYear()} <strong className="text-[#18181B]">{storeName}</strong> —{" "}
+            {BRAND_SLOGAN}
+          </p>
         </footer>
       </div>
     </div>
