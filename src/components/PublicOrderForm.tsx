@@ -54,6 +54,7 @@ interface Props {
   initialSlug: string;
   outerBoxFee: number;
   paymentInfo?: string;
+  comingSoon?: boolean;
 }
 
 const QUICK_WISH_TEMPLATES: { label: string; buildText: (to: string, from: string) => string }[] = [
@@ -96,6 +97,7 @@ export default function PublicOrderForm({
   editions,
   initialSlug,
   outerBoxFee,
+  comingSoon = false,
 }: Props) {
   const initialEd = editions.find((e) => e.slug === initialSlug) || editions[0];
   const [selectedSlug, setSelectedSlug] = useState(initialEd?.slug || "");
@@ -217,7 +219,7 @@ export default function PublicOrderForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedEdition) return;
+    if (comingSoon || !selectedEdition) return;
 
     const clientErrors = validateOrderFields();
     if (Object.keys(clientErrors).length > 0) {
@@ -583,6 +585,19 @@ export default function PublicOrderForm({
             </div>
           ) : (
             <form id="public-order-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+              {comingSoon && (
+                <div
+                  role="status"
+                  className="p-4 rounded-2xl bg-[#8E2949] text-white border-2 border-[#FFD1E3] text-xs sm:text-sm font-semibold shadow-soft-pink"
+                >
+                  <p className="font-extrabold">Mode Segera Buka</p>
+                  <p className="text-[#FFEBF2] mt-0.5 leading-relaxed">
+                    Toko belum dibuka untuk pemesanan baru. Kamu tetap dapat melihat katalog dan
+                    rincian isi paket hampers di halaman ini.
+                  </p>
+                </div>
+              )}
+
               {errorMsg && (
                 <div
                   ref={errorSummaryRef}
@@ -951,11 +966,15 @@ export default function PublicOrderForm({
                 </div>
                 <button
                   type="submit"
-                  disabled={submitting || !selectedEdition}
-                  className="cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#8E2949] text-white border-2 border-[#8E2949] shadow-[0_3px_0_#FFD1E3] hover:bg-[#FF85A2] hover:text-[#4A1527] hover:border-[#FF85A2] font-bold text-sm active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky disabled:opacity-50"
+                  disabled={comingSoon || submitting || !selectedEdition}
+                  className="cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#8E2949] text-white border-2 border-[#8E2949] shadow-[0_3px_0_#FFD1E3] hover:bg-[#FF85A2] hover:text-[#4A1527] hover:border-[#FF85A2] font-bold text-sm active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF85A2] transition-all duration-200 ease-silky disabled:bg-zinc-200 disabled:text-zinc-500 disabled:border-zinc-300 disabled:shadow-none disabled:cursor-not-allowed"
                 >
                   <MessageCircle aria-hidden="true" className="w-4 h-4" />
-                  {submitting ? "Memproses Pesanan..." : "Pesan & Lanjut WhatsApp"}
+                  {comingSoon
+                    ? "Segera Buka"
+                    : submitting
+                      ? "Memproses Pesanan..."
+                      : "Pesan & Lanjut WhatsApp"}
                 </button>
               </div>
             </form>
@@ -1011,11 +1030,11 @@ export default function PublicOrderForm({
           <button
             type="submit"
             form="public-order-form"
-            disabled={submitting || !selectedEdition}
-            className="cursor-pointer min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#8E2949] text-white font-bold text-xs shadow-sm active:scale-95 transition-transform disabled:opacity-50"
+            disabled={comingSoon || submitting || !selectedEdition}
+            className="cursor-pointer min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#8E2949] text-white font-bold text-xs shadow-sm active:scale-95 transition-transform disabled:bg-zinc-200 disabled:text-zinc-500 disabled:cursor-not-allowed"
           >
             <MessageCircle aria-hidden="true" className="w-3.5 h-3.5" />
-            {submitting ? "Memproses..." : "Pesan"}
+            {comingSoon ? "Segera Buka" : submitting ? "Memproses..." : "Pesan"}
           </button>
         </div>
       )}

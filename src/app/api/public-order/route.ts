@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { OrderChannel, OrderStatus, PaymentStatus } from "@prisma/client";
 import { getOuterBoxFeeSetting } from "@/lib/order-service";
 import { computeEditionMetrics, formatRupiah } from "@/lib/bom";
-import { BRAND_SLOGAN, resolveAdminWaNumber, resolveStoreName } from "@/lib/brand";
+import { BRAND_SLOGAN, isStoreComingSoon, resolveAdminWaNumber, resolveStoreName } from "@/lib/brand";
 
 function sanitizePaymentProofUrl(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -21,6 +21,19 @@ function sanitizePaymentProofUrl(raw: unknown): string | null {
 
 export async function POST(req: NextRequest) {
   try {
+    const comingSoonSetting = await prisma.appSetting.findUnique({
+      where: { key: "store_coming_soon" },
+    });
+    if (isStoreComingSoon(comingSoonSetting?.value)) {
+      return NextResponse.json(
+        {
+          error: "Toko sedang dalam mode Segera Buka. Pemesanan belum dibuka saat ini.",
+          code: "STORE_COMING_SOON",
+        },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json();
     const editionSlug = String(body.edition_slug || "").trim();
     const rawQty = Number(body.quantity ?? 1);

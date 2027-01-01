@@ -11,9 +11,10 @@ import {
   OUTER_BUBBLE_SKU,
 } from "@/lib/bom";
 import { findPurchaseLogsSafe } from "@/lib/finance";
-import { resolveStoreName } from "@/lib/brand";
+import { isStoreComingSoon, resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import OrdersClient from "@/components/OrdersClient";
+import StoreStatusToggleBanner from "@/components/StoreStatusToggleBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,9 @@ export default async function DashboardPage() {
 
   return (
     <ErpShell user={user} storeName={storeName}>
+      <StoreStatusToggleBanner
+        initialComingSoon={isStoreComingSoon(settingsMap.store_coming_soon)}
+      />
       <OrdersClient
         initialOrders={orders.map((o) => ({
           id: o.id,

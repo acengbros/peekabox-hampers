@@ -30,6 +30,13 @@ export function resolveAdminWaNumber(raw?: string | null): string {
 }
 
 /**
+ * Mengembalikan true jika toko sedang dalam mode "Segera Buka".
+ */
+export function isStoreComingSoon(raw?: string | null): boolean {
+  return (raw || "").trim().toLowerCase() === "true";
+}
+
+/**
  * Mengembalikan nama toko resmi `PeekaBoox` dan menimpa placeholder lama (`PinkBox` / `PeekaBox`).
  */
 export function resolveStoreName(raw?: string | null): string {

@@ -58,6 +58,7 @@ interface Props {
     shopee_fee_percent: string;
     reinvest_profit_percent: string;
     payment_info?: string;
+    store_coming_soon?: string;
   };
 }
 
@@ -373,6 +374,23 @@ export default function FinanceClient({
                 className="w-full px-3 py-2 rounded-xl border border-[#FAD1DE] text-xs"
               />
             </div>
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FFF5F8] border border-[#FAD1DE] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.store_coming_soon === "true"}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    store_coming_soon: e.target.checked ? "true" : "false",
+                  })
+                }
+                className="mt-0.5 w-4 h-4 accent-[#18181B]"
+              />
+              <span className="text-xs leading-snug">
+                <strong className="block text-[#18181B]">Mode &ldquo;Segera Buka&rdquo;</strong>
+                Katalog tetap tampil, tombol pesan nonaktif, dan API order menolak pesanan baru.
+              </span>
+            </label>
             <button
               type="submit"
               className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#18181B] text-[#FFB6C1] font-bold hover:bg-black"

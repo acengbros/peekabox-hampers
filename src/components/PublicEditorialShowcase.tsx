@@ -41,6 +41,7 @@ interface Props {
   editions: PublicEditionCard[];
   whatsappContactUrl: string;
   whatsappBulkUrl: string;
+  comingSoon?: boolean;
 }
 
 const FRAME_THEMES = [
@@ -103,6 +104,7 @@ export default function PublicEditorialShowcase({
   editions,
   whatsappContactUrl,
   whatsappBulkUrl,
+  comingSoon = false,
 }: Props) {
   const [{ cursor, prevCursor, waveTick }, setCursorState] = useState({
     cursor: 0,
@@ -499,7 +501,7 @@ export default function PublicEditorialShowcase({
         }`}
       >
         <Heart className="w-3 h-3 fill-[#FF9BB7] text-[#FF9BB7]" />
-        <span>Lihat Detail</span>
+        <span>{comingSoon ? "Segera Buka • Lihat Isi" : "Lihat Detail"}</span>
       </div>
 
       {/* Wrapper Konten Utama dengan Staggered Entrance */}
@@ -580,6 +582,11 @@ export default function PublicEditorialShowcase({
           <h1 className="font-display text-[1.95rem] sm:text-4xl md:text-[3rem] font-semibold tracking-tight leading-[1.06] text-[#8E2949] mt-1.5 drop-shadow-[0_2px_0_#FFE0EC]">
             Koleksi Hampers
           </h1>
+          {comingSoon && (
+            <p className="mt-1.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#8E2949] text-white border border-white/80 text-[11px] font-bold shadow-xs">
+              Segera Buka — Katalog dapat dilihat, pemesanan belum dibuka
+            </p>
+          )}
         </section>
 
         {/* 3. Centered Coverflow Carousel (Kiri Redup — Tengah Aktif — Kanan Redup) */}
@@ -706,8 +713,16 @@ export default function PublicEditorialShowcase({
                                 </p>
                               </div>
 
-                              <span className="relative overflow-hidden inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
-                                <span className="relative z-10">Pesan</span>
+                              <span
+                                className={`relative overflow-hidden inline-flex items-center justify-center px-4 py-2 rounded-full text-xs font-bold shrink-0 transition-all duration-200 ease-silky ${
+                                  comingSoon
+                                    ? "bg-[#F3E5EA] text-[#8E2949]/75 border border-[#E6B2C3]"
+                                    : "bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527]"
+                                }`}
+                              >
+                                <span className="relative z-10">
+                                  {comingSoon ? "Segera Buka" : "Pesan"}
+                                </span>
                               </span>
                             </div>
                           </div>
@@ -723,7 +738,9 @@ export default function PublicEditorialShowcase({
                 onMouseLeave={() => setHoveredCenter(false)}
                 className={`${
                   total === 2 ? "md:hidden " : ""
-                }group/deck relative isolate mt-9 sm:mt-11 md:mt-12 w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible`}
+                }group/deck relative isolate ${
+                  comingSoon ? "mt-6 sm:mt-8 md:mt-10" : "mt-9 sm:mt-11 md:mt-12"
+                } w-[66vw] max-w-[258px] sm:w-[340px] sm:max-w-[340px] md:w-[390px] md:max-w-[390px] h-[min(42dvh,335px)] sm:h-[min(45dvh,385px)] md:h-[min(49dvh,435px)] overflow-visible`}
               >
               {/* Barisan 6 Stiker Kucing Mengintip — selalu berada di belakang seluruh kotak produk */}
               <div
@@ -880,14 +897,22 @@ export default function PublicEditorialShowcase({
                             </p>
                           </div>
 
-                          <span className="relative overflow-hidden inline-flex items-center justify-center px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-all duration-200 ease-silky">
-                            {isCenter && (
+                          <span
+                            className={`relative overflow-hidden inline-flex items-center justify-center px-4 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs font-bold shrink-0 transition-all duration-200 ease-silky ${
+                              comingSoon
+                                ? "bg-[#F3E5EA] text-[#8E2949]/75 border border-[#E6B2C3]"
+                                : "bg-[#8E2949] text-white shadow-[0_3px_0_#FFD1E3] group-hover:bg-[#FF85A2] group-hover:text-[#4A1527]"
+                            }`}
+                          >
+                            {isCenter && !comingSoon && (
                               <span
                                 aria-hidden="true"
                                 className="animate-peekaboox-gloss pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent"
                               />
                             )}
-                            <span className="relative z-10">{isCenter ? "Pesan" : "Lihat"}</span>
+                            <span className="relative z-10">
+                              {comingSoon ? "Segera Buka" : isCenter ? "Pesan" : "Lihat"}
+                            </span>
                           </span>
                         </div>
                       </div>
@@ -1226,8 +1251,14 @@ export default function PublicEditorialShowcase({
                           {formatRupiah(ed.selling_price)}
                         </p>
                       </div>
-                      <span className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#8E2949] text-white group-hover:bg-[#FF85A2] group-hover:text-[#4A1527] text-xs font-bold shrink-0 transition-colors duration-300 ease-silky">
-                        Pilih
+                      <span
+                        className={`inline-flex items-center justify-center px-4 py-1.5 rounded-full text-xs font-bold shrink-0 transition-colors duration-300 ease-silky ${
+                          comingSoon
+                            ? "bg-[#F3E5EA] text-[#8E2949]/75 border border-[#E6B2C3]"
+                            : "bg-[#8E2949] text-white group-hover:bg-[#FF85A2] group-hover:text-[#4A1527]"
+                        }`}
+                      >
+                        {comingSoon ? "Segera Buka" : "Pilih"}
                       </span>
                     </div>
                   </Link>

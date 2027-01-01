@@ -173,6 +173,10 @@ export default function PublicTrackOrderClient({
                   className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#FFF6F9] border-2 border-[#DFA8BA] text-sm text-[#5E2338] focus:outline-none focus:ring-2 focus:ring-[#ff85a2]/45 focus:border-[#8E2949] transition-all duration-200"
                 />
               </div>
+              <p className="mt-1 text-[11px] font-medium text-[#7D4459]">
+                Format order web: <span className="font-bold">WEB-YYMMDD-XXXX</span> (contoh:{" "}
+                <span className="font-bold">WEB-270101-1234</span>)
+              </p>
             </div>
 
             <div>

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { OrderStatus } from "@prisma/client";
 import { findPurchaseLogsSafe } from "@/lib/finance";
-import { DEFAULT_PAYMENT_INFO, resolveAdminWaNumber, resolveStoreName } from "@/lib/brand";
+import { DEFAULT_PAYMENT_INFO, isStoreComingSoon, resolveAdminWaNumber, resolveStoreName } from "@/lib/brand";
 import ErpShell from "@/components/ErpShell";
 import AuditClient from "@/components/AuditClient";
 
@@ -190,6 +190,7 @@ export default async function AuditPage({
             shopee_fee_percent: settingsMap.shopee_fee_percent || "8",
             reinvest_profit_percent: settingsMap.reinvest_profit_percent || "70",
             payment_info: settingsMap.payment_info || DEFAULT_PAYMENT_INFO,
+            store_coming_soon: isStoreComingSoon(settingsMap.store_coming_soon) ? "true" : "false",
           },
         }}
       />
